@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 test('response tools share footer styling and show live wrap state in a narrow window', async ({
   page,

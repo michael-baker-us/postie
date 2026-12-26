@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 const open = (page) => page.getByLabel('Generate code').click()
 const dialog = (page) => page.getByRole('dialog', { name: 'Code snippet' })

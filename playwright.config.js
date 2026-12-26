@@ -8,7 +8,12 @@ export default defineConfig({
   workers: 1,
   use: { channel: 'chrome', baseURL, viewport: { width: 1440, height: 900 } },
   webServer: {
-    command: process.env.TEST_DEV ? 'node server/index.js --dev' : 'node server/index.js',
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
+    command: process.env.POSTIE_COVERAGE
+      ? 'node --import ./scripts/collect.js server/index.js --dev'
+      : process.env.TEST_DEV
+        ? 'node server/index.js --dev'
+        : 'node server/index.js',
     url: baseURL,
     env: { PORT: '3275', POSTIE_HOME: mkdtempSync(join(tmpdir(), 'postie-ui-')) },
   },

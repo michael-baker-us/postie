@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 const button = (page, name) => page.locator('header').getByRole('button', { name, exact: true })
 const undo = (page) => button(page, 'Undo')

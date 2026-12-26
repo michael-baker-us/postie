@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 const branch = (page, name) => page.locator('.tree').getByText(name, { exact: true })
 const cycle = (page) => page.locator('footer .collectionView button')

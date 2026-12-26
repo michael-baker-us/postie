@@ -20,7 +20,20 @@ const appUnits = {
 }
 
 export default {
-  plugins: [react()],
+  plugins: [
+    process.env.POSTIE_COVERAGE && {
+      name: 'postie-coverage',
+      enforce: 'pre',
+      async transform(code, id) {
+        const path = id.replaceAll('\\', '/').replace(process.cwd().replaceAll('\\', '/') + '/', '')
+        if (!/^src\/.*\.tsx?$/.test(path) && path !== 'server/resolveCapture.js') return
+        const { instrument } = await import('./scripts/instrument.js')
+        const result = instrument(path, code)
+        return { code: result.code, map: result.map }
+      },
+    },
+    react(),
+  ],
   css: { postcss: { plugins: [appUnits] } },
   server: {
     ws: false,

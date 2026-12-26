@@ -161,3 +161,37 @@ test('array selection handles first, last, nested, empty and primitive matches',
     false,
   )
 })
+
+test('capture comparisons distinguish missing values, text, case, and finite numbers', () => {
+  function matches(actual, op, value) {
+    return resolveCapture(
+      { actual, id: 5 },
+      {
+        path: ['id'],
+        match: { at: -1, pick: 'unique', mode: 'any', conditions: [{ path: ['actual'], op, value }] },
+      },
+    ).value
+  }
+  for (const [actual, op, expected, passes] of [
+    [false, 'exists', '', true],
+    [null, 'missing', '', true],
+    [undefined, 'eq', '', false],
+    [{}, 'eq', '[object Object]', false],
+    ['Abc', 'eq', 'abc', false],
+    ['abc', 'ne', 'def', true],
+    ['abc', 'contains', 'b', true],
+    ['abc', 'ends', 'bc', true],
+    ['42', 'gt', '3', true],
+    [0, 'lt', '1', true],
+    [3, 'lte', '3', true],
+    [3, 'gte', '3', true],
+    [3, 'unknown', '3', false],
+    [2, 'gt', ' ', false],
+    [' ', 'lt', '4', false],
+    ['Infinity', 'gt', '0', false],
+    [5, 'lt', 'invalid', false],
+  ])
+    assert.equal(matches(actual, op, expected), passes ? 5 : undefined, String(actual) + ' ' + op)
+  assert.equal(resolveCapture({}, { path: ['toString'] }).value, undefined)
+  assert.equal(resolveCapture({}, { path: [], match: { at: -1, conditions: [] } }).count, 0)
+})

@@ -1,5 +1,5 @@
 import { choose } from './dropdown'
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 test('compact navigation fits at narrow widths and resizing the sidebar follows the pointer', async ({
   page,

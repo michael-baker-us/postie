@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 test('suggests variables in the URL and keeps Params in sync', async ({ page }) => {
   await page.goto('/')

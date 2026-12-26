@@ -1,5 +1,5 @@
 import { choose } from './dropdown'
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 const products = 'Get all products'
 const create = 'Create product'
@@ -836,4 +836,19 @@ test('auto groups support pinning and closing by row without replacing intact cu
   await groupAction(page, regular, 'Restore custom tab groups')
   await expect(custom).toHaveAccessibleName('Catalog tab group, 2 tabs')
   await expect(page.locator('.filetab > span')).toHaveText([products, create])
+})
+
+test('pinning another group for the same collection preserves the expanded destination', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await tabAction(page, products, 'Pin tab')
+  await grouping(page).click()
+  const regular = page.locator('.openTabs:not(.pinnedTabs) .tabGroup')
+  const pinned = page.locator('.pinnedTabs .tabGroup')
+  await pinned.click()
+  await groupAction(page, regular, 'Pin group')
+  await expect(regular).toHaveCount(0)
+  await expect(pinned).toHaveAccessibleName('Storefront API tab group, 3 tabs')
+  await expect(pinned).toHaveAttribute('aria-expanded', 'true')
 })

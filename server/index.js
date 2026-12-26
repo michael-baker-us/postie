@@ -12,17 +12,13 @@ import { exportFile } from './export.js'
 import { demo, firstRequest, development } from './demo.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const spaces = workspaces(path.resolve(process.env.POSTIE_HOME || path.join(root, 'workspace')))
-const dev = process.argv.includes('--dev')
-const vite =
-  dev &&
-  (await (await import('vite')).createServer({ server: { middlewareMode: true }, appType: 'custom' }))
 const port = Number(process.env.PORT || 3210)
 const origin = 'http://127.0.0.1:' + port
+const home = path.resolve(process.env.POSTIE_HOME || path.join(root, 'workspace'))
 
-function run(options, res) {
+export function run(options, res, startWorker = fork) {
   // Isolate script execution and make cancellation terminate ongoing requests as well.
-  const child = fork(new URL('worker.js', import.meta.url), [], {
+  const child = startWorker(new URL('worker.js', import.meta.url), [], {
     env: {},
     stdio: ['ignore', options.download ? 'pipe' : 'inherit', 'inherit', 'ipc'],
     execArgv: [
@@ -105,94 +101,110 @@ const types = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
 }
-const server = http.createServer(async (req, res) => {
-  const json = (data, status = 200) => {
-    res.writeHead(status, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify(data))
-  }
-  res.setHeader('Cache-Control', 'no-store')
-  res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('X-Frame-Options', 'DENY')
-  try {
-    if (!['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host))
-      return json({ error: 'Invalid host' }, 403)
-    const url = new URL(req.url, origin)
-    const route = url.pathname
-    if (route.startsWith('/demo/')) {
-      const [status, value] = demo(url, req.method, await demoBody(req))
-      return json(value, status)
+export async function createServer({
+  directory = home,
+  dist = path.join(root, 'dist'),
+  dev = process.argv.includes('--dev'),
+} = {}) {
+  const spaces = workspaces(directory)
+  const vite =
+    dev &&
+    (await (await import('vite')).createServer({ server: { middlewareMode: true }, appType: 'custom' }))
+  const server = http.createServer(async (req, res) => {
+    const json = (data, status = 200) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(data))
     }
-    if (route.startsWith('/api/')) {
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('X-Frame-Options', 'DENY')
+    try {
+      if (!['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host))
+        return json({ error: 'Invalid host' }, 403)
+      const url = new URL(req.url, origin)
+      const route = url.pathname
+      if (route.startsWith('/demo/')) {
+        const [status, value] = demo(url, req.method, await demoBody(req))
+        return json(value, status)
+      }
+      if (route.startsWith('/api/')) {
+        if (
+          req.method !== 'POST' ||
+          req.headers.origin !== 'http://' + req.headers.host ||
+          req.headers['x-postie'] !== 'local' ||
+          req.headers['sec-fetch-site'] !== 'same-origin'
+        )
+          return json({ error: 'Open Postie locally' }, 403)
+        const input = JSON.parse((await readBytes(req)).toString() || '{}')
+        if (route === '/api/workspaces') return json(spaces.list())
+        if (route === '/api/rename-workspace') return json(spaces.rename(input.workspaceId, input.name))
+        if (route === '/api/load' || route === '/api/create-workspace') {
+          const id = route === '/api/load' ? input.workspaceId : spaces.create(input.name)
+          const data = spaces.open(id, input.restore === true).load()
+          const store = data.collections.find((n) => n.id === 'store')
+          const product = store?.item.find((n) => n.id === 'products')
+          const sample = product?.item?.find((n) => n.id === 'list-products')
+          const demoEnv = data.environments.find((n) => n.id === 'development')
+          const example =
+            isDeepStrictEqual(sample, firstRequest) &&
+            isDeepStrictEqual(demoEnv, development) &&
+            !store.event &&
+            !product.event &&
+            !store.auth &&
+            !product.auth
+          return json({ ...data, example, dynamicVariables, origin })
+        }
+        if (route === '/api/save') return json({ revision: spaces.open(input.workspaceId).save(input) })
+        if (route === '/api/export') {
+          const data = spaces.open(input.workspaceId).load()
+          if (input.revision !== data.revision)
+            throw Error('Workspace changed on disk. Reload before exporting.')
+          const entries = input.environment ? data.environments : data.collections
+          const entry = entries.find((node) => node.id === input.id)
+          if (!entry) throw Error('Save this item before exporting.')
+          return json(exportFile(entry, origin))
+        }
+        if (route === '/api/import') {
+          const used = new Set(input.ids)
+          return json(input.files.map((file) => importFile(file, used)))
+        }
+        if (route === '/api/run') return run(input, res)
+        // Never execute a request or script from the workspace on page load.
+        if (route === '/api/example')
+          return run(
+            { collection: { name: 'Storefront API', item: [firstRequest] }, environment: development },
+            res,
+          )
+        return json({ error: 'Unknown action' }, 404)
+      }
+      if (vite) {
+        if (route === '/') {
+          const html = await vite.transformIndexHtml(
+            '/',
+            fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
+          )
+          res.setHeader('Content-Type', 'text/html')
+          return res.end(html)
+        }
+        return vite.middlewares(req, res, () => json({}, 404))
+      }
+      const file = route === '/' ? 'index.html' : route.slice(1)
       if (
-        req.method !== 'POST' ||
-        req.headers.origin !== 'http://' + req.headers.host ||
-        req.headers['x-postie'] !== 'local' ||
-        req.headers['sec-fetch-site'] !== 'same-origin'
+        !/^(index\.html|postie\.svg|assets\/[\w.-]+)$/.test(file) ||
+        !fs.existsSync(path.join(dist, file))
       )
-        return json({ error: 'Open Postie locally' }, 403)
-      const input = JSON.parse((await readBytes(req)).toString() || '{}')
-      if (route === '/api/workspaces') return json(spaces.list())
-      if (route === '/api/rename-workspace') return json(spaces.rename(input.workspaceId, input.name))
-      if (route === '/api/load' || route === '/api/create-workspace') {
-        const id = route === '/api/load' ? input.workspaceId : spaces.create(input.name)
-        const data = spaces.open(id, input.restore === true).load()
-        const store = data.collections.find((n) => n.id === 'store')
-        const product = store?.item.find((n) => n.id === 'products')
-        const sample = product?.item?.find((n) => n.id === 'list-products')
-        const demoEnv = data.environments.find((n) => n.id === 'development')
-        const example =
-          isDeepStrictEqual(sample, firstRequest) &&
-          isDeepStrictEqual(demoEnv, development) &&
-          !store.event &&
-          !product.event &&
-          !store.auth &&
-          !product.auth
-        return json({ ...data, example, dynamicVariables, origin })
-      }
-      if (route === '/api/save') return json({ revision: spaces.open(input.workspaceId).save(input) })
-      if (route === '/api/export') {
-        const data = spaces.open(input.workspaceId).load()
-        if (input.revision !== data.revision)
-          throw Error('Workspace changed on disk. Reload before exporting.')
-        const entries = input.environment ? data.environments : data.collections
-        const entry = entries.find((node) => node.id === input.id)
-        if (!entry) throw Error('Save this item before exporting.')
-        return json(exportFile(entry, origin))
-      }
-      if (route === '/api/import') {
-        const used = new Set(input.ids)
-        return json(input.files.map((file) => importFile(file, used)))
-      }
-      if (route === '/api/run') return run(input, res)
-      // Never execute a request or script from the workspace on page load.
-      if (route === '/api/example')
-        return run(
-          { collection: { name: 'Storefront API', item: [firstRequest] }, environment: development },
-          res,
-        )
-      return json({ error: 'Unknown action' }, 404)
+        return json({ error: 'Run npm run build first' }, 404)
+      res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream')
+      fs.createReadStream(path.join(dist, file)).pipe(res)
+    } catch (error) {
+      json({ error: error.message }, 400)
     }
-    if (vite) {
-      if (route === '/') {
-        const html = await vite.transformIndexHtml(
-          '/',
-          fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
-        )
-        res.setHeader('Content-Type', 'text/html')
-        return res.end(html)
-      }
-      return vite.middlewares(req, res, () => json({}, 404))
-    }
-    const file = route === '/' ? 'index.html' : route.slice(1)
-    if (
-      !/^(index\.html|postie\.svg|assets\/[\w.-]+)$/.test(file) ||
-      !fs.existsSync(path.join(root, 'dist', file))
-    )
-      return json({ error: 'Run npm run build first' }, 404)
-    res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream')
-    fs.createReadStream(path.join(root, 'dist', file)).pipe(res)
-  } catch (error) {
-    json({ error: error.message }, 400)
-  }
-})
-server.listen(port, '127.0.0.1', () => console.log('Postie running at ' + origin))
+  })
+  if (vite) server.once('close', () => vite.close())
+  return server
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const server = await createServer()
+  server.listen(port, '127.0.0.1', () => console.log('Postie running at ' + origin))
+}

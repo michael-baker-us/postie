@@ -75,6 +75,7 @@ export function CaptureForm({
     }
   }, [result.body])
   const [source, choose] = useState(() => initialSource(pick, result, body))
+  const [changingField, setChangingField] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
   const [customName, setCustomName] = useState(!!pick.rule)
   const [name, rename] = useState(pick.rule?.key ?? (source ? suggest(source) : ''))
@@ -126,9 +127,10 @@ export function CaptureForm({
             <FieldPicker
               highlightLine={highlight}
               body={body}
-              selected={source?.kind === 'json' ? source : undefined}
+              selected={!changingField && source?.kind === 'json' ? source : undefined}
               resolvedPath={resolvedPath}
               choose={(s) => {
+                setChangingField(false)
                 const sameArray =
                   match &&
                   match.at >= 0 &&
@@ -147,7 +149,7 @@ export function CaptureForm({
       </section>
     )
   }
-  if (!source || !preview) return workspace()
+  if (changingField || !source || !preview) return workspace()
   const key = name.trim()
   const variables = scope === 'environment' ? environment?.values : collection
   const existing = variables?.some((v) => v.key === key)
@@ -195,7 +197,7 @@ export function CaptureForm({
       <div className="captureSectionHead">
         <strong>Variable details</strong>
         {source.kind === 'json' && body != null && typeof body === 'object' && (
-          <button className="blue changeField" type="button" onClick={() => choose(undefined)}>
+          <button className="blue changeField" type="button" onClick={() => setChangingField(true)}>
             Change field
           </button>
         )}

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 const product = 'Get product by ID'
 const order = 'Get order by ID'

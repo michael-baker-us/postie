@@ -1,5 +1,5 @@
 import { choose } from './dropdown'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 test('settings use Postie number controls, checkbox styling and tooltips in both themes', async ({
   page,

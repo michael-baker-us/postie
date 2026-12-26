@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 import { storage } from '../server/storage.js'
 import { importFile } from '../server/collectionFormat.js'
@@ -128,3 +128,61 @@ test('CLI reads a Git checkout without seeding environments and rejects ambiguou
   await assert.rejects(run(cli, 'run', 'store', '-e', 'Development'), /Unknown environment/)
   assert.ok(!fs.existsSync(join(root, 'environments')))
 })
+
+test('CLI help, list, missing arguments and export errors are actionable', async (t) => {
+  const { run, cwd } = setup(t, 3210)
+  assert.match((await run(cli, 'run', '--help')).stdout, /--list/)
+  await assert.rejects(run(cli, 'run'), (e) => e.code === 1 && e.stdout.includes('--list'))
+  assert.match((await run(cli, 'export', '--list')).stdout, /environment\tdevelopment/)
+  for (const args of [['-e'], ['--environment', '--list'], ['-e', 'development', '-e', 'development']])
+    await assert.rejects(run(cli, 'run', 'store', ...args), /Specify one environment/)
+  await assert.rejects(run(cli, 'export', 'store', '--extra'), /npm run export/)
+  await run(cli, 'export', 'store')
+  assert.equal(fs.readdirSync(join(cwd, 'newman')).length, 1)
+  fs.renameSync(join(cwd, 'newman'), join(cwd, 'old'))
+  fs.symlinkSync(join(cwd, 'old'), join(cwd, 'newman'), 'dir')
+  await assert.rejects(run(cli, 'export', 'store'), /Invalid export directory/)
+})
+
+test('CLI default help needs no workspace or server', async () => {
+  const { PORT, POSTIE_HOME, ...env } = process.env
+  const { stdout } = await promisify(execFile)(process.execPath, [cli, 'run', '-h'], { env })
+  assert.match(stdout, /--list/)
+})
+
+for (const signal of ['SIGINT', 'SIGTERM'])
+  test(
+    'CLI forwards ' + signal + ' to Newman and cleans up its run directory',
+    { timeout: 15000 },
+    async (t) => {
+      const server = createServer()
+      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+      t.after(() => {
+        server.closeAllConnections()
+        server.close()
+      })
+      const { cwd, db, root } = setup(t, server.address().port)
+      const url = 'http://127.0.0.1:' + server.address().port
+      db.save({
+        ...db.load(),
+        collections: [
+          {
+            name: 'Slow',
+            id: 'slow',
+            item: [{ name: 'wait', id: 'pending', request: { method: 'GET', url } }],
+          },
+        ],
+      })
+      const child = spawn(process.execPath, [cli, 'run', 'slow'], {
+        cwd,
+        env: { ...process.env, POSTIE_HOME: root, TMPDIR: cwd },
+      })
+      t.after(() => child.kill())
+      server.once('request', () => child.kill(signal))
+      const code = await new Promise((resolve, reject) =>
+        child.once('exit', resolve).once('error', reject),
+      )
+      assert.equal(code, signal === 'SIGINT' ? 130 : 1)
+      assert.ok(!fs.readdirSync(cwd).some((name) => name.startsWith('postie-newman-')))
+    },
+  )

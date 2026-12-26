@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 const press = (page, number) => page.keyboard.press('ControlOrMeta+Alt+Digit' + number)
 

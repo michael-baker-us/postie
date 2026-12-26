@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 const toggle = (page) => page.locator('footer').getByRole('button', { name: /^(Show|Hide) console$/ })
 const divider = (page) => page.getByRole('separator', { name: 'Resize console' })
@@ -81,7 +81,6 @@ test('console respects window bounds and leaves the vertical editor split intact
   await toggle(page).click()
   await dragTo(page, 850)
   await page.mouse.up()
-  const max = await height(page)
   const checkBounds = async () => {
     const tabs = await page.locator('.tabstrip').boundingBox()
     const consoleRect = await panel(page).boundingBox()
@@ -90,10 +89,11 @@ test('console respects window bounds and leaves the vertical editor split intact
     expect(consoleRect.y + consoleRect.height).toBeCloseTo(footer.y, 0)
     expect(footer.y + footer.height).toBe(page.viewportSize().height)
   }
-  await checkBounds()
+  // ResizeObserver and React can settle across separate animation frames.
+  await expect(checkBounds).toPass({ timeout: 5000 })
+  const max = await height(page)
   await page.setViewportSize({ width: 1080, height: 580 })
-  await expect.poll(() => height(page)).toBeLessThan(580)
-  await checkBounds()
+  await expect(checkBounds).toPass({ timeout: 5000 })
   await page.setViewportSize({ width: 1440, height: 900 })
   await expect.poll(() => height(page)).toBe(max)
   await divider(page).press('ArrowDown')

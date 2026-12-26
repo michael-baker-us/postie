@@ -1,5 +1,5 @@
 import { choose } from './dropdown'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 const row = (page, name) => page.locator('.tree').filter({ has: page.getByText(name, { exact: true }) })
 const children = (page, name) =>

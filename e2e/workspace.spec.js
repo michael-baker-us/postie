@@ -1,5 +1,5 @@
 import { choose } from './dropdown'
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 import { json } from 'node:stream/consumers'
 test('open workspace, run tests and inspect results', async ({ page }) => {
   page.on('pageerror', (e) => console.error(e.message))

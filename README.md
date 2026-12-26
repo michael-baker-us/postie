@@ -275,4 +275,10 @@ npm test
 npm run test:ui
 ```
 
-The first command tests workspace persistence, imports, variables, scripts, and cookies against local servers. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.
+The Node suite tests the client modules, HTTP server, request worker, file storage, and Newman CLI. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.
+
+### Coverage
+
+Run `npm run coverage` to test both suites with instrumentation. Open `coverage/index.html` for the per-file results or use `coverage/coverage-summary.json` for automation. This run uses the Vite development server and leaves the production build untouched.
+
+Coverage includes every executable JavaScript and TypeScript file in `src/` and `server/`, including files the tests never import. The command requires 100% line and function coverage for every file. Server and CLI files also require 100% of statements and branches. To require all four measures for the client too, run `npm run coverage -- --strict`.

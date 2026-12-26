@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 import { choose } from './dropdown'
 
 const row = (page, id) => page.locator(`.runRow[data-tree-id="${id}"]`)

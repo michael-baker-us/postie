@@ -1,5 +1,5 @@
 import { choose } from './dropdown'
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 test('capture an array field, save immediately, refresh on send and remove the rule', async ({
   page,

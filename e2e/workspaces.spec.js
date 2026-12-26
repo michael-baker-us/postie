@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 const trigger = (page) => page.locator('header .workspace')
 const menu = (page) => page.getByRole('dialog', { name: 'Local workspace' })

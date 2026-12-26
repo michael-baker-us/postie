@@ -1,0 +1,224 @@
+import { after, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+
+// Load the actual TypeScript modules using the same transforms as the browser.
+const vite = await createServer({
+  server: { middlewareMode: true, watch: null },
+  optimizeDeps: { noDiscovery: true },
+})
+after(() => vite.close())
+const load = (name) => vite.ssrLoadModule('/src/' + name)
+const model = await load('model.ts')
+
+test('content type and cURL handle imported body modes, empty fields, and disabled headers', async () => {
+  const { contentType, curlCommand } = await load('contentType.ts')
+  const request = {
+    method: 'POST',
+    url: '{{host}}',
+    header: [{ key: 'Ignore', value: 'x', disabled: true }],
+    body: { mode: 'graphql' },
+  }
+  const entry = { request }
+  assert.equal(contentType(entry).auto, 'application/json')
+  request.body = { mode: 'raw', raw: 'data' }
+  assert.equal(contentType(entry).auto, 'text/plain')
+  request.body.options = { raw: { language: 'unknown' } }
+  assert.equal(contentType(entry).auto, 'text/plain')
+  entry.protocolProfileBehavior = { disabledSystemHeaders: { 'content-type': true } }
+  assert.match(curlCommand(entry, {}), /--header 'Content-Type:'/)
+  request.header.push({ key: 'Content-Type', value: 'custom' })
+  assert.match(curlCommand(entry, { values: [{ key: 'host', value: null }] }), /--url ''/)
+  request.body = {
+    mode: 'formdata',
+    formdata: [
+      { type: 'file', key: 'upload' },
+      { key: 'skip', disabled: true },
+      { key: 'q', value: "it's" },
+    ],
+  }
+  const curl = curlCommand(entry)
+  assert.doesNotMatch(curl, /Ignore|upload|skip/)
+  assert.ok(curl.includes("--form-string 'q=it'\\''s'"))
+  request.body = { mode: 'urlencoded', urlencoded: [{ key: 'q', value: 'raw' }] }
+  assert.match(curlCommand(entry), /--data-urlencode 'q=raw'/)
+})
+test('draft equality handles absent optional fields and legacy row encodings without mutation', async () => {
+  const { sameEntry } = await load('drafts.ts')
+  const entry = { values: 'legacy' }
+  assert.ok(sameEntry(entry, entry))
+  assert.ok(sameEntry(entry, { ...entry }))
+  assert.ok(!sameEntry(entry, { values: [] }))
+  assert.equal(model.displaySize(1024 * 1024), '1.00 MiB')
+  assert.equal(
+    model.urlWithParams('https://a/#place#anchor', [
+      { key: '', value: '0' },
+      { key: '', value: '' },
+    ]),
+    'https://a/?=0#place#anchor',
+  )
+})
+test('response paths quote special keys, skip inherited fields and preserve pretty printed line numbers', async () => {
+  const { fields, pathName, sourceName, describeConditions, serialize } = await load('captureFields.ts')
+  const body = Object.assign(Object.create({ hidden: 1 }), { 'key.name': [{}, null, 2] })
+  assert.deepEqual(
+    [...fields(body)].map((f) => [sourceName(f.source), f.line]),
+    [
+      ['JSON body', 1],
+      ['["key.name"]', 2],
+      ['["key.name"][0]', 3],
+      ['["key.name"][2]', 5],
+    ],
+  )
+  assert.equal(pathName(['items', 2, 'name'], 1), 'items[*].name')
+  assert.equal(sourceName({ kind: 'header', header: 'Set-Cookie', index: 1 }), 'Set-Cookie [1]')
+  assert.equal(sourceName({ kind: 'body' }), 'Response body')
+  const match = {
+    mode: 'any',
+    conditions: [
+      { path: [], op: 'exists' },
+      { path: ['x'], op: 'missing' },
+    ],
+  }
+  assert.equal(describeConditions({ kind: 'json', match }), 'Value exists or x is missing')
+  assert.equal(serialize({ x: true }), '{"x":true}')
+})
+test('tab grouping disambiguates repeated folders, preserves order, and detaches the last tab', async () => {
+  const { groupRequests, groupDefaults, visibleTabs, moveTab, palette } = await load('tabGroups.ts')
+  const roots = ['a', 'b'].map((id) => ({
+    id,
+    name: id,
+    item: [{ id: id + 'sub', name: 'Orders', item: [{ id: id + 'req', request: {} }] }],
+  }))
+  const state = { pinned: [], tabs: ['areq', 'breq'] }
+  const groups = groupRequests(state, model.flatten(roots), 'folder', []).tabs
+  assert.deepEqual(
+    groups.map((g) => g.name),
+    ['a / Orders', 'b / Orders'],
+  )
+  const isolated = groupRequests(
+    state,
+    model.flatten(roots).filter((i) => i.node.request),
+    'folder',
+    [],
+  )
+  assert.equal(isolated.tabs[0].color, palette[0])
+  assert.equal(groupDefaults([{ name: 'Group 2', color: 'Blue' }]).name, 'Group 3')
+  assert.equal(
+    groupDefaults(palette.map((color, i) => ({ name: 'Group ' + (i + 1), color }))).color,
+    palette[0],
+  )
+  const first = { ...groups[0], collapsed: false }
+  const items = [first, 'breq']
+  const [head, tab, b] = visibleTabs(items)
+  assert.equal(moveTab(items, head, tab, true, false), items)
+  assert.equal(moveTab(items, tab, tab, false, false), items)
+  assert.deepEqual(moveTab(items, tab, head, false, false), ['areq', 'breq'])
+  assert.deepEqual(moveTab(items, b, tab, false, true)[0].tabs, ['breq', 'areq'])
+})
+test('tab drop edges stay outside groups and a held center joins the target group', async () => {
+  const { tabDrop, groupDelay } = await load('tabDrag.ts')
+  const group = { tabs: ['a', 'b'] }
+  const slots = [{ id: 'x' }, { id: 'g', group, header: true }, { id: 'a', group }, { id: 'b', group }]
+  const drag = {
+    from: 0,
+    last: 0,
+    row: { left: 0, right: 600 },
+    scroll: 0,
+    rects: slots.map((_, i) => ({ left: i * 100, right: i * 100 + 100, width: 100 })),
+  }
+  function drop(x, now = 0) {
+    drag.x = x
+    return tabDrop(drag, slots, 0, now, false)
+  }
+  assert.equal(drop(103).marker, 1)
+  assert.equal(drop(396).after, true)
+  assert.equal(drop(500).target, 3)
+  assert.equal(drop(245).pending, true)
+  assert.equal(drop(245, groupDelay).mode, 'join')
+  drag.from = drag.last = 3
+  assert.equal(drop(250).mode, 'within')
+  drag.from = drag.last = 0
+  group.collapsed = true
+  assert.equal(drop(197).marker, 1)
+})
+test('tree moves reject self, ancestor, stale, and invalid root drops without mutating the tree', async () => {
+  const { moveTreeItem } = await load('treeDrag.ts')
+  const tree = [{ id: 'root', item: [{ id: 'folder', item: [{ id: 'child', request: {} }] }] }]
+  const before = structuredClone(tree)
+  for (const [source, target, position] of [
+    ['root', 'folder', 'inside'],
+    ['child', 'child', 'before'],
+    ['unknown', 'child', 'after'],
+    ['folder', 'unknown', 'inside'],
+    ['root', undefined, 'root'],
+    ['child', undefined, 'root'],
+    ['child', 'root', 'before'],
+    ['folder', 'root', 'inside'],
+  ]) {
+    assert.equal(moveTreeItem(tree, { source, target, position }), undefined)
+  }
+  assert.deepEqual(tree, before)
+  assert.deepEqual(moveTreeItem(tree, { source: 'folder', position: 'root' }), [])
+  assert.equal(tree[1].id, 'folder')
+})
+test('undo restores discarded members to existing and missing groups, clearing a dirty preview', async () => {
+  const { restoredTabs } = await load('changeHistory.tsx')
+  const ws = { collections: ['a', 'b', 'c', 'd'].map((id) => ({ id })), environments: [] }
+  const group = (id, ...tabs) => ({ id, tabs, collapsed: false })
+  const current = {
+    ws,
+    active: 'd',
+    drafts: {},
+    tabs: { tabs: [group('g', 'a'), 'd'], previewId: 'd', pinned: [] },
+  }
+  const previous = {
+    ...current,
+    drafts: { d: {} },
+    tabs: { tabs: [group('g', 'b', 'a'), 'd'], pinned: [group('h', 'c')] },
+  }
+  const next = restoredTabs(current, previous, { discarded: ['b', 'c'] })
+  assert.deepEqual(next.tabs.tabs[0].tabs, ['b', 'a'])
+  assert.equal(next.tabs.previewId, undefined)
+  assert.deepEqual(next.tabs.pinned, previous.tabs.pinned)
+  assert.deepEqual(restoredTabs(previous, previous, {}).tabs.pinned, previous.tabs.pinned)
+})
+test('the streaming client reports interrupted runs and truncated binary responses', async (t) => {
+  const signal = new AbortController().signal
+  const fetch = t.mock.method(globalThis, 'fetch', () =>
+    Promise.resolve(new Response('{}', { status: 500, statusText: 'Failed' })),
+  )
+  await assert.rejects(model.api('load'), /Failed/)
+  fetch.mock.mockImplementation(() => Promise.resolve(new Response('')))
+  await assert.rejects(
+    model.run({}, signal, () => {}),
+    /ended unexpectedly/,
+  )
+  fetch.mock.mockImplementation(() => Promise.resolve(new Response('{"error":"halted"}\n')))
+  await assert.rejects(
+    model.run({}, signal, () => {}),
+    /halted/,
+  )
+  const meta = JSON.stringify({ result: { bytes: 2 } })
+  fetch.mock.mockImplementation(() =>
+    Promise.resolve(
+      new Response(meta + '1', { headers: { 'X-Postie-Metadata-Length': String(meta.length) } }),
+    ),
+  )
+  await assert.rejects(
+    model.run({ download: true }, signal, () => {}),
+    /Incomplete/,
+  )
+})
+test('browser download releases the temporary URL after the save dialog opens', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const revoke = t.mock.method(URL, 'revokeObjectURL')
+  const anchor = { click: t.mock.fn() }
+  globalThis.document = { createElement: () => anchor }
+  t.after(() => delete globalThis.document)
+  model.download('one.txt', 'ok')
+  assert.equal(anchor.download, 'one.txt')
+  assert.equal(anchor.click.mock.callCount(), 1)
+  t.mock.timers.tick(60000)
+  assert.deepEqual(revoke.mock.calls[0].arguments, [anchor.href])
+})

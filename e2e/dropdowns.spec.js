@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 import { choose } from './dropdown'
 
 test('request menus follow the theme, support keyboard selection and dismiss without edits', async ({

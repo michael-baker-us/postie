@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 test('hover and keyboard previews are temporary and each mode remembers its chosen palette', async ({
   page,
@@ -95,4 +95,43 @@ test('every palette styles the editor, app and send button and fits a compact wi
     ).toEqual([])
     if (id === 'mocha') await page.screenshot({ path: 'test-results/theme-narrow.png' })
   }
+})
+
+test('invalid stored settings fall back safely, and leaving the theme grid cancels preview', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('postie.theme', JSON.stringify('removed'))
+    localStorage.setItem('postie.preferredThemes', JSON.stringify({ light: 'dracula', dark: 'missing' }))
+    localStorage.setItem('postie.tabs', 'not json')
+  })
+  await page.goto('/')
+  const app = page.locator('.app')
+  await expect(app).toHaveAttribute('data-theme', 'light')
+  await page.getByLabel('Toggle theme').click()
+  await expect(app).toHaveAttribute('data-theme', 'dark')
+  await page.getByLabel('Choose theme').click()
+  const grid = page.locator('.themeGrid')
+  const option = grid.getByRole('button', { name: 'Nord', exact: true })
+  await option.hover()
+  await expect(app).toHaveAttribute('data-theme', 'nord')
+  await page.mouse.move(12, 12)
+  await expect(app).toHaveAttribute('data-theme', 'dark')
+  await page.keyboard.press('ArrowLeft')
+  await expect(app).toHaveAttribute('data-theme', 'latte')
+  await page.keyboard.press('ArrowUp')
+  await expect(app).toHaveAttribute('data-theme', 'github-light')
+  await page.keyboard.press('ArrowRight')
+  await expect(app).toHaveAttribute('data-theme', 'solarized-light')
+  await page.keyboard.press('Escape')
+  await expect(app).toHaveAttribute('data-theme', 'dark')
+})
+test.describe('touch navigation', () => {
+  test.use({ hasTouch: true })
+  test('a tap applies a theme without waiting for a mouse preview', async ({ page }) => {
+    await page.goto('/')
+    await page.getByLabel('Choose theme').tap()
+    await page.getByRole('button', { name: 'Gruvbox Dark' }).tap()
+    await expect(page.locator('.app')).toHaveAttribute('data-theme', 'gruvbox')
+  })
 })

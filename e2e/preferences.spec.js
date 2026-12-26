@@ -1,5 +1,5 @@
 import { choose } from './dropdown'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test'
 
 test('sidebar section, visibility and console layout survive reloads in both directions', async ({
   page,

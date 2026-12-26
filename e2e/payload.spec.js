@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './test'
 
 test('payload numbers and text align in both stacked and side-by-side editors', async ({ page }) => {
   await page.goto('/')
