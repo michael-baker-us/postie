@@ -5,13 +5,12 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type FocusEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Rows2 } from 'lucide-react'
-import { footerShortcuts, ShortcutKey } from './footerShortcuts'
+import { footerShortcuts, ShortcutKey, useFooterTooltip } from './footerShortcuts'
 
 type Pane = 'request' | 'response'
 type Direction = 'horizontal' | 'vertical'
@@ -64,18 +63,15 @@ export function SplitControls({
   const { direction, change } = layout
   const [{ drag, defaultSize }, setPreview] = useState<SplitPreview>({})
   useImperativeHandle(layout.preview, () => setPreview, [])
-  const [hovered, setHovered] = useState<Control>()
-  const [focused, setFocused] = useState<Control>()
+  const { hint, triggers } = useFooterTooltip()
   const [clicked, setClicked] = useState<Control>()
   const timer = useRef<number | undefined>(undefined)
-  const tip = drag ? 'ratio' : (hovered ?? focused ?? clicked)
+  const tip = drag ? 'ratio' : (hint ?? clicked)
   const showTip = !!tip
   useEffect(() => {
     if (!showTip) return
     function dismiss(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
-      setHovered(undefined)
-      setFocused(undefined)
       setClicked(undefined)
     }
     window.addEventListener('keydown', dismiss)
@@ -102,32 +98,19 @@ export function SplitControls({
   const rounded = Math.round(ratio)
   // Leave a visible strip in the icon even when a pane is collapsed.
   const width = Math.max(1, Math.min(11, (12 * ratio) / 100))
-  function hints(control: Control) {
-    return {
-      onPointerEnter(event: PointerEvent) {
-        if (event.pointerType !== 'touch') setHovered(control)
-      },
-      onPointerLeave: () => setHovered(undefined),
-      onFocus(event: FocusEvent) {
-        if (event.target.matches(':focus-visible')) {
-          setHovered(undefined)
-          setFocused(control)
-        }
-      },
-      onBlur() {
-        setFocused(undefined)
-        setClicked(undefined)
-      },
-    }
-  }
   function feedback(control: Control) {
     setClicked(control)
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setClicked(undefined), 1200)
   }
   return (
-    <div className="layoutButtons" role="group" aria-label="Request and response layout">
-      <div className="orientationToggle" {...hints('orientation')}>
+    <div
+      className="layoutButtons"
+      role="group"
+      aria-label="Request and response layout"
+      onBlur={() => setClicked(undefined)}
+    >
+      <div className="orientationToggle" {...triggers('orientation')}>
         <button
           aria-label={orientationLabel}
           aria-keyshortcuts={footerShortcuts.orientation.aria}
@@ -147,7 +130,7 @@ export function SplitControls({
           </div>
         )}
       </div>
-      <div className="splitToggle" {...hints('ratio')}>
+      <div className="splitToggle" {...triggers('ratio')}>
         <button
           className={drag ? 'resizing' : undefined}
           aria-label={label}

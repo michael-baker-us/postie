@@ -14,6 +14,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { Eye, EyeOff, TriangleAlert } from 'lucide-react'
+import { tooltipDelay, useTooltipDismiss } from './ControlTooltip'
 import type { Row } from './model'
 
 type Variable = {
@@ -182,11 +183,14 @@ export function useVariablePicker() {
   const [popup, setPopup] = useState<Popup>()
   const [index, select] = useState(0)
   const id = useId()
+  const [mark, setMark] = useState<HTMLElement | null>(null)
   const timer = useRef<number>(0)
   const close = useCallback(() => {
     clearTimeout(timer.current)
+    setMark(null)
     setPopup(undefined)
   }, [])
+  useTooltipDismiss(!!mark || (!!popup && !popup.choose), close)
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
     close()
@@ -199,6 +203,7 @@ export function useVariablePicker() {
     explicit = false,
   ) {
     clearTimeout(timer.current)
+    setMark(null)
     const match = /\{\{([^{}\n\r]*)$/.exec(text.slice(0, pos))
     if (!enabled || (!match && !explicit)) return close()
     const from = match?.index ?? pos
@@ -243,22 +248,25 @@ export function useVariablePicker() {
     e.stopPropagation()
     return true
   }
-  function hover(mark: HTMLElement | null) {
+  function hover(next: HTMLElement | null) {
     if (popup?.choose) return
-    const name = mark?.dataset.variable
-    if (!name || !mark) {
-      clearTimeout(timer.current)
-      if (popup) timer.current = window.setTimeout(close, 150)
-      return
-    }
     clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
+    setMark(next)
+    // Allow the pointer to cross the gap into the value preview.
+    if (!next && popup) timer.current = window.setTimeout(close, 150)
+  }
+  useEffect(() => {
+    const name = mark?.dataset.variable
+    if (!mark || !name) return
+    const open = window.setTimeout(() => {
+      if (!mark.isConnected || mark.dataset.variable !== name) return
       const rows = items.filter((v) => v.key === name)
       if (!rows.length) rows.push({ key: name, scope: 'Unresolved', description: 'Unresolved variable' })
       select(0)
       setPopup({ anchor: mark.getBoundingClientRect(), rows })
-    }, 250)
-  }
+    }, tooltipDelay)
+    return () => window.clearTimeout(open)
+  }, [mark, items])
   return {
     byName,
     suggest,

@@ -2,6 +2,24 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
 export const mod = mac ? 'Meta' : 'Control'
+export const tooltipDelay = 500
+
+// Custom footer hints and variable previews can be dismissed even before they open.
+export function useTooltipDismiss(active: boolean, dismiss: () => void) {
+  useEffect(() => {
+    if (!active) return
+    function keydown(event: KeyboardEvent) {
+      if (event.key === 'Escape' || event.key === 'Tab') dismiss()
+    }
+    const blur = () => dismiss()
+    window.addEventListener('keydown', keydown)
+    window.addEventListener('blur', blur)
+    return () => {
+      window.removeEventListener('keydown', keydown)
+      window.removeEventListener('blur', blur)
+    }
+  }, [active, dismiss])
+}
 
 function keycap(keys: string) {
   const primary = keys.split(' ')[0]
@@ -41,11 +59,11 @@ export function ControlTooltip() {
       if (event.pointerType === 'touch' || event.buttons) return
       const next = target(event.target)
       if (next && next === target(event.relatedTarget)) return
-      // Let the pointer pass across rows, tabs and drag handles without flashing hints.
-      if (next && !next.matches('button, .metrics span')) {
-        dismiss()
-        timer = window.setTimeout(() => show(next), 300)
-      } else show(next)
+      dismiss()
+      if (!next) return
+      timer = window.setTimeout(() => {
+        if (next.isConnected && target(next) === next) show(next)
+      }, tooltipDelay)
     })
     listen('pointerout', (event) => {
       if (target(event.target) !== target(event.relatedTarget)) dismiss()
@@ -60,6 +78,8 @@ export function ControlTooltip() {
       if (previous) setAnchor((current) => (current === previous ? null : current))
     })
     function activate(event: MouseEvent) {
+      // A visible toggle hint can update in place, but a quick click shouldn't open one.
+      window.clearTimeout(timer)
       if (!target(event.target)?.hasAttribute('aria-pressed')) dismiss()
     }
     listen('pointerdown', activate)

@@ -1,8 +1,8 @@
 import type { Trigger } from './Popover'
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode, MouseEvent } from 'react'
 import { AppWindow, Box, Check, ChevronsDownUp, Folder, FolderTree, Group, ListTree } from 'lucide-react'
 import type { TabGrouping } from './tabGroups'
-import { footerShortcuts, ShortcutKey, type FooterAction } from './footerShortcuts'
+import { footerShortcuts, ShortcutKey, useFooterTooltip, type FooterAction } from './footerShortcuts'
 
 export type TabBehavior = {
   keepTabsOpen: boolean
@@ -27,15 +27,7 @@ export function FooterButton({
   children: ReactNode
 }) {
   const opensDialog = !!popupProps['aria-haspopup']
-  const [show, setShow] = useState(false)
-  useEffect(() => {
-    if (!show) return
-    function dismiss(event: KeyboardEvent) {
-      if (event.key === 'Escape') setShow(false)
-    }
-    window.addEventListener('keydown', dismiss)
-    return () => window.removeEventListener('keydown', dismiss)
-  }, [show])
+  const { hint, show, triggers } = useFooterTooltip()
   return (
     <div className="footerButton">
       <button
@@ -44,18 +36,15 @@ export function FooterButton({
         aria-keyshortcuts={footerShortcuts[shortcut].aria}
         aria-expanded={expanded}
         {...popupProps}
-        onPointerEnter={() => setShow(true)}
-        onPointerLeave={() => setShow(false)}
-        onFocus={() => setShow(true)}
-        onBlur={() => setShow(false)}
+        {...triggers(shortcut)}
         onClick={(event) => {
-          setShow(!opensDialog && event.isTrusted)
+          show(!opensDialog && event.isTrusted ? shortcut : undefined)
           onClick()
         }}
       >
         {children}
       </button>
-      {show && !popupProps['aria-expanded'] && (
+      {hint === shortcut && !popupProps['aria-expanded'] && (
         <div className="splitTip" role="tooltip">
           <strong>{label}</strong>
           <ShortcutKey action={shortcut} />
@@ -140,32 +129,26 @@ export function SidebarControls({
   filtered: boolean
   change: (view: CollectionView) => void
 }) {
-  const [hint, setHint] = useState<Hint>()
+  const { hint, show, triggers } = useFooterTooltip()
   const groups = groupViews[grouping]
   const { name, action, next, Icon } = collectionViews[view ?? 'manual']
   const label = filtered ? 'Clear filter and ' + action.toLowerCase() : action
-  function hints(control: Hint) {
+  function hints(control: Hint, activate: () => void) {
     return {
       'aria-keyshortcuts': footerShortcuts[control].aria,
       'aria-describedby': hint === control ? 'sidebar-tip' : undefined,
-      onPointerEnter: () => setHint(control),
-      onPointerLeave: () => setHint(undefined),
-      onFocus: () => setHint(control),
-      onBlur: () => setHint(undefined),
+      ...triggers(control),
+      onClick(event: MouseEvent) {
+        if (event.isTrusted) show(control)
+        activate()
+      },
     }
   }
   return (
-    <div
-      className="sidebarControls"
-      role="group"
-      aria-label="Sidebar settings"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') setHint(undefined)
-      }}
-    >
+    <div className="sidebarControls" role="group" aria-label="Sidebar settings">
       {view && (
         <div className="collectionView">
-          <button aria-label={label} {...hints('view')} onClick={() => change(next)}>
+          <button aria-label={label} {...hints('view', () => change(next))}>
             <Icon size={16} />
           </button>
           {hint === 'view' && (
@@ -182,8 +165,7 @@ export function SidebarControls({
           <button
             aria-label="Keep tabs open"
             aria-pressed={tabs.keepTabsOpen}
-            {...hints('preview')}
-            onClick={tabs.toggle}
+            {...hints('preview', tabs.toggle)}
           >
             <AppWindow size={16} />
           </button>
@@ -204,8 +186,7 @@ export function SidebarControls({
         <button
           aria-label={groups.action}
           className={grouping !== 'custom' ? 'auto' : undefined}
-          {...hints('grouping')}
-          onClick={() => changeGrouping(groups.next)}
+          {...hints('grouping', () => changeGrouping(groups.next))}
         >
           <groups.Icon size={16} />
         </button>

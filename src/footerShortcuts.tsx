@@ -1,3 +1,6 @@
+import { useCallback, useEffect, useState, type FocusEvent, type PointerEvent } from 'react'
+import { tooltipDelay, useTooltipDismiss } from './ControlTooltip'
+
 const mac = navigator.platform.toLowerCase().includes('mac')
 
 function shortcut(digit: number, label: string) {
@@ -22,6 +25,39 @@ export const footerShortcuts = {
   shortcuts: shortcut(9, 'Keyboard shortcuts'),
 }
 export type FooterAction = keyof typeof footerShortcuts
+
+// Footer hints have custom layouts, but share the same hover and dismissal rules.
+export function useFooterTooltip() {
+  const [hint, setHint] = useState<FooterAction>()
+  const [pending, setPending] = useState<{ action: FooterAction; anchor: Element }>()
+  const show = useCallback((action?: FooterAction) => {
+    setPending(undefined)
+    setHint(action)
+  }, [])
+  useTooltipDismiss(!!pending || !!hint, show)
+  useEffect(() => {
+    if (!pending) return
+    const timer = window.setTimeout(() => {
+      show(pending.anchor.isConnected ? pending.action : undefined)
+    }, tooltipDelay)
+    return () => window.clearTimeout(timer)
+  }, [pending, show])
+
+  function triggers(action: FooterAction) {
+    return {
+      onPointerEnter(event: PointerEvent) {
+        if (event.pointerType === 'touch' || event.buttons || hint === action) return
+        setPending({ action, anchor: event.currentTarget })
+      },
+      onPointerLeave: () => show(),
+      onFocus(event: FocusEvent) {
+        if (event.target.matches(':focus-visible')) show(action)
+      },
+      onBlur: () => show(),
+    }
+  }
+  return { hint, show, triggers }
+}
 
 export function ShortcutKey({ action }: { action: FooterAction }) {
   return <kbd aria-hidden="true">{footerShortcuts[action].keys}</kbd>

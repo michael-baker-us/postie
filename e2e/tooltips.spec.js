@@ -69,3 +69,51 @@ test('header and editor tools show shortcuts and dismiss on click', async ({ pag
   await page.mouse.move(1, 1)
   await expect(tip).toHaveCount(0)
 })
+
+test('hover hints wait half a second and cancel when leaving or pressing Escape', async ({ page }) => {
+  const start = Date.now()
+  await page.clock.install({ time: start })
+  await page.goto('/')
+  const settings = page.locator('header').getByLabel('Settings')
+  const sidebar = page.locator('footer').getByLabel('Collapse sidebar')
+  const split = page.locator('.splitToggle')
+  const tip = page.getByRole('tooltip')
+  await expect(settings).toBeVisible()
+  await page.clock.pauseAt(start + 60000)
+  for (const [button, text] of [
+    [settings, 'Settings'],
+    [sidebar, 'Collapse sidebar'],
+    [page.locator('footer').getByLabel('Keep tabs open'), 'Keep tabs open'],
+    [split, 'Request'],
+  ]) {
+    await button.hover()
+    await page.clock.fastForward(499)
+    await expect(tip).toHaveCount(0)
+    await page.clock.fastForward(1)
+    await expect(tip).toContainText(text)
+  }
+  await settings.hover()
+  await page.clock.fastForward(350)
+  await sidebar.hover()
+  await page.clock.fastForward(350)
+  await expect(tip).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.clock.fastForward(500)
+  await expect(tip).toHaveCount(0)
+  await split.hover()
+  await page.mouse.move(1, 1)
+  await page.clock.fastForward(500)
+  await expect(tip).toHaveCount(0)
+  const url = page.getByLabel('Request URL')
+  await url.fill('{{baseUrl}}/orders')
+  await url.hover({ position: { x: 30, y: 15 } })
+  await page.clock.fastForward(499)
+  await expect(tip).toHaveCount(0)
+  await page.clock.fastForward(1)
+  await expect(tip).toContainText('Environment')
+  await page.mouse.move(1, 1)
+  await page.clock.fastForward(200)
+  await sidebar.focus()
+  await page.keyboard.press('Tab')
+  await expect(tip).toContainText('Custom view')
+})
