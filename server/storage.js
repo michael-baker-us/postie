@@ -3,6 +3,8 @@ import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { samples, development } from './demo.js'
 
+const collectionOrder = path.join('collections', '_order.json')
+
 export function slug(name) {
   return (
     name
@@ -11,6 +13,14 @@ export function slug(name) {
       .replace(/[^\p{L}\p{N}]+/gu, '-')
       .slice(0, 60)
       .replace(/^-|-$/g, '') || 'untitled'
+  )
+}
+
+function sortByOrder(nodes, order) {
+  if (!Array.isArray(order)) throw Error('Expected an array of IDs for collection or folder order')
+  const positions = new Map(order.map((id, index) => [id, index]))
+  return nodes.sort(
+    (a, b) => (positions.get(a.id) ?? order.length) - (positions.get(b.id) ?? order.length),
   )
 }
 
@@ -67,10 +77,7 @@ export function storage(root, { readOnly = false } = {}) {
           if (!fs.existsSync(resolve(meta))) continue
           if (fs.lstatSync(resolve(meta)).isSymbolicLink()) throw Error('Invalid metadata file')
           const { order = [], ...data } = read(meta)
-          const positions = new Map(order.map((id, i) => [id, i]))
-          const item = load(file, 'item').sort(
-            (a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity),
-          )
+          const item = sortByOrder(load(file, 'item'), order)
           result.push({ ...data, item })
         } else if (
           entry.isFile() &&
@@ -82,6 +89,11 @@ export function storage(root, { readOnly = false } = {}) {
       return result
     }
     const collections = load('collections', 'collection')
+    // Existing workspaces used the sample collection first, then directory order.
+    const order = fs.lstatSync(resolve(collectionOrder), { throwIfNoEntry: false })?.isFile()
+      ? read(collectionOrder)
+      : ['store']
+    sortByOrder(collections, order)
     const environments = load('environments', 'environment')
     const revision = createHash('sha256')
       .update(JSON.stringify([...files].sort()))
@@ -93,6 +105,10 @@ export function storage(root, { readOnly = false } = {}) {
     if (next.revision !== data.revision)
       throw Error('Workspace changed on disk. Reload before saving to avoid overwriting changes.')
     const updated = serialize(next)
+    // Avoid adding metadata to legacy workspaces on unrelated request edits.
+    const order = next.collections.map((node) => node.id)
+    if (files.has(collectionOrder) || order.some((id, i) => id !== data.collections[i]?.id))
+      updated.set(collectionOrder, JSON.stringify(order, null, 2) + '\n')
     // Check all destinations before changing anything, including unmanaged directories.
     for (const file of updated.keys()) {
       for (let p = path.dirname(file); p !== '.'; p = path.dirname(p)) {

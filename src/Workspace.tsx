@@ -30,6 +30,7 @@ import {
 import { type Entry, type Info, type Result } from './model'
 import type { TabState } from './tabGroups'
 import { CollectionFilters, filterTree, tabStatuses, type TabStatus } from './CollectionFilters'
+import { useTreeDrag, type TreeDrop } from './treeDrag'
 
 export function Method({ entry }: { entry: Entry }) {
   const method = entry.request?.method
@@ -56,6 +57,7 @@ export function Sidebar({
   unsaved,
   open,
   action,
+  move,
   env,
   history,
   expanded,
@@ -75,6 +77,7 @@ export function Sidebar({
   unsaved: ReadonlySet<string>
   open: (id: string, browse?: boolean) => void
   action: Action
+  move: (drop: TreeDrop) => void
   env: string
   history: RecordLine[]
   expanded: ReadonlySet<string>
@@ -116,6 +119,7 @@ export function Sidebar({
   const filterButton = useRef<HTMLButtonElement>(null)
   const [folded, setFolded] = useState<string[]>([])
   const collections = section === 'Collections'
+  const drag = useTreeDrag(roots, move)
   const statuses = tabStatuses(tabs, unsaved)
   const query = filter.toLowerCase()
   const active = collections && statusFilters.length > 0
@@ -145,7 +149,9 @@ export function Sidebar({
       .filter((node) => (filtering ? results?.visible.has(node.id) : !foldersOnly || node.item))
       .map((n) => {
         const hasBranch = n.item && (!active || n.item.some((child) => results?.visible.has(child.id)))
-        const show = hasBranch && (filtering ? !folded.includes(n.id) : expanded.has(n.id))
+        const show =
+          hasBranch &&
+          (drag.opened.has(n.id) || (filtering ? !folded.includes(n.id) : expanded.has(n.id)))
         const pinned = statuses.Pinned.has(n.id)
         const preview = tabs.previewId === n.id
         const isOpen = collections && statuses.Open.has(n.id)
@@ -180,9 +186,17 @@ export function Sidebar({
           })
         }
         return (
-          <div key={n.id}>
+          <div
+            key={n.id}
+            className="treeItem"
+            data-drop={drag.preview?.target?.id === n.id ? drag.preview.position : undefined}
+            style={{ '--indent': depth * 15 + 13 + 'px' } as React.CSSProperties}
+          >
             <div
               role="button"
+              data-tree-id={n.id}
+              data-dragging={drag.preview?.source.id === n.id || undefined}
+              onPointerDown={collections ? (event) => drag.start(event, n) : undefined}
               aria-current={current === n.id ? 'true' : undefined}
               aria-expanded={hasBranch ? show : undefined}
               aria-description={status || undefined}
@@ -232,13 +246,10 @@ export function Sidebar({
               </button>
             </div>
             {n.item && show && (
-              <div
-                className="branch"
-                style={{ '--indent': depth * 15 + 13 + 'px' } as React.CSSProperties}
-              >
+              <div className="branch">
                 {tree(n.item, depth + 1)}
                 {!n.item.length && (
-                  <button className="add-empty" onClick={() => action('request', n)}>
+                  <button className="add-empty" data-tree-id={n.id} onClick={() => action('request', n)}>
                     Add request
                   </button>
                 )}
@@ -330,7 +341,10 @@ export function Sidebar({
             counts={results.counts}
           />
         )}
-        <div className={collections && showTreeLines ? 'treeview showLines' : 'treeview'}>
+        <div
+          className={collections && showTreeLines ? 'treeview showLines' : 'treeview'}
+          {...drag.handlers}
+        >
           {section === 'History' ? (
             history.length ? (
               history.map(
@@ -367,6 +381,22 @@ export function Sidebar({
           )}
         </div>
       </aside>
+      <div className="treeDragPreview" ref={drag.ghost} aria-hidden="true">
+        {drag.preview && (
+          <>
+            <strong>{drag.preview.source.name}</strong>
+            <span>
+              {drag.preview.target
+                ? (drag.preview.position === 'inside'
+                    ? 'Move into '
+                    : drag.preview.position === 'before'
+                      ? 'Before '
+                      : 'After ') + drag.preview.target.name
+                : 'Can’t drop here'}
+            </span>
+          </>
+        )}
+      </div>
       {menu && (
         <>
           <div className="dismiss" onClick={() => setMenu(undefined)} />
@@ -426,11 +456,13 @@ export function Sidebar({
               Duplicate
             </button>
             {!roots.some((r) => r.id === menu.node.id) && (
+              <button onClick={() => action('move', menu.node)}>
+                <FolderInput />
+                Move to…
+              </button>
+            )}
+            {collections && (
               <>
-                <button onClick={() => action('move', menu.node)}>
-                  <FolderInput />
-                  Move to…
-                </button>
                 <button onClick={() => action('up', menu.node)}>
                   <ArrowUp />
                   Move up

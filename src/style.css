@@ -550,6 +550,59 @@ aside {
 .tree:hover {
   background: var(--surface);
 }
+.treeItem {
+  position: relative;
+}
+.treeItem:is([data-drop='before'], [data-drop='after'])::after {
+  content: '';
+  position: absolute;
+  left: var(--indent);
+  right: 3px;
+  top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--blue);
+  pointer-events: none;
+  z-index: 2;
+}
+.treeItem[data-drop='after']::after {
+  top: auto;
+  bottom: 0;
+}
+.treeItem[data-drop='inside'] > .tree {
+  outline: 1px solid var(--blue);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--blue) 10%, var(--bg));
+}
+.tree[data-dragging] {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+.treeDragPreview {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 12;
+  pointer-events: none;
+  max-width: 236px;
+  padding: 7px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--bg);
+  box-shadow: 0 4px 16px #0002;
+  font-size: 12px;
+}
+.treeDragPreview:empty {
+  display: none;
+}
+.treeDragPreview > * {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.treeDragPreview span {
+  color: var(--blue);
+}
 .tree span,
 .filetab span,
 .history span,

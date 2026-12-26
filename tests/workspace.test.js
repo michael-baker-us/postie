@@ -38,6 +38,27 @@ test('editing a request only writes that file and a competing save cannot overwr
   assert.throws(() => db.save(stale), /changed on disk/)
   assert.equal(products(db.load()).item[0].request.header.at(-1).value, 'test')
 })
+test('collection reordering persists in one file and legacy workspaces upgrade on reorder', (t) => {
+  const { root, db } = setup(t)
+  const orderFile = join('collections', '_order.json')
+  fs.unlinkSync(join(root, orderFile))
+  const legacy = db.load()
+  assert.equal(legacy.collections[0].id, 'store')
+  products(legacy).item.reverse()
+  db.save(legacy)
+  assert.equal(fs.existsSync(join(root, orderFile)), false)
+  const before = snapshot(root)
+  const next = db.load()
+  next.collections.reverse()
+  db.save(next)
+  assert.deepEqual(db.load().collections, next.collections)
+  const after = snapshot(root)
+  assert.deepEqual(
+    [...after.keys()].filter((f) => before.get(f) !== after.get(f)),
+    [orderFile],
+  )
+  assert.throws(() => db.save(next), /changed on disk/)
+})
 test('round trips nested folders, duplicate names, ordering and removal', (t) => {
   const { db, root } = setup(t)
   const data = db.load()

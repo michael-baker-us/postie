@@ -52,6 +52,7 @@ import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { OpenTabs } from './OpenTabs'
 import { ConsolePanel } from './ConsolePanel'
+import { moveTreeItem, type TreeDrop } from './treeDrag'
 import { footerShortcuts, runFooterShortcut } from './footerShortcuts'
 import type { TabStatus } from './CollectionFilters'
 import {
@@ -246,7 +247,8 @@ function App({ initial }: { initial: Workspace }) {
   const [width, setWidth] = useLocal('width', 264)
   const sidebarOffset = useRef(0)
   const info = items.find((i) => i.node.id === active)
-  const entry = drafts[active] || info?.node
+  const draft = drafts[active]
+  const entry = draft && info?.node.item ? { ...draft, item: info.node.item } : draft || info?.node
   const parents = info?.parents || []
   const collection = parents[0] || entry
   const scopeId = parents[0]?.id || 'temp'
@@ -357,6 +359,17 @@ function App({ initial }: { initial: Workspace }) {
     const updated = { ...next, revision }
     currentWs.current = updated
     setWs(updated)
+  }
+  async function moveInTree(drop: TreeDrop) {
+    try {
+      const next = structuredClone(currentWs.current)
+      const path = moveTreeItem(next.collections, drop)
+      if (!path) return
+      await persist(next)
+      if (path.length && !filteringCollections && collectionView === 'manual') reveal(path)
+    } catch (error) {
+      message(String(error))
+    }
   }
   async function organize(kind: string, node: Entry) {
     try {
@@ -726,6 +739,7 @@ function App({ initial }: { initial: Workspace }) {
             open(id, { browse })
           }}
           action={action}
+          move={moveInTree}
           env={env}
           history={history}
           expanded={visibleBranches}
@@ -1214,8 +1228,5 @@ function App({ initial }: { initial: Workspace }) {
 
 const root = createRoot(document.getElementById('root')!)
 api('load')
-  .then((ws: Workspace) => {
-    ws.collections.sort((a, b) => Number(b.id === 'store') - Number(a.id === 'store'))
-    root.render(<App initial={ws} />)
-  })
+  .then((ws: Workspace) => root.render(<App initial={ws} />))
   .catch((e) => root.render(<p>Unable to open workspace. {String(e)}</p>))

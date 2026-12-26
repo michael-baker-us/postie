@@ -35,6 +35,8 @@ Turn on **Keep tabs open** to give each request its own tab and keep the current
 
 In **Collections**, a blue tab icon marks each collection, folder, or request with an open tab. Pinned tabs show a pin, and preview names appear in italics. Click the icon to jump to that tab, even inside a collapsed tab group. Clicking a folder's name still expands or collapses its branch.
 
+Drag a request or folder onto the middle of a folder or collection to move it inside. Hold there briefly to expand a closed branch. Drop at a blue line to insert before or after a row. Drag a collection to reorder the top level. Hold near the top or bottom of the sidebar to scroll, or press Escape to cancel. Moves save immediately. Open tabs keep their unsaved edits, and moved requests inherit the destination’s variables, authorization, and scripts.
+
 A solid orange dot in the sidebar marks unsaved changes to that item. A hollow orange dot on a collection or folder means it contains hidden items with unsaved changes. Expand the branch to find them. Saving or discarding the edits clears the marker.
 
 Click **Filter by tab status** beside the Collections search field to narrow the tree to **Open**, **Pinned**, **Unsaved**, **Grouped**, or **Preview** items. Select multiple filters to match all of them. For example, **Pinned** and **Unsaved** together show pinned items with edits. You can also search by name or URL. Press Escape to close the panel and use the × on each tag to remove a filter. Clearing the filters restores the previous tree view.
@@ -182,6 +184,7 @@ By default, Postie stores data in `workspace/`. New workspaces include sample co
 ```text
 workspace/
   collections/
+    _order.json
     storefront-api/
       _collection.json
       products/
@@ -191,7 +194,7 @@ workspace/
     development.environment.json
 ```
 
-Commit the collection tree and its metadata files. Request files have stable IDs. Folder metadata holds the ordered child IDs, shared scripts, and authorization. Editing one request normally changes just that file. Rename, move, or reorder items from their sidebar menus. After pulling changes, choose **Local Workspace → Reload from disk**. A revision check blocks writes over newer on-disk changes.
+Commit the collection tree and its metadata files. Request files have stable IDs. The file `collections/_order.json` records the collection order. Existing workspaces without it keep their original order until you change it. Folder metadata holds the ordered child IDs, shared scripts, and authorization. Editing one request normally changes just that file. Rename, move, or reorder items from their sidebar menus. After pulling changes, choose **Local Workspace → Reload from disk**. A revision check blocks writes over newer on-disk changes.
 
 Environment files are plaintext and ignored by Git in the default workspace. A new workspace creates its own `.gitignore` when one is absent. Verify ignore rules if reusing a directory. Put credentials in an environment and use placeholders such as `{{token}}` in collections. Literal secrets in request headers, bodies, scripts, examples, collection variables, or auth settings can enter Git. Secret fields only mask values in the UI.
 
