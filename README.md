@@ -29,6 +29,10 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 
 Drag an open tab left or right to reorder it. Hold it near either edge to scroll through a long row of tabs. Press Escape or release outside the row to cancel. Postie remembers the tab order in this browser and keeps the collection order unchanged.
 
+Right-click a tab or press Shift+F10 on a focused tab and choose **Add tab to new group**. Choose a name and color, then drag other tabs onto the group label or use **Add to** in their menus. Drag a tab onto an ungrouped tab to take it out of a group, or choose **Remove from group**.
+
+Click a group label to collapse or expand it. Drag the label to move the entire group. Right-click it to change its name or color, open a new request in the group, ungroup its tabs, or close them together. **Ungroup** keeps every tab open. Postie saves groups and their collapsed state in this browser. Save new requests before reloading to keep them in the group.
+
 Click the outlined split icon in the footer to switch between stacked and side-by-side views. The icon shows the current layout, and the tooltip names the view you can switch to. Drag the divider to either edge to collapse a pane into a labeled **Request** or **Response** strip. Drag the strip back out to resize, or click it to restore the previous size. Switching layouts keeps the same request and response percentages, including any collapsed pane. Postie remembers the layout across requests and reloads in this browser.
 
 The filled icon beside it alternates between **Split evenly (50/50)** and your last manual split, shared across both layouts. Its icon mirrors the current panes. A tooltip above the button shows the request and response percentages as you drag. Hover over the button or focus it with the keyboard to see the current split and the next action. After a click, the tooltip briefly shows the new percentages. Double-click the divider to restore the default size. With the divider focused, use the arrow keys to resize, Home or End to collapse a pane, and Enter to reset.

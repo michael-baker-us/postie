@@ -45,6 +45,7 @@ import { Response } from './Response'
 import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { OpenTabs } from './OpenTabs'
+import { filterTabs, openTab, tabIds, type TabItem } from './tabGroups'
 import { Modal, Sidebar, Importer, SearchBox, type RecordLine, type Action } from './Workspace'
 import './style.css'
 
@@ -115,7 +116,9 @@ function App({ initial }: { initial: Workspace }) {
   const folders = groupList.filter((i) => i.node.item)
   const ids = items.map((i) => i.node.id)
   const defaults = ['list-products', 'create-product', 'list-orders'].filter((id) => ids.includes(id))
-  const [tabs, setTabs] = useLocal('tabs', defaults)
+  const [tabs, setTabs] = useStoredState<TabItem[]>('tabs', () =>
+    filterTabs(read<TabItem[]>('tabs', defaults), (id) => ids.includes(id)),
+  )
   const [active, activate] = useLocal('active', defaults[0] || '')
   const [env, setEnv] = useLocal('environment', 'development')
   const environment = ws.environments.find((n) => n.id === env)
@@ -181,7 +184,7 @@ function App({ initial }: { initial: Workspace }) {
   const collection = parents[0] || entry
   const scopeId = parents[0]?.id || 'temp'
   const collectionRows = variables.current.get(scopeId) ?? (drafts[scopeId] || parents[0])?.variable
-  const tabNodes = tabs
+  const tabNodes = tabIds(tabs)
     .map((id) => drafts[id] || items.find((i) => i.node.id === id)?.node)
     .filter(Boolean) as Entry[]
   const displayed = section === 'Collections' ? ws.collections : ws.environments
@@ -193,21 +196,26 @@ function App({ initial }: { initial: Workspace }) {
   function close() {
     if (!running) dialogSet('')
   }
-  function open(id: string, path?: Entry[]) {
+  function open(id: string, path?: Entry[], groupId?: string) {
     const found = items.find((i) => i.node.id === id)
     activate(id)
-    setTabs((old) => (old.includes(id) ? old : [...old, id]))
+    setTabs((old) => openTab(old, id, groupId))
     expand((old) => [...new Set([...old, ...(path || found?.parents || []).map((p) => p.id)])])
     close()
   }
   function removeTabs(list: string[]) {
-    const rest = tabs.filter((id) => !list.includes(id))
+    const rest = filterTabs(tabs, (id) => !list.includes(id))
     setTabs(rest)
     if (list.includes(active)) {
       close()
-      activate(rest.at(-1) || '')
+      activate(tabIds(rest).at(-1) || '')
     }
     setDrafts((old) => without(old, list))
+  }
+  function newTab(groupId?: string) {
+    const request = newRequest()
+    setDrafts((old) => ({ ...old, [request.id]: request }))
+    open(request.id, undefined, groupId)
   }
   function closeTab(node: Entry) {
     if (drafts[node.id]) action('close', node)
@@ -228,12 +236,7 @@ function App({ initial }: { initial: Workspace }) {
       close()
       return
     }
-    if (action === 'scratch') {
-      const request = newRequest()
-      setDrafts((old) => ({ ...old, [request.id]: request }))
-      open(request.id)
-      return
-    }
+    if (action === 'scratch') return newTab()
     if (action === 'duplicate' || action === 'up' || action === 'down') {
       void organize(action, node!)
       return
@@ -497,7 +500,6 @@ function App({ initial }: { initial: Workspace }) {
     }
   }
   useEffect(() => {
-    setTabs(tabs.filter((id) => ids.includes(id)))
     if (!info) activate(tabNodes[0]?.id || '')
     if (active !== 'list-products' || env !== 'development' || !initial.example) return
     const controller = new AbortController()
@@ -642,7 +644,10 @@ function App({ initial }: { initial: Workspace }) {
               drafts={drafts}
               open={open}
               close={closeTab}
-              reorder={setTabs}
+              tabs={tabs}
+              update={setTabs}
+              newTab={newTab}
+              closeGroup={removeTabs}
             />
             <button title="New request" onClick={() => action('scratch')}>
               <Plus size={18} />

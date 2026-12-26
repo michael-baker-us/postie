@@ -2664,3 +2664,126 @@ iframe {
     font-size: 12px;
   }
 }
+
+/* Open tab groups */
+.tabGroup {
+  height: 100%;
+  padding: 0 7px;
+  border-radius: 0;
+  position: relative;
+  touch-action: pan-y;
+}
+.tabGroup > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 5px;
+  font-size: 12px;
+  padding: 4px 7px 4px 4px;
+  color: var(--group-color);
+  background: color-mix(in srgb, var(--group-color) 12%, var(--bg));
+}
+.tabGroup strong {
+  max-width: 120px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.tabGroup small {
+  min-width: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--group-color) 13%, transparent);
+  line-height: 16px;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tabGroup i {
+  background: var(--orange);
+}
+.tabGroup.current {
+  box-shadow: inset 0 2px var(--orange);
+}
+.grouped::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--group-color);
+  pointer-events: none;
+}
+.tabGroup[aria-expanded='false']::before {
+  display: none;
+}
+.openTabs.reordering .tabGroup {
+  cursor: grabbing;
+}
+.openTabs .tabGroup.moving {
+  z-index: 2;
+  background: var(--bg);
+}
+.menu.tabMenu {
+  margin: 0;
+  padding: 5px;
+  width: 256px;
+  max-height: calc(100dvh - 112px);
+  overflow: auto;
+  color: var(--text);
+  font: inherit;
+  bottom: auto;
+  box-shadow: 0 4px 20px #0002;
+}
+.tabMenu button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabMenu .groupDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline: 3px;
+  border-radius: 50%;
+}
+.groupEditor {
+  display: grid;
+  gap: 12px;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+.groupEditor input {
+  background: var(--bg);
+  border-radius: 5px;
+  border: 1px solid var(--edge);
+  padding: 6px 8px;
+  width: 100%;
+}
+.groupEditor input:focus {
+  border-color: var(--blue);
+}
+.groupEditor .buttons {
+  gap: 6px;
+}
+.groupEditor .buttons button {
+  width: auto;
+  padding: 6px 10px;
+}
+.groupColors {
+  display: flex;
+  justify-content: space-between;
+}
+.groupColors button {
+  border-radius: 50%;
+  height: 22px;
+  width: 22px;
+  padding: 0;
+  justify-content: center;
+  color: var(--bg);
+}
+.groupColors button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  outline: 2px solid var(--edge);
+  outline-offset: 2px;
+  color: var(--bg);
+}
+.groupColors button svg {
+  stroke-width: 3;
+}
