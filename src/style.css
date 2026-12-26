@@ -1119,6 +1119,14 @@ footer .localStatus {
   margin-top: 14px;
   border-top: 1px solid var(--line);
 }
+/* Both editors start below the taller set of controls. Padding stays inside
+   the measured box so resizing a toolbar doesn't trigger a feedback loop. */
+.vertical .bodyeditor > .code {
+  padding-top: max(0px, var(--response-top, 0px) - var(--request-top, 0px));
+}
+.vertical .responseContent > .code {
+  padding-top: max(0px, var(--request-top, 0px) - var(--response-top, 0px));
+}
 .vertical .response {
   border-top: none;
   border-left: 1px solid var(--edge);
@@ -1717,7 +1725,6 @@ textarea:focus {
 .code .cm-gutters .cm-lineNumbers .cm-gutterElement {
   min-width: 42px;
   padding: 0 9px 0 4px;
-  font-size: 12px;
 }
 .code .cm-foldGutter .cm-gutterElement {
   padding: 0 5px;

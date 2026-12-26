@@ -85,6 +85,30 @@ export function Code({
   const editor = useRef<EditorView | null>(null)
   const update = useRef(change)
   update.current = change
+  const findPanel = panel?.dom
+  useLayoutEffect(() => {
+    const box = host.current!
+    const panes = box.closest<HTMLElement>('.panes')
+    if (!panes || !box.matches('.bodyeditor > .code, .responseContent > .code')) return
+    const property = isResponse ? '--response-top' : '--request-top'
+    const measure = () => {
+      if (!panes.classList.contains('vertical') || !box.getClientRects().length) {
+        panes.style.removeProperty(property)
+        return
+      }
+      const controls = box.getBoundingClientRect().top - panes.getBoundingClientRect().top
+      const searchHeight = findPanel?.getBoundingClientRect().height ?? 0
+      panes.style.setProperty(property, controls + searchHeight + 'px')
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(box, { box: 'border-box' })
+    observer.observe(panes)
+    if (findPanel) observer.observe(findPanel)
+    return () => {
+      observer.disconnect()
+      panes.style.removeProperty(property)
+    }
+  }, [isResponse, findPanel])
   useLayoutEffect(() => {
     const view = new EditorView({
       parent: host.current!,
