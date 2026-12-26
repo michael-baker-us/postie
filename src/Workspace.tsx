@@ -141,7 +141,7 @@ export function Sidebar({
               setSection(name)
             }}
           >
-            <Icon size={21} />
+            <Icon size={18} />
             {name}
           </button>
         ))}

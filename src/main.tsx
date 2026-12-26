@@ -145,9 +145,13 @@ function App({ initial }: { initial: Workspace }) {
     change: (position) =>
       setSplit((previous) => ({
         ...position,
-        manual: [position.size, previous.manual, previous.size].find(
-          (ratio) => ratio != null && Math.round(ratio) !== 50,
-        ),
+        // Resetting the divider shouldn't save a responsive default as a custom split.
+        manual:
+          position.size == null
+            ? previous.manual
+            : [position.size, previous.manual, previous.size].find(
+                (ratio) => ratio != null && Math.round(ratio) !== 50,
+              ),
       })),
   }
   const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
@@ -170,6 +174,7 @@ function App({ initial }: { initial: Workspace }) {
   const cookies = useRef<unknown>(undefined)
   const variables = useRef(new Map<string, Row[]>())
   const [width, setWidth] = useLocal('width', 264)
+  const sidebarOffset = useRef(0)
   const info = items.find((i) => i.node.id === active)
   const entry = drafts[active] || info?.node
   const parents = info?.parents || []
@@ -559,7 +564,7 @@ function App({ initial }: { initial: Workspace }) {
         </div>
         <div className="vr" />
         <button className="workspace" onClick={() => action('workspace')}>
-          <FolderOpen size={17} />
+          <FolderOpen size={16} />
           Local Workspace
           <ChevronDown size={14} />
         </button>
@@ -583,15 +588,15 @@ function App({ initial }: { initial: Workspace }) {
           className="runner"
           onClick={() => action('run', collection?.item ? collection : undefined)}
         >
-          <Play size={16} />
+          <Play size={15} />
           Runner
         </button>
         <div className="vr" />
         <button title="Toggle theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
-          {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
         </button>
         <button title="Settings" onClick={() => action('settings')}>
-          <Settings size={18} />
+          <Settings size={16} />
         </button>
       </header>
       <div
@@ -618,10 +623,14 @@ function App({ initial }: { initial: Workspace }) {
         {sidebar && (
           <div
             className="sideHandle"
-            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerDown={(e) => {
+              const panel = e.currentTarget.parentElement!.querySelector('aside')!
+              sidebarOffset.current = e.clientX - panel.offsetWidth
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
             onPointerMove={(e) => {
               if (e.currentTarget.hasPointerCapture(e.pointerId))
-                setWidth(Math.max(190, Math.min(420, e.clientX - 78)))
+                setWidth(Math.max(200, Math.min(420, e.clientX - sidebarOffset.current)))
             }}
           />
         )}

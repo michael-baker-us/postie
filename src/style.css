@@ -285,35 +285,40 @@ main,
 }
 header {
   flex: none;
-  height: 56px;
+  height: 46px;
   border-bottom: 1px solid var(--line);
-  padding: 0 15px 0 18px;
-  gap: 8px;
+  padding: 0 10px 0 14px;
+  gap: 6px;
   position: relative;
+  font-size: 12.5px;
+}
+header button {
+  height: 28px;
+  padding: 4px 6px;
 }
 .brand {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 690;
-  gap: 9px;
-  letter-spacing: -0.7px;
-  margin-right: 7px;
+  gap: 7px;
+  letter-spacing: -0.6px;
+  margin-right: 4px;
 }
 .brand img {
-  width: 31px;
-  height: 31px;
+  width: 26px;
+  height: 26px;
 }
 .workspace,
 .runner {
   color: var(--text);
-  gap: 8px;
+  gap: 6px;
 }
 .workspace {
-  margin-right: 7px;
+  margin-right: 4px;
 }
 header .soft {
   font-size: 12px;
-  padding: 6px 10px;
-  gap: 5px;
+  padding: 4px 8px;
+  gap: 4px;
 }
 header .search {
   position: absolute;
@@ -321,13 +326,16 @@ header .search {
   transform: translateX(-50%);
   font-size: 12px;
   font-weight: 400;
-  padding: 6px 8px 6px 11px;
+  padding: 4px 6px 4px 9px;
   background: var(--surface);
   color: var(--muted);
-  width: min(22vw, 340px);
-  height: 33px;
-  border-radius: 7px;
-  gap: 8px;
+  width: min(21vw, 300px);
+  border-radius: 6px;
+  gap: 6px;
+}
+header kbd {
+  font-size: 10px;
+  line-height: 16px;
 }
 .runner {
   font-weight: 550;
@@ -355,17 +363,18 @@ aside {
   flex: none;
 }
 nav {
-  width: 80px;
-  padding: 10px 5px;
-  gap: 5px;
+  width: 68px;
+  padding: 7px 2px;
+  gap: 3px;
 }
 nav button {
   flex-direction: column;
-  border-radius: 7px;
-  gap: 6px;
-  font-size: 10px;
+  padding: 5px 0;
+  border-radius: 6px;
+  gap: 4px;
+  font-size: 9.5px;
   letter-spacing: -0.25px;
-  height: 62px;
+  height: 52px;
   color: var(--mid);
 }
 nav button.current {
@@ -1691,7 +1700,6 @@ iframe {
 @media (max-width: 1020px) {
   nav {
     width: 64px;
-    padding: 8px 2px;
   }
   nav button {
     font-size: 9px;

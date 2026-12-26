@@ -1,5 +1,33 @@
 import { test, expect } from '@playwright/test'
 
+test('compact navigation fits at narrow widths and resizing the sidebar follows the pointer', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('nav').getByText('Environments').click()
+  await page.evaluate(() => document.fonts.ready)
+  const handle = page.locator('.sideHandle')
+  const start = await handle.boundingBox()
+  await page.mouse.move(start.x + 1, start.y + 40)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 41, start.y + 40)
+  await page.mouse.up()
+  expect((await handle.boundingBox()).x).toBeCloseTo(start.x + 40, 0)
+  for (const width of [1440, 1021, 760]) {
+    await page.setViewportSize({ width, height: 720 })
+    const controls = page.locator('nav button, header button:visible, header')
+    expect(
+      await controls.evaluateAll((elements) =>
+        elements.every((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight),
+      ),
+    ).toBeTruthy()
+    await page.screenshot({
+      path: 'test-results/navigation-' + width + '.png',
+      clip: { x: 0, y: 0, width, height: 230 },
+    })
+  }
+})
+
 test('one orientation button mirrors the current layout and explains the next action', async ({
   page,
 }) => {
