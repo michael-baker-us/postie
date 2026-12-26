@@ -168,10 +168,15 @@ function App({ initial }: { initial: Workspace }) {
     return retainPreview({ pinned, tabs }, keepTabsOpen ? undefined : state.previewId)
   })
   const [grouping, setGrouping] = useLocal<TabGrouping>('tabGrouping', 'custom')
-  const [collapsedGroups, setCollapsedGroups] = useLocal<string[]>('collapsedTabGroups', [])
+  const [expandedGroups, setExpandedGroups] = useLocal<string[]>('expandedTabGroups', [])
+  function changeGrouping(mode: TabGrouping) {
+    // Each automatic view starts folded. Custom groups keep their own state.
+    setExpandedGroups([])
+    setGrouping(mode)
+  }
   const shownTabs = useMemo(
-    () => groupRequests(tabState, groupList, grouping, collapsedGroups),
-    [tabState, groupList, grouping, collapsedGroups],
+    () => groupRequests(tabState, groupList, grouping, expandedGroups),
+    [tabState, groupList, grouping, expandedGroups],
   )
   const [active, activate] = useLocal('active', defaults[0] || '')
   const requestView = useLocal<RequestView>('requestView', { tab: 'Params', script: 'prerequest' })
@@ -322,6 +327,24 @@ function App({ initial }: { initial: Workspace }) {
     if (tabState.previewId === id)
       setTabState((old) => (old.previewId === id ? { ...old, previewId: undefined } : old))
   }
+  function pinTab(item: TabItem) {
+    // Automatic groups have separate IDs in the pinned and regular rows.
+    // Keep the group's expansion when moving it, or the destination's when merging.
+    if (grouping !== 'custom' && typeof item !== 'string') {
+      const pinning = shownTabs.tabs.includes(item)
+      const row = pinning ? shownTabs.pinned : shownTabs.tabs
+      const parents = groupList.find(({ node }) => node.id === item.tabs[0])?.parents
+      const target = parents && autoGroupFor(grouping, parents, pinning)
+      if (target) {
+        const merging = row.some((group) => typeof group !== 'string' && group.id === target.id)
+        setExpandedGroups((old) => {
+          const next = old.filter((key) => key !== item.id && (merging || key !== target.id))
+          return merging || item.collapsed ? next : [...next, target.id]
+        })
+      }
+    }
+    setTabState((old) => retainPreview(togglePin(old, item), old.previewId))
+  }
   const tabBehavior: TabBehavior = {
     keepTabsOpen,
     toggle() {
@@ -337,8 +360,8 @@ function App({ initial }: { initial: Workspace }) {
     const path = options.path ?? (found?.node.request ? found.parents : [])
     if (grouping !== 'custom' && path.length && path.at(-1)?.id !== id) {
       const target = autoGroupFor(grouping, path, tabIds(tabState.pinned).includes(id))
-      if (target && collapsedGroups.includes(target.id))
-        setCollapsedGroups(collapsedGroups.filter((key) => key !== target.id))
+      if (target && !expandedGroups.includes(target.id))
+        setExpandedGroups([...expandedGroups, target.id])
     }
     // Selecting an existing tab in an automatic view leaves its custom group folded.
     if (grouping === 'custom' || !tabNodes.some((node) => node.id === id))
@@ -919,14 +942,14 @@ function App({ initial }: { initial: Workspace }) {
                 grouping === 'custom'
                   ? undefined
                   : {
-                      restore: () => setGrouping('custom'),
+                      restore: () => changeGrouping('custom'),
                       toggle: (group) =>
-                        setCollapsedGroups((old) =>
-                          group.collapsed ? old.filter((key) => key !== group.id) : [...old, group.id],
+                        setExpandedGroups((old) =>
+                          group.collapsed ? [...old, group.id] : old.filter((key) => key !== group.id),
                         ),
                     }
               }
-              pin={(item) => setTabState((old) => retainPreview(togglePin(old, item), old.previewId))}
+              pin={pinTab}
               setState={(next) => setTabState(retainPreview(next, tabState.previewId))}
               tabBehavior={tabBehavior}
               newTab={newTab}
@@ -1042,7 +1065,7 @@ function App({ initial }: { initial: Workspace }) {
         <SidebarControls
           tabs={sidebar ? tabBehavior : undefined}
           grouping={grouping}
-          changeGrouping={setGrouping}
+          changeGrouping={changeGrouping}
           view={sidebar && section === 'Collections' ? collectionView : undefined}
           filtered={filteringCollections}
           change={changeCollectionView}

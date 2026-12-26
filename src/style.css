@@ -270,10 +270,9 @@ main,
 .responsebar,
 .metrics,
 .metrics span,
-.toolbar,
+.payloadToolbar,
 .segmented,
 .gridrow > span,
-.modes,
 .modalTitle,
 .buttons,
 .shortcut,
@@ -1600,17 +1599,41 @@ textarea:focus {
 .bodyeditor:has(> .code) > :not(.code) {
   margin-inline: var(--gap);
 }
-.modes {
+.payloadToolbar {
   flex: none;
-  min-height: 42px;
   flex-wrap: wrap;
-  padding: 6px 0;
-  gap: 6px;
+  padding-block: 6px;
+  gap: 5px;
   font-size: 12px;
 }
-.modes .select,
-.modes button {
+.toolbar {
+  padding-inline: var(--gap);
+}
+.vertical:has(.responseContent > .toolbar) .modes {
+  margin-top: max(0px, var(--response-header, 0px) - var(--tab-height));
+}
+.payloadToolbar .select,
+.payloadToolbar > button {
+  height: 28px;
+  gap: 6px;
+}
+.payloadToolbar .select,
+.modes > button {
   color: var(--blue);
+}
+.payloadToolbar .segmented :is(label, button) {
+  height: 24px;
+}
+.vertical .payloadToolbar .segmented :is(label, button) {
+  padding-inline: 6px;
+}
+@container (width >= 760px) {
+  .horizontal .payloadToolbar .segmented {
+    width: 350px;
+  }
+  .horizontal .payloadToolbar .segmented > * {
+    flex-grow: 1;
+  }
 }
 .bodyModes {
   max-width: 100%;
@@ -1634,7 +1657,7 @@ textarea:focus {
   opacity: 0;
 }
 .bodyModes label:has(:focus-visible),
-.modes .select:has(:focus-visible) {
+.payloadToolbar .select:has(:focus-visible) {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
@@ -1774,11 +1797,6 @@ textarea:focus {
   font-size: 11px;
   padding: 1px 5px;
 }
-.toolbar {
-  padding: 12px 15px 8px var(--gap);
-  gap: 5px;
-  flex: none;
-}
 .segmented {
   border-radius: 6px;
   background: var(--surface);
@@ -1799,10 +1817,6 @@ textarea:focus {
   background: var(--bg);
   color: var(--text);
   font-weight: 530;
-}
-.toolbar .select {
-  font-size: 12px;
-  gap: 6px;
 }
 .code {
   flex: 1;
@@ -2529,10 +2543,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   .crumbbar {
     min-height: 47px;
   }
-  .toolbar {
-    padding-top: 8px;
-    padding-bottom: 4px;
-  }
 }
 
 /* Variable references and caret-anchored suggestions */
@@ -2662,13 +2672,11 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   .horizontal .metrics {
     padding-right: 36px;
   }
-  .toolbar {
-    padding: 8px 6px;
-    gap: 1px;
-    flex-wrap: wrap;
+  .payloadToolbar {
+    gap: 2px;
   }
-  .toolbar .select,
-  .toolbar > button {
+  .payloadToolbar .select,
+  .payloadToolbar > button {
     padding: 4px;
   }
   .segmented :is(button, label) {
@@ -2743,12 +2751,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     overflow: auto hidden;
     flex-wrap: nowrap;
   }
-  .toolbar .select {
-    font-size: 11px;
+  .payloadToolbar .select {
     gap: 3px;
-  }
-  .toolbar .select svg:first-child {
-    display: none;
   }
   .gridtable {
     min-width: 330px;

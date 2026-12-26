@@ -754,7 +754,7 @@ export function Editor({
           )}
           {tab === 'Body' && (
             <div className="bodyeditor">
-              <div className="modes">
+              <div className="payloadToolbar modes">
                 <div className="segmented bodyModes" role="radiogroup" aria-label="Body type">
                   {['none', 'formdata', 'urlencoded', 'raw'].map((m) => (
                     <label key={m} className={mode === m ? 'chosen' : undefined}>

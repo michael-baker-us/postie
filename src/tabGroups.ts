@@ -30,7 +30,7 @@ export function autoGroupFor(mode: TabGrouping, parents: Entry[], pinned: boolea
 
 // Derive both rows from the custom layout, including the reusable preview.
 // Generated groups never become part of the saved tab list.
-export function groupRequests(state: TabState, tree: Info[], mode: TabGrouping, collapsed: string[]) {
+export function groupRequests(state: TabState, tree: Info[], mode: TabGrouping, expanded: string[]) {
   if (mode === 'custom') return state
   const requests = new Map<string, Entry[]>()
   const ownerColors = new Map<string, TabGroup['color']>()
@@ -60,7 +60,7 @@ export function groupRequests(state: TabState, tree: Info[], mode: TabGrouping, 
           name:
             duplicate && mode === 'folder' ? parents.map((node) => node.name).join(' / ') : owner.name,
           color: ownerColors.get(owner.id) ?? palette[0],
-          collapsed: collapsed.includes(id),
+          collapsed: !expanded.includes(id),
           tabs: [],
         }
         groups.set(id, group)

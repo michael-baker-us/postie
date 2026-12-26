@@ -1,5 +1,5 @@
 import { mod } from './ControlTooltip'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useLayoutEffect } from 'react'
 import {
   Copy,
   Download,
@@ -11,7 +11,6 @@ import {
   Send,
   Clock3,
   HardDrive,
-  Braces,
   Variable,
 } from 'lucide-react'
 import type { PickSource } from './Capture'
@@ -47,6 +46,21 @@ export function Response({
   busy?: 'request' | 'download'
   capture: (pick: PickSource) => void
 }) {
+  const header = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const element = header.current!
+    const panes = element.closest<HTMLElement>('.panes')
+    if (!panes) return
+    // In side-by-side view the status and timing may wrap below the tabs.
+    const observer = new ResizeObserver(([entry]) => {
+      panes.style.setProperty('--response-header', entry.borderBoxSize[0].blockSize + 'px')
+    })
+    observer.observe(element, { box: 'border-box' })
+    return () => {
+      observer.disconnect()
+      panes.style.removeProperty('--response-header')
+    }
+  }, [])
   const [tab, setTab] = useState('Body')
   const [mode, setMode] = useState('Pretty')
   const [copied, setCopied] = useState(false)
@@ -69,7 +83,7 @@ export function Response({
     tab === 'Cookies' ? headers.filter((r) => r.key.toLowerCase() === 'set-cookie') : headers
   return (
     <>
-      <div className="responseHeader">
+      <div className="responseHeader" ref={header}>
         <div className="responsebar">
           {result && !busy ? (
             <PaneTabs>
@@ -170,7 +184,7 @@ export function Response({
       ) : (
         <>
           {result.error && <div className="error">{result.error}</div>}
-          <div className="toolbar">
+          <div className="payloadToolbar toolbar">
             <div className="segmented">
               {['Pretty', 'Raw', 'Preview'].map((m) => (
                 <button key={m} onClick={() => setMode(m)} className={m === mode ? 'chosen' : ''}>
@@ -184,10 +198,7 @@ export function Response({
                 value={language}
                 change={setFormat}
                 options={['JSON', 'Text', 'JavaScript']}
-              >
-                <Braces size={15} />
-                {language}
-              </Dropdown>
+              />
             )}
             <div className="spacer" />
             <button

@@ -71,6 +71,8 @@ Postie remembers the selected request tab across requests and reloads in this br
 
 Use the grouping button beside **Keep tabs open** in the footer to cycle from **Custom** (the default) to **By collection**, **By folder**, and back to **Custom**. The tooltip shows the current mode and the next action. Postie remembers your choice locally.
 
+Each time you switch to **By collection** or **By folder**, the groups start collapsed. Click a group label to expand it, or open a request from the sidebar to reveal its group. Reloading keeps the groups you expanded in the current mode.
+
 Automatic groups follow open requests, including the preview tab. **By folder** uses the nearest folder and falls back to the collection for top-level requests. Unsaved new requests stay separate until you save them. Pinned requests group separately. You can collapse, pin, or close automatic groups. Return to **Custom** to restore your manual layout, drag tabs, or edit groups.
 
 Drag a tab to the blue insertion line to reorder it. Hold **Shift** to reorder without grouping, even when you pause over another tab or a group label. Keep the pointer near either end of a long row to scroll. Press Escape or drag away from the row and release to cancel. Postie remembers the tab order in this browser and keeps the collection order unchanged.
