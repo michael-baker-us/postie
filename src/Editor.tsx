@@ -32,7 +32,7 @@ import {
   type Capture,
 } from './model'
 import { VariableInput } from './Variables'
-import { formats, contentType, isContentType } from './contentType'
+import { formats, contentType } from './contentType'
 import { Code } from './Code'
 import { PaneTabs, SplitView, type Layout } from './SplitView'
 import { describeConditions, sourceName } from './captureFields'
@@ -467,16 +467,12 @@ export function Editor({
   const { auto, manual, disabled, omitted } = contentType(entry)
   const generated = !!auto && !manual
   const headerCount = (req?.header.length ?? 0) + Number(generated)
-  function toggleAuto(enabled: boolean, restore = false) {
+  function toggleAuto(enabled: boolean) {
     const profile = entry.protocolProfileBehavior
     const disabledSystemHeaders = { ...profile?.disabledSystemHeaders, 'content-type': !enabled }
-    const header = restore
-      ? req!.header.map((h) => (isContentType(h) ? { ...h, disabled: true } : h))
-      : req!.header
     change({
       ...entry,
       protocolProfileBehavior: { ...profile, disabledSystemHeaders },
-      request: { ...req!, header },
     })
   }
   const mode = body?.mode || 'none'
@@ -812,24 +808,6 @@ export function Editor({
                   </div>
                 )}
               </div>
-              {auto && (
-                <div className="bodyType">
-                  <button
-                    data-tip=""
-                    aria-description="View Content-Type in Headers"
-                    onClick={() => setTab('Headers')}
-                  >
-                    <span>Content-Type</span>
-                    <code>{manual ? manual.value : disabled ? 'Disabled' : auto}</code>
-                    <small>{manual ? 'Manual' : disabled ? '' : omitted || 'Auto'}</small>
-                  </button>
-                  {(manual || disabled) && (
-                    <button className="blue" onClick={() => toggleAuto(true, true)}>
-                      Use auto
-                    </button>
-                  )}
-                </div>
-              )}
               {mode === 'none' ? (
                 <p className="center">This request does not have a body.</p>
               ) : mode === 'raw' ? (

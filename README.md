@@ -97,9 +97,9 @@ Drag the top edge of **Postie Console** to resize it. Drag down until **Release 
 
 ## Body formats and headers
 
-Choose a raw format (JSON, text, CSV, JavaScript, XML, or HTML) or a form type in **Body**. Postie shows the corresponding media type in **Body** and **Headers**. The runtime generates the header when sending a nonempty body, including a fresh boundary for multipart forms. **Body → raw → CSV** sends your CSV text with `Content-Type: text/csv`. With **none**, there is no generated header.
+Choose a raw format (JSON, text, CSV, JavaScript, XML, or HTML) or a form type in **Body**. Postie shows the corresponding media type in **Headers**. The runtime generates the header when sending a nonempty body, including a fresh boundary for multipart forms. **Body → raw → CSV** sends your CSV text with `Content-Type: text/csv`. With **none**, there is no generated header.
 
-An enabled manual `Content-Type` overrides the automatic one, even if you change the body format. **Use auto** disables manual entries without deleting them. To send a body without the generated header, uncheck its row in **Headers**.
+An enabled manual `Content-Type` overrides the automatic one, even if you change the body format. To restore automatic selection, uncheck the manual entries in **Headers** and enable the generated row. To send a body without the generated header, uncheck its row in **Headers**.
 
 ## Bring your own API
 

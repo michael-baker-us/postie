@@ -1767,8 +1767,7 @@ textarea:focus {
 .vertical .metrics {
   min-height: 34px;
 }
-/* Keep the two mode selectors directly below the tab rows. Put the
-   response details beside Content-Type when the header is too narrow. */
+/* Keep the mode selectors level by moving response details below them in narrow panes. */
 .vertical .responseContent:has(> .toolbar) .responseHeader {
   flex-wrap: nowrap;
 }
@@ -2851,48 +2850,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     line-height: 1.25;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-}
-.bodyType {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex: none;
-  margin-bottom: 8px;
-  font-size: 11.5px;
-}
-.bodyType button:first-child {
-  justify-content: flex-start;
-  flex: 0 1 auto;
-  background: var(--panel);
-  padding: 4px 8px;
-}
-.bodyType button:first-child:hover {
-  background: var(--surface);
-}
-.bodyType small {
-  color: var(--muted);
-  font-size: 11px;
-}
-.bodyType code {
-  font-size: 11.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text);
-}
-.bodyType .blue {
-  padding: 3px 5px;
-}
-@container (width < 430px) {
-  .bodyType button span {
-    display: none;
-  }
-  .bodyType button:first-child {
-    max-width: 100%;
-  }
-  .bodyType button:has(+ button) {
-    max-width: calc(100% - 75px);
   }
 }
 

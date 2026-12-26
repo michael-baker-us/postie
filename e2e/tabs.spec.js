@@ -100,7 +100,10 @@ test('requests share the active editor tab but keep separate bodies and drafts',
   await expect(page.locator('.bodyeditor')).toContainText('does not have a body')
   await tab(page, create).click()
   await expect(editor).toContainText('draft only')
-  await page.getByRole('button', { name: /^Content-Type/ }).click()
+  await page
+    .locator('.reqTabs')
+    .getByRole('button', { name: /^Headers/ })
+    .click()
   await page.getByLabel('New request', { exact: true }).click()
   await expect(selected).toContainText('Headers')
 })

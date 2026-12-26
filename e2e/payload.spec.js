@@ -156,7 +156,7 @@ test('body modes match the response selector, support arrow keys and fit narrow 
   await request.locator('.modes').screenshot({ path: 'test-results/body-modes.png' })
   await raw.press('ArrowLeft')
   await expect(modes.getByRole('radio', { name: 'x-www-form-urlencoded' })).toBeChecked()
-  await expect(request.locator('.bodyType')).toContainText('application/x-www-form-urlencoded')
+  await expect(request.locator('.bodyeditor')).not.toContainText('Content-Type')
   await page.keyboard.press('ArrowRight')
   await expect(raw).toBeChecked()
   await expect(request.locator('.bodyeditor .cm-content')).toContainText('Travel Pouch')
