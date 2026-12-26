@@ -415,7 +415,27 @@ aside {
 .sideTitle button {
   padding: 5px;
 }
+.rootDrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--blue);
+  border: 1px dashed var(--blue);
+  background: var(--bg);
+  border-radius: 5px;
+  z-index: 2;
+}
+.rootDrop[data-active] {
+  border-style: solid;
+  background: color-mix(in srgb, var(--blue) 12%, var(--bg));
+}
 .sidebarSearch {
+  position: relative;
   display: flex;
   gap: 6px;
   margin: 0 13px 11px;
@@ -1847,6 +1867,9 @@ iframe {
   height: 29px;
   gap: 8px;
   padding: 0 9px;
+}
+.treeMenu.collectionMenu button {
+  height: 26px;
 }
 .treeMenu button .lucide {
   width: 15px;

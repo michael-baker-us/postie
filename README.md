@@ -35,7 +35,9 @@ Turn on **Keep tabs open** to give each request its own tab and keep the current
 
 In **Collections**, a blue tab icon marks each collection, folder, or request with an open tab. Pinned tabs show a pin, and preview names appear in italics. Click the icon to jump to that tab, even inside a collapsed tab group. Clicking a folder's name still expands or collapses its branch.
 
-Drag a request or folder onto the middle of a folder or collection to move it inside. Hold there briefly to expand a closed branch. Drop at a blue line to insert before or after a row. Drag a collection to reorder the top level. Hold near the top or bottom of the sidebar to scroll, or press Escape to cancel. Moves save immediately. Open tabs keep their unsaved edits, and moved requests inherit the destination’s variables, authorization, and scripts.
+Drag a request, folder, or collection onto a folder or collection to move it inside. Pause to expand a closed branch. Drop at the blue line along a row’s edge to reorder. Hold near the top or bottom of the tree to scroll. Press Escape to cancel. Moves save immediately and keep open tabs and unsaved edits intact.
+
+A collection becomes a folder when you move it inside another collection. Its requests join the destination’s runner and Newman export and use the destination’s collection variables. Its scripts and authorization stay with the folder. To turn any folder into a collection, drag it onto **Make collection** above the tree, between top-level collections, or into the empty space below the last collection. You can also right-click and choose **Move to… → Top level**. Postie restores any saved collection variables when you move the folder back out.
 
 A solid orange dot in the sidebar marks unsaved changes to that item. A hollow orange dot on a collection or folder means it contains hidden items with unsaved changes. Expand the branch to find them. Saving or discarding the edits clears the marker.
 

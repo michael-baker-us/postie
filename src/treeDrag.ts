@@ -2,27 +2,37 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { flatten, type Entry, type Info } from './model'
 
 type Position = 'before' | 'after' | 'inside'
-export type TreeDrop = { source: string; target: string; position: Position }
+type Destination<T> = { position: 'root'; target?: never } | { position: Position; target: T }
+export type TreeDrop = { source: string } & Destination<string>
 
 function valid(source: Info, target: Info, position: Position) {
   if (source.node === target.node || target.parents.includes(source.node)) return false
-  if (position === 'inside') return !!source.parents.length && !!target.node.item
-  return !!source.parents.length === !!target.parents.length
+  if (position === 'inside') return !!target.node.item
+  // Only folders and collections can sit next to top-level collections.
+  return !!target.parents.length || !!source.node.item
 }
 
-// Resolve IDs again against the workspace copy being saved, never the rendered
-// (potentially filtered) set of siblings. Return the new parent path on success.
+// The file format, runner and sidebar all use depth to distinguish a folder
+// from a collection. Move the original subtree so tabs and drafts keep their IDs.
 export function moveTreeItem(roots: Entry[], drop: TreeDrop): Entry[] | undefined {
   const nodes = flatten(roots)
   const source = nodes.find(({ node }) => node.id === drop.source)
-  const target = nodes.find(({ node }) => node.id === drop.target)
-  if (!source || !target || !valid(source, target, drop.position)) return
-  const path = drop.position === 'inside' ? [...target.parents, target.node] : target.parents
+  if (!source) return
   const from = source.parents.at(-1)?.item ?? roots
-  const to = path.at(-1)?.item ?? roots
+  let path: Entry[] = []
+  let to = roots
+  let index = roots.length
+  if (drop.position === 'root') {
+    if (!source.node.item || !source.parents.length) return
+  } else {
+    const target = nodes.find(({ node }) => node.id === drop.target)
+    if (!target || !valid(source, target, drop.position)) return
+    const inside = drop.position === 'inside'
+    path = inside ? [...target.parents, target.node] : target.parents
+    to = path.at(-1)?.item ?? roots
+    index = inside ? to.length : to.indexOf(target.node) + Number(drop.position === 'after')
+  }
   const previous = from.indexOf(source.node)
-  let index =
-    drop.position === 'inside' ? to.length : to.indexOf(target.node) + Number(drop.position === 'after')
   if (from === to && previous < index) index--
   if (from === to && previous === index) return
   from.splice(previous, 1)
@@ -36,41 +46,75 @@ type Drag = {
   y: number
   source: Info
   entries: Map<string, Info>
-  roots: Entry[]
   tree: HTMLElement
   frame?: number
   timer?: number
   drop?: TreeDrop
 }
-type Preview = { source: Entry; target?: Entry; position?: Position }
+type Preview = {
+  source: Entry
+  folder: boolean
+  label: string
+  target?: Entry
+  position?: Position | 'root'
+}
+type Hit = Destination<Entry> & { collapsed?: boolean; label: string }
 
-function dropAt(drag: Drag, x: number, y: number) {
-  const row = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-tree-id]')
-  if (!row || !drag.tree.contains(row)) return
-  const { source, entries } = drag
-  let target = entries.get(row.dataset.treeId!)
+function dropAt(drag: Drag, x: number, y: number): Hit | undefined {
+  const element = document.elementFromPoint(x, y)
+  const { source, entries, tree } = drag
+  if (
+    source.node.item &&
+    source.parents.length &&
+    (element?.closest('.rootDrop') ||
+      (element === tree &&
+        tree.lastElementChild &&
+        y > tree.lastElementChild.getBoundingClientRect().bottom))
+  )
+    return { position: 'root', label: 'Make top-level collection' }
+  const row = element?.closest<HTMLElement>('[data-tree-id]')
+  if (!row || !tree.contains(row)) return
+  const target = entries.get(row.dataset.treeId!)
   if (!target) return
   const rect = row.getBoundingClientRect()
-  const fraction = (y - rect.top) / rect.height
-  let position: Position = fraction < 0.5 ? 'before' : 'after'
-  if (!source.parents.length && target.parents.length) {
-    // Dropping a collection over an expanded subtree moves the whole branch.
-    target = entries.get(target.parents[0].id)!
-    position = 'after'
-  } else if (
-    source.parents.length &&
-    target.node.item &&
-    (!target.parents.length ||
+  const offset = y - rect.top
+  let position: Position = offset < rect.height / 2 ? 'before' : 'after'
+  if (target.node.item) {
+    // Reserve just the outer few pixels for ordering. A drop on the name
+    // or icon should nest even when the pointer isn't exactly centered.
+    if (
+      (!source.node.item && !target.parents.length) ||
       row.classList.contains('add-empty') ||
-      (fraction > 0.23 && fraction < 0.77))
+      (offset >= 5 && offset < rect.height - 5)
+    )
+      position = 'inside'
+  } else if (
+    Math.abs(offset - rect.height / 2) < 4 &&
+    source.parents.length &&
+    source.parents.at(-1) === target.parents.at(-1)
   ) {
-    position = 'inside'
-  } else if (Math.abs(fraction - 0.5) < 0.12 && source.parents.at(-1) === target.parents.at(-1)) {
-    const siblings = source.parents.at(-1)?.item ?? drag.roots
+    const siblings = source.parents.at(-1)!.item!
     position = siblings.indexOf(source.node) < siblings.indexOf(target.node) ? 'after' : 'before'
   }
   if (!valid(source, target, position)) return
-  return { target: target.node, position, collapsed: row.getAttribute('aria-expanded') === 'false' }
+  const into = position === 'inside'
+  const root = !into && !target.parents.length
+  const conversion =
+    root && source.parents.length
+      ? 'Make collection'
+      : !root && !source.parents.length
+        ? 'Convert to folder'
+        : ''
+  const placement = into ? 'into ' : position === 'before' ? 'before ' : 'after '
+  const label = conversion
+    ? conversion + ' · ' + placement + target.node.name
+    : (into ? 'Move into ' : position === 'before' ? 'Before ' : 'After ') + target.node.name
+  return {
+    target: target.node,
+    position,
+    collapsed: row.getAttribute('aria-expanded') === 'false',
+    label,
+  }
 }
 
 export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void) {
@@ -117,7 +161,6 @@ export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void) {
       y: event.clientY,
       source: entries.get(node.id)!,
       entries,
-      roots,
       tree: tree.current!,
     }
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -132,11 +175,21 @@ export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void) {
       const top = Math.max(6, Math.min(y - 24, window.innerHeight - 62))
       ghost.current.style.transform = `translate3d(${left}px,${top}px,0)`
     }
-    if (!dragged.current || drop?.target !== hit?.target.id || drop?.position !== hit?.position) {
+    if (!dragged.current || drop?.target !== hit?.target?.id || drop?.position !== hit?.position) {
       dragged.current = true
       clearTimeout(current.timer)
-      current.drop = hit && { source: source.node.id, target: hit.target.id, position: hit.position }
-      setPreview({ source: source.node, target: hit?.target, position: hit?.position })
+      current.drop =
+        hit &&
+        (hit.position === 'root'
+          ? { source: source.node.id, position: 'root' }
+          : { source: source.node.id, target: hit.target.id, position: hit.position })
+      setPreview({
+        source: source.node,
+        folder: !!source.node.item && !!source.parents.length,
+        target: hit?.target,
+        position: hit?.position,
+        label: hit?.label ?? 'Can’t drop here',
+      })
       if (hit?.position === 'inside' && hit.collapsed && hit.target.item?.length) {
         current.timer = window.setTimeout(() => setOpened((old) => new Set(old).add(hit.target.id)), 480)
       }

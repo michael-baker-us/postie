@@ -102,16 +102,20 @@ function captureEvent(rules) {
   return { listen: 'test', script: { type: 'text/javascript', exec } }
 }
 
-export function toPostman(node) {
+export function toPostman(node, root = true) {
   const { id, name, info, item, request, params, pathVariables, captures, ...other } = node
-  if (item)
+  if (item) {
+    // Keep collection metadata on disk for promotion back to the root. Only
+    // the current collection owns the variable scope in a run or export.
+    if (!root) delete other.variable
     return {
       ...other,
       id,
       name,
-      item: item.map(toPostman),
-      ...(info && { info: { ...info, name, _postman_id: id } }),
+      item: item.map((child) => toPostman(child, false)),
+      ...(root && info && { info: { ...info, name, _postman_id: id } }),
     }
+  }
   if (captures?.length) other.event = [...(other.event || []), captureEvent(captures)]
   // The form encoders otherwise overwrite a custom media type. Keep the
   // runtime in charge of the boundary for standard multipart/form-data.

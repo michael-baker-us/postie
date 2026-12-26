@@ -29,6 +29,7 @@ import { groupDelay, scrollTabs, tabDrop, type Drop, type TabDrag } from './tabD
 
 type TabProps = {
   entries: Entry[]
+  collections: Entry[]
   active: string
   drafts: Record<string, Entry>
   open: (id: string) => void
@@ -53,6 +54,7 @@ export function OpenTabs(props: TabProps) {
 
 function TabRow({
   entries,
+  collections,
   active,
   drafts,
   open,
@@ -342,7 +344,10 @@ function TabRow({
                 if (event.button === 1 && !pinned) close(entry)
               }}
             >
-              <Method entry={entry} />
+              <Method
+                entry={entry}
+                collection={!!entry.item && collections.some((n) => n.id === entry.id)}
+              />
               <span>{entry.name}</span>
               <button
                 className={drafts[id] ? 'dirty' : ''}

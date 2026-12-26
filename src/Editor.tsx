@@ -481,7 +481,15 @@ export function Editor({
     <div className="editor">
       <div className="requestHead">
         <div className="crumbbar">
-          {req ? <Globe className="blue" /> : entry.values ? <Layers /> : <Box />}
+          {req ? (
+            <Globe className="blue" />
+          ) : entry.values ? (
+            <Layers />
+          ) : parents.length ? (
+            <Folder />
+          ) : (
+            <Box />
+          )}
           <div className="crumbs">
             {parents.map((n) => (
               <button key={n.id} onClick={() => open(n.id)}>
@@ -712,7 +720,12 @@ export function Editor({
                   {n.name}
                 </button>
               ))}
-              {!entry.item?.length && <p>This folder is empty. Add a request from the sidebar.</p>}
+              {!entry.item?.length && (
+                <p>
+                  This {parents.length ? 'folder' : 'collection'} is empty. Add a request from the
+                  sidebar.
+                </p>
+              )}
             </div>
           )}
           {tab === 'Body' && (

@@ -32,7 +32,8 @@ import type { TabState } from './tabGroups'
 import { CollectionFilters, filterTree, tabStatuses, type TabStatus } from './CollectionFilters'
 import { useTreeDrag, type TreeDrop } from './treeDrag'
 
-export function Method({ entry }: { entry: Entry }) {
+export function Method({ entry, collection }: { entry: Entry; collection?: boolean }) {
+  if (collection && entry.item) return <Box />
   const method = entry.request?.method
   return method ? (
     <b className={'method ' + method}>{method === 'DELETE' ? 'DEL' : method}</b>
@@ -311,6 +312,11 @@ export function Sidebar({
           )}
         </div>
         <div className="sidebarSearch">
+          {drag.preview?.folder && (
+            <div className="rootDrop" data-active={drag.preview.position === 'root' || undefined}>
+              <Box size={15} /> Make collection
+            </div>
+          )}
           <label className="filter">
             <Search size={15} />
             <input placeholder="Filter" value={filter} onChange={(e) => search(e.target.value)} />
@@ -385,15 +391,7 @@ export function Sidebar({
         {drag.preview && (
           <>
             <strong>{drag.preview.source.name}</strong>
-            <span>
-              {drag.preview.target
-                ? (drag.preview.position === 'inside'
-                    ? 'Move into '
-                    : drag.preview.position === 'before'
-                      ? 'Before '
-                      : 'After ') + drag.preview.target.name
-                : 'Can’t drop here'}
-            </span>
+            <span>{drag.preview.label}</span>
           </>
         )}
       </div>
@@ -402,7 +400,9 @@ export function Sidebar({
           <div className="dismiss" onClick={() => setMenu(undefined)} />
           <div
             ref={menuRef}
-            className="menu fixed treeMenu"
+            className={
+              'menu fixed treeMenu' + (collections && roots.includes(menu.node) ? ' collectionMenu' : '')
+            }
             role="group"
             aria-label={'Actions for ' + menu.node.name}
             onKeyDown={(event) => {
@@ -455,14 +455,12 @@ export function Sidebar({
               <Copy />
               Duplicate
             </button>
-            {!roots.some((r) => r.id === menu.node.id) && (
-              <button onClick={() => action('move', menu.node)}>
-                <FolderInput />
-                Move to…
-              </button>
-            )}
             {collections && (
               <>
+                <button onClick={() => action('move', menu.node)}>
+                  <FolderInput />
+                  Move to…
+                </button>
                 <button onClick={() => action('up', menu.node)}>
                   <ArrowUp />
                   Move up
@@ -583,7 +581,7 @@ export function SearchBox({ items, open }: { items: Info[]; open: (id: string) =
       <div className="scroll">
         {matches.map(({ node, parents }) => (
           <button className="found" key={node.id} onClick={() => open(node.id)}>
-            <Method entry={node} />
+            <Method entry={node} collection={!parents.length} />
             {node.name}
             <span className="spacer" />
             <small>{parents.map((p) => p.name).join(' / ')}</small>

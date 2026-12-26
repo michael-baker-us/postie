@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { createServer } from 'node:http'
 import { storage } from '../server/storage.js'
 import { importFile } from '../server/postman.js'
+import { exportFile } from '../server/export.js'
 import { execute } from '../server/run.js'
 
 function setup(t) {
@@ -58,6 +59,44 @@ test('collection reordering persists in one file and legacy workspaces upgrade o
     [orderFile],
   )
   assert.throws(() => db.save(next), /changed on disk/)
+})
+test('moving a collection into a folder and back preserves files, scope and export metadata', (t) => {
+  const { root, db } = setup(t)
+  const before = db.load()
+  const child = before.collections.find((c) => c.id === 'payments')
+  child.info = { name: child.name, description: 'API details' }
+  child.variable = [{ key: 'tenant', value: 'child' }]
+  child.event = [{ listen: 'test', script: { exec: ['pm.test("response", () => {})'] } }]
+  child.auth = { type: 'noauth' }
+  store(before).variable = [{ key: 'tenant', value: 'parent' }]
+  db.save(before)
+  const standalone = exportFile(child).data
+  const nested = db.load()
+  products(nested).item.push(
+    nested.collections.splice(
+      nested.collections.findIndex((c) => c.id === child.id),
+      1,
+    )[0],
+  )
+  db.save(nested)
+  const path = join(root, 'collections/storefront-api/products/payments-api')
+  assert.ok(fs.existsSync(join(path, '_folder.json')))
+  assert.ok(fs.existsSync(join(path, 'list-payments.request.json')))
+  assert.ok(!fs.existsSync(join(root, 'collections/payments-api')))
+  const moved = db.load()
+  const exported = exportFile(store(moved)).data
+  const folder = exported.item[0].item.at(-1)
+  assert.equal(folder.id, child.id)
+  assert.equal(folder.info, undefined)
+  assert.equal(folder.variable, undefined)
+  assert.deepEqual(exported.variable, store(before).variable)
+  assert.deepEqual(folder.event, child.event)
+  assert.deepEqual(folder.auth, child.auth)
+  moved.collections.push(products(moved).item.pop())
+  db.save(moved)
+  assert.ok(!fs.existsSync(path))
+  assert.ok(fs.existsSync(join(root, 'collections/payments-api/_collection.json')))
+  assert.deepEqual(exportFile(db.load().collections.at(-1)).data, standalone)
 })
 test('round trips nested folders, duplicate names, ordering and removal', (t) => {
   const { db, root } = setup(t)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ChevronDown,
@@ -79,7 +79,7 @@ import { Modal, Sidebar, Importer, SearchBox, type RecordLine, type Action } fro
 import './style.css'
 
 const labels: Record<string, string> = {
-  move: 'Move to folder',
+  move: 'Move to',
   new: 'Create new',
   request: 'Save request',
   folder: 'New folder',
@@ -360,13 +360,21 @@ function App({ initial }: { initial: Workspace }) {
     currentWs.current = updated
     setWs(updated)
   }
+  const moved = useRef<string | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (!moved.current) return
+    const selector = '.tree[data-tree-id="' + CSS.escape(moved.current) + '"]'
+    document.querySelector(selector)?.scrollIntoView({ block: 'nearest' })
+    moved.current = undefined
+  }, [ws])
   async function moveInTree(drop: TreeDrop) {
     try {
       const next = structuredClone(currentWs.current)
       const path = moveTreeItem(next.collections, drop)
       if (!path) return
       await persist(next)
-      if (path.length && !filteringCollections && collectionView === 'manual') reveal(path)
+      moved.current = drop.source
+      if (path.length && !filteringCollections && collectionView !== 'folders') reveal(path)
     } catch (error) {
       message(String(error))
     }
@@ -467,14 +475,16 @@ function App({ initial }: { initial: Workspace }) {
       const title = name.trim()
       const dest = pick(next, parent)?.node
       if (dialog === 'move') {
-        if (!dest?.item) throw Error('Choose a destination')
-        const found = pick(next, target!.id)!
-        const list = found.parents.at(-1)!.item!
-        if (list !== dest.item) {
-          list.splice(list.indexOf(found.node), 1)
-          dest.item.push(found.node)
+        const source = target!.id
+        if (pick(next, source)!.parents.at(-1) !== dest) {
+          const path = moveTreeItem(
+            next.collections,
+            parent ? { source, target: parent, position: 'inside' } : { source, position: 'root' },
+          )
+          if (!path) throw Error('Choose a different destination')
           await persist(next)
-          reveal(pick(next, target!.id)!.parents)
+          moved.current = source
+          reveal(path)
         }
       } else if (dialog === 'delete') {
         const found = pick(next, target!.id)!
@@ -769,6 +779,7 @@ function App({ initial }: { initial: Workspace }) {
           <div className="tabstrip" ref={tabStrip}>
             <OpenTabs
               entries={tabNodes}
+              collections={ws.collections}
               active={active}
               drafts={drafts}
               open={open}
@@ -1158,6 +1169,7 @@ function App({ initial }: { initial: Workspace }) {
                 <label>
                   Move {target?.name} to
                   <select value={parent} onChange={(e) => setParent(e.target.value)}>
+                    {target?.item && <option value="">Top level</option>}
                     {folders
                       .filter((i) => ![...i.parents, i.node].some((n) => n.id === target?.id))
                       .map((i) => (
@@ -1166,6 +1178,13 @@ function App({ initial }: { initial: Workspace }) {
                         </option>
                       ))}
                   </select>
+                  {target?.item && (
+                    <small>
+                      {parent
+                        ? 'This will be a folder in the destination collection.'
+                        : 'This will be a standalone collection.'}
+                    </small>
+                  )}
                 </label>
               ) : dialog === 'delete' || dialog === 'close' ? (
                 <p>

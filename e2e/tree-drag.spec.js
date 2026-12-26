@@ -61,7 +61,9 @@ test('reorder requests and collections and insert a folder at a specific edge', 
   await expect(children(page, 'Products').nth(2)).toHaveText('Get all products')
   await row(page, 'Customers').dragTo(row(page, 'Products'), { targetPosition: { x: 90, y: 2 } })
   await expect(children(page, 'Storefront API')).toHaveText(['Customers', 'Products', 'Orders'])
-  await row(page, 'Payments API').dragTo(row(page, 'Storefront API'))
+  await row(page, 'Payments API').dragTo(row(page, 'Storefront API'), {
+    targetPosition: { x: 85, y: 2 },
+  })
   const first = page.locator('.tree.top > span').first()
   await expect(first).toHaveText('Payments API')
   await page.reload()
@@ -113,4 +115,129 @@ test('scroll at the edge of the sidebar and cancel by releasing outside', async 
   await page.mouse.up()
   await expect(page.locator('.treeDragPreview')).toBeHidden()
   await expect(children(page, 'Storefront API')).toHaveText(['Products', 'Orders', 'Customers'])
+})
+
+test('a collection becomes a folder in the runner and export, then converts back at the root', async ({
+  page,
+  baseURL,
+}) => {
+  const store = row(page, 'Storefront API')
+  const payments = row(page, 'Payments API')
+  const auth = row(page, 'Authentication')
+  await hoverDrag(page, 'Payments API', 'Authentication')
+  await expect(page.locator('.treeDragPreview')).toContainText('Convert to folder')
+  await page.mouse.up()
+  await expect(children(page, 'Authentication').last()).toHaveText('Payments API')
+  await auth.dragTo(store)
+  await expect(children(page, 'Storefront API').last()).toHaveText('Authentication')
+  await payments.click()
+  await expect(children(page, 'Payments API')).toHaveText(['List payments', 'Get payment'])
+  await page.reload()
+  await expect(children(page, 'Authentication').last()).toHaveText('Payments API')
+  await expect(payments.locator('.lucide-folder-open')).toBeVisible()
+  await expect(page.locator('.tree.top')).toHaveCount(initial.collections.length - 2)
+  await hoverDrag(page, 'Storefront API', 'Payments API')
+  await expect(page.locator('.treeDragPreview')).toContainText('Can’t drop here')
+  await page.mouse.up()
+  const headers = { origin: baseURL, 'sec-fetch-site': 'same-origin', 'x-postie': 'local' }
+  const data = await (await page.request.post('/api/load', { headers })).json()
+  const exported = await (
+    await page.request.post('/api/export', { headers, data: { id: 'store', revision: data.revision } })
+  ).json()
+  const nested = exported.data.item.at(-1).item.at(-1)
+  expect(nested.id).toBe('payments')
+  expect(nested.item.map((n) => n.name)).toEqual(['List payments', 'Get payment'])
+  await page.getByText('Runner', { exact: true }).click()
+  await expect(page.locator('option[value="payments"]')).toHaveText(
+    'Storefront API / Authentication / Payments API',
+  )
+  await expect(
+    page.getByRole('dialog').getByRole('checkbox', { name: 'GET List payments' }),
+  ).toBeChecked()
+  await page.keyboard.press('Escape')
+  await hoverDrag(page, 'Payments API', 'Products')
+  const zone = page.locator('.rootDrop')
+  await expect(zone).toBeVisible()
+  const rect = await zone.boundingBox()
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
+  await expect(zone).toHaveAttribute('data-active', 'true')
+  await page.screenshot({
+    path: 'test-results/make-collection.png',
+    clip: { x: 0, y: 0, width: 640, height: 835 },
+  })
+  await page.mouse.up()
+  await expect(payments).toHaveClass(/top/)
+  await expect(payments.locator('.lucide-box')).toBeVisible()
+  await auth.dragTo(store, { targetPosition: { x: 100, y: 2 } })
+  await expect(auth).toHaveClass(/top/)
+  await page.reload()
+  await expect(page.locator('.tree.top > span').first()).toHaveText('Authentication')
+  await expect(children(page, 'Payments API')).toHaveText(['List payments', 'Get payment'])
+  await expect(page.locator('.tree.top')).toHaveCount(initial.collections.length)
+})
+
+test('drop near the edge of a folder label to nest, then use Move to for another level', async ({
+  page,
+}) => {
+  await row(page, 'Products').dragTo(row(page, 'Orders'), { targetPosition: { x: 65, y: 6 } })
+  await expect(children(page, 'Orders').last()).toHaveText('Products')
+  await row(page, 'Orders').click({ button: 'right' })
+  await page.getByText('Move to…', { exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('option[value="products"]')).toHaveCount(0)
+  await dialog.locator('select').selectOption('customers')
+  await dialog.getByText('Save', { exact: true }).click()
+  await expect(children(page, 'Customers').last()).toHaveText('Orders')
+  await page.reload()
+  await expect(children(page, 'Orders').last()).toHaveText('Products')
+  await expect(children(page, 'Customers').last()).toHaveText('Orders')
+  await expect(children(page, 'Products').first()).toHaveText('Get all products')
+})
+
+test('convert a folder and collection in both directions from Move to', async ({ page }) => {
+  const orders = row(page, 'Orders')
+  const dialog = page.getByRole('dialog')
+  async function moveTo(label) {
+    await orders.click({ button: 'right' })
+    await page.getByText('Move to…', { exact: true }).click()
+    await dialog.locator('select').selectOption({ label })
+    await dialog.getByText('Save', { exact: true }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await moveTo('Top level')
+  await expect(orders).toHaveClass(/top/)
+  await moveTo('Storefront API / Customers')
+  await expect(children(page, 'Customers').last()).toHaveText('Orders')
+  await orders.dragTo(row(page, 'Authentication'))
+  await expect(children(page, 'Authentication').last()).toHaveText('Orders')
+  await expect(children(page, 'Orders').first()).toHaveText('Get all orders')
+  await row(page, 'Get all orders').click({ button: 'right' })
+  await page.getByText('Move to…', { exact: true }).click()
+  await expect(dialog.locator('option[value=""]')).toHaveCount(0)
+})
+
+test('open editor follows a collection into a folder and back via empty tree space', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1420, height: 1240 })
+  const auth = row(page, 'Authentication')
+  await auth.press('Enter')
+  const tab = page.locator('.filetab').filter({ hasText: 'Authentication' })
+  const variables = page.locator('.reqTabs').getByText('Variables')
+  await expect(variables).toBeVisible()
+  await expect(tab.locator('.lucide-box')).toBeVisible()
+  await auth.dragTo(row(page, 'Orders'))
+  await expect(children(page, 'Orders').last()).toHaveText('Authentication')
+  await expect(variables).toBeHidden()
+  await expect(tab.locator('.lucide-folder')).toBeVisible()
+  await expect(page.locator('.crumbbar > .lucide-folder')).toBeVisible()
+  await hoverDrag(page, 'Authentication', 'Customers')
+  const tree = await page.locator('.treeview').boundingBox()
+  await page.mouse.move(tree.x + 90, tree.y + tree.height - 35)
+  await expect(page.locator('.treeDragPreview')).toContainText('Make top-level collection')
+  await page.mouse.up()
+  await expect(auth).toHaveClass(/top/)
+  await expect(tab.locator('.lucide-box')).toBeVisible()
+  await expect(variables).toBeVisible()
+  await expect(page.locator('.crumbbar > .lucide-box')).toBeVisible()
 })
