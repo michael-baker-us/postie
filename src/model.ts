@@ -24,6 +24,7 @@ export type Entry = {
   auth?: Auth
   params?: Row[]
   pathVariables?: Row[]
+  protocolProfileBehavior?: { disabledSystemHeaders?:Record<string,boolean>; disableBodyPruning?:boolean }
   info?: { name: string }
 }
 export type Workspace = {

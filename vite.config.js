@@ -12,6 +12,7 @@ export default {
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (/\/(@codemirror\/lang-|@lezer\/)(html|xml|css)\//.test(id)) return 'markup'
           if (id.includes('/@codemirror/') || id.includes('/@lezer/')) return 'editor'
         },
       },

@@ -10,6 +10,8 @@ import {
   Moon,
   Sun,
   PanelLeft,
+  Columns2,
+  Rows2,
   Keyboard,
   Layers,
   Eye,
@@ -36,6 +38,7 @@ import {
   type Result,
 } from './model'
 import { VariableProvider } from './Variables'
+import { curlCommand } from './contentType'
 import { Editor } from './Editor'
 import { Response } from './Response'
 import { Runner, type Execute } from './Runner'
@@ -112,6 +115,7 @@ function App({ initial }: { initial: Workspace }) {
   const [expanded, expand] = useLocal('expanded', ['store', 'products', 'orders'])
   const [theme, setTheme] = useLocal('theme', 'light')
   const [config, setConfig] = useLocal<Config>('config', { timeout: 30000, redirects: true })
+  const [sideBySide, setSideBySide] = useLocal('sideBySide', false)
   const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
   const [sidebar, setSidebar] = useState(true)
   const [drafts, setDrafts] = useState<Record<string, Entry>>({})
@@ -465,16 +469,7 @@ function App({ initial }: { initial: Workspace }) {
   useEffect(() => {
     document.title = (entry ? entry.name + ' • ' : '') + 'Postie'
   }, [entry?.name])
-  const req = entry?.request
-  const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'"
-  const curl = req
-    ? [
-        'curl --request ' + req.method,
-        '--url ' + quote(req.url),
-        ...req.header.filter((h) => !h.disabled).map((r) => '--header ' + quote(r.key + ': ' + r.value)),
-        ...(req.body?.raw ? ['--data-raw ' + quote(req.body.raw)] : []),
-      ].join(' \\\n  ')
-    : ''
+  const curl = dialog === 'code' && entry?.request ? curlCommand(entry) : ''
   return (
     <div className="app" data-theme={theme}>
       <header>
@@ -610,6 +605,7 @@ function App({ initial }: { initial: Workspace }) {
             >
               <Editor
                 key={active}
+                sideBySide={sideBySide}
                 entry={entry}
                 parents={parents}
                 open={open}
@@ -667,6 +663,23 @@ function App({ initial }: { initial: Workspace }) {
           Console
         </button>
         <div className="spacer" />
+        <div className="layoutButtons" role="group" aria-label="Request and response layout">
+          <button
+            title="Horizontal split (stacked)"
+            aria-pressed={!sideBySide}
+            onClick={() => setSideBySide(false)}
+          >
+            <Rows2 size={15} />
+          </button>
+          <button
+            title="Vertical split (side by side)"
+            aria-pressed={sideBySide}
+            onClick={() => setSideBySide(true)}
+          >
+            <Columns2 size={15} />
+          </button>
+        </div>
+        <div className="vr" />
         <button onClick={() => action('workspace')}>
           <i />
           Local only
@@ -811,6 +824,14 @@ function App({ initial }: { initial: Workspace }) {
                 />
                 Variable autocomplete
               </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={sideBySide}
+                  onChange={() => setSideBySide(!sideBySide)}
+                />
+                Two-pane view (side by side)
+              </label>
               <button
                 className="soft"
                 onClick={() => {
@@ -827,7 +848,7 @@ function App({ initial }: { initial: Workspace }) {
           ) : dialog === 'code' ? (
             <div className="form">
               <strong>cURL</strong>
-              <p>URL, headers and raw body with variable placeholders.</p>
+              <p>URL, headers and body with variable placeholders.</p>
               <pre>{curl}</pre>
               <button
                 className="solid"

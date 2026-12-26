@@ -67,8 +67,41 @@ export function toPostman(node) {
       item: item.map(toPostman),
       ...(info && { info: { ...info, name, _postman_id: id } }),
     }
+  // The form encoders otherwise overwrite a custom media type. Keep the
+  // runtime in charge of the boundary for standard multipart/form-data.
+  if (['formdata', 'urlencoded'].includes(request.body?.mode)) {
+    const manual = request.header?.find(
+      (h) => !h.disabled && h.key.trim().toLowerCase() === 'content-type',
+    )
+    if (
+      manual &&
+      !(request.body.mode === 'formdata' && /^multipart\/form-data$/i.test(manual.value.trim()))
+    ) {
+      const profile = other.protocolProfileBehavior
+      other.protocolProfileBehavior = {
+        ...profile,
+        disabledSystemHeaders: { ...profile?.disabledSystemHeaders, 'content-type': true },
+      }
+    }
+  }
+  // The SDK treats unknown raw languages as text/plain. Add CSV only to
+  // the execution copy so switching formats never leaves a saved override.
+  const { body } = request
+  const profile = other.protocolProfileBehavior
+  let header = request.header
+  if (
+    body?.mode === 'raw' &&
+    body.options?.raw?.language === 'csv' &&
+    body.raw &&
+    !body.disabled &&
+    (profile?.disableBodyPruning || !/^(get|copy|head|purge|unlock)$/i.test(request.method)) &&
+    !profile?.disabledSystemHeaders?.['content-type'] &&
+    !header?.some((h) => !h.disabled && h.key.trim().toLowerCase() === 'content-type')
+  ) {
+    header = [...(header ?? []), { key: 'Content-Type', value: 'text/csv', system: true }]
+  }
   const url = new sdk.Url(request.url).toJSON()
   if (params) url.query = params
   if (pathVariables) url.variable = pathVariables
-  return { ...other, id, name, request: { ...request, url: { raw: request.url, ...url } } }
+  return { ...other, id, name, request: { ...request, header, url: { raw: request.url, ...url } } }
 }

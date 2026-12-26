@@ -11,6 +11,8 @@ import {
   drawSelection,
 } from '@codemirror/view'
 import { Compartment, EditorState } from '@codemirror/state'
+import { html } from '@codemirror/lang-html'
+import { xml } from '@codemirror/lang-xml'
 import { json } from '@codemirror/lang-json'
 import { javascript } from '@codemirror/lang-javascript'
 import {
@@ -29,6 +31,8 @@ const colors = HighlightStyle.define([
   { tag: [t.string, t.regexp], color: 'var(--string)' },
   { tag: [t.number, t.bool, t.null], color: 'var(--number)' },
   { tag: [t.keyword, t.function(t.variableName)], color: 'var(--purple)' },
+  { tag: [t.tagName, t.angleBracket], color: 'var(--property)' },
+  { tag: t.attributeName, color: 'var(--number)' },
   { tag: t.comment, color: 'var(--muted)', fontStyle: 'italic' },
 ])
 type Props = {
@@ -86,7 +90,15 @@ export function Code({ value, language, change, wrap, search, variables, autoFoc
         drawSelection(),
         bracketMatching(),
         keymap.of([...searchKeymap, ...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
-        language === 'json' ? json() : language === 'javascript' ? javascript() : [],
+        language === 'json'
+          ? json()
+          : language === 'javascript'
+            ? javascript()
+            : language === 'xml'
+              ? xml()
+              : language === 'html'
+                ? html()
+                : [],
         wrap ? EditorView.lineWrapping : [],
         change
           ? [

@@ -51,14 +51,27 @@ function run(options, res) {
   child.send({ ...options, origin })
 }
 
-async function body(req) {
+async function readBytes(req) {
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     if ((size += chunk.length) > 50 * 1024 * 1024) throw Error('File exceeds 50 MB')
     chunks.push(chunk)
   }
-  return size ? JSON.parse(Buffer.concat(chunks).toString()) : {}
+  return Buffer.concat(chunks)
+}
+
+async function demoBody(req) {
+  const bytes = await readBytes(req)
+  if (!bytes.length) return {}
+  const contentType = req.headers['content-type'] || ''
+  const mime = contentType.split(';')[0].trim().toLowerCase()
+  if (mime === 'application/json' || mime.endsWith('+json')) return JSON.parse(bytes.toString())
+  if (mime === 'application/x-www-form-urlencoded' || mime === 'multipart/form-data') {
+    const form = await new Response(bytes, { headers: { 'Content-Type': contentType } }).formData()
+    return Object.fromEntries(form)
+  }
+  return { contentType, data: bytes.toString() }
 }
 
 const types = {
@@ -82,7 +95,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, origin)
     const route = url.pathname
     if (route.startsWith('/demo/')) {
-      const [status, value] = demo(url, req.method, await body(req))
+      const [status, value] = demo(url, req.method, await demoBody(req))
       return json(value, status)
     }
     if (route.startsWith('/api/')) {
@@ -93,7 +106,7 @@ const server = http.createServer(async (req, res) => {
         req.headers['sec-fetch-site'] !== 'same-origin'
       )
         return json({ error: 'Open Postie locally' }, 403)
-      const input = await body(req)
+      const input = JSON.parse((await readBytes(req)).toString() || '{}')
       if (route === '/api/load') {
         const data = db.load()
         const store = data.collections.find((n) => n.id === 'store')

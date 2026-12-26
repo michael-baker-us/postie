@@ -54,10 +54,7 @@ const request = (id, name, method, path, body) => ({
   request: {
     method,
     url: '{{baseUrl}}/' + path,
-    header: [
-      { key: 'Accept', value: 'application/json' },
-      { key: 'Content-Type', value: 'application/json' },
-    ],
+    header: [{ key: 'Accept', value: 'application/json' }],
     ...(body && {
       body: { mode: 'raw', raw: JSON.stringify(body, null, 2), options: { raw: { language: 'json' } } },
     }),

@@ -25,6 +25,16 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Open **Console** in the footer for logs. Save with Cmd+S or Ctrl+S.
 4. Open **Runner** to run a collection or folder. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
 
+## Request and response layout
+
+The footer icons switch between a horizontal split (stacked) and a vertical split (side by side). You can also use **Settings → Two-pane view**. Drag the divider to resize, use the arrow keys when it has focus, or double-click to reset. The browser remembers the layout and each split size locally.
+
+## Body formats and headers
+
+Choose a raw format (JSON, text, CSV, JavaScript, XML, or HTML) or a form type in **Body**. Postie shows the corresponding media type in **Body** and **Headers**. The runtime generates the header when sending a nonempty body, including a fresh boundary for multipart forms. **Body → raw → CSV** sends your CSV text with `Content-Type: text/csv`. With **none**, there is no generated header.
+
+An enabled manual `Content-Type` overrides the automatic one, even if you change the body format. **Use auto** disables manual entries without deleting them. To send a body without the generated header, uncheck its row in **Headers**.
+
 ## Bring your own API
 
 Use **Import** to drop or select one or more Postman v2.0 or v2.1 collection JSON files and environment exports. You can also paste one JSON document. Check the active environment at the top right. Review imported scripts, credentials, and target URLs before sending requests. Use the sidebar menu on any collection or folder to open its scripts and inherited authorization settings.
