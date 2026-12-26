@@ -202,3 +202,93 @@ test('header history tools name the change and leave search undo local', async (
   await expect(url(page)).toHaveValue(changed)
   await expect(undo(page)).toBeEnabled()
 })
+
+test('Beautify skips unchanged JSON and clears a draft when formatting restores the saved text', async ({
+  page,
+}) => {
+  await tab(page, create).click()
+  await page.locator('.request').getByText('Body', { exact: true }).click()
+  const format = page.getByRole('button', { name: 'Beautify' })
+  const dirty = tab(page, create).locator('.dirty')
+  const marker = row(page, create).locator('.treeUnsaved')
+  await format.click()
+  await expect(dirty).toHaveCount(0)
+  await expect(undo(page)).toBeDisabled()
+  const body = page.locator('.bodyeditor .cm-content')
+  await body.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText('{"name":"Travel Pouch","price":24.99}')
+  await expect(dirty).toBeVisible()
+  await format.click()
+  await expect(dirty).toHaveCount(0)
+  await expect(marker).toHaveCount(0)
+  await undo(page).click()
+  await expect(dirty).toBeVisible()
+  await expect(marker).toBeVisible()
+  await redo(page).click()
+  await expect(dirty).toHaveCount(0)
+  await tab(page, create)
+    .getByLabel('Close ' + create)
+    .click()
+  await expect(tab(page, create)).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('reversing header toggles keeps other edits and clears only the last difference', async ({
+  page,
+}) => {
+  await tab(page, create).click()
+  await page
+    .locator('.request')
+    .getByRole('button', { name: /^Headers/ })
+    .click()
+  const header = page.getByLabel('Enable Accept', { exact: true })
+  const generated = page.getByLabel('Enable automatic Content-Type')
+  const dirty = tab(page, create).locator('.dirty')
+  await header.uncheck()
+  await generated.uncheck()
+  await header.check()
+  await expect(dirty).toBeVisible()
+  await generated.check()
+  await expect(dirty).toHaveCount(0)
+  const original = await url(page).inputValue()
+  await url(page).fill(changed)
+  await generated.uncheck()
+  await generated.check()
+  await expect(dirty).toBeVisible()
+  await url(page).fill(original)
+  await expect(dirty).toHaveCount(0)
+})
+
+test('returning to the original URL restores query descriptions and the clean tab', async ({ page }) => {
+  const original = await url(page).inputValue()
+  await url(page).fill(changed)
+  await url(page).fill(original)
+  await expect(page.getByLabel('Description 1')).toHaveValue('Page number')
+  await expect(tab(page, product).locator('.dirty')).toHaveCount(0)
+})
+
+test('an edit during save is compared against the newly saved version', async ({ page }) => {
+  const original = await url(page).inputValue()
+  const dirty = tab(page, product).locator('.dirty')
+  const gate = Promise.withResolvers()
+  await page.route(
+    '**/api/save',
+    async (route) => {
+      await gate.promise
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  await url(page).fill(changed)
+  const write = page.waitForRequest('**/api/save')
+  await url(page).press('ControlOrMeta+s')
+  await write
+  await url(page).fill(original)
+  gate.resolve()
+  await expect(page.getByText('Saved to local files')).toBeVisible()
+  await expect(url(page)).toHaveValue(original)
+  await expect(dirty).toBeVisible()
+  await url(page).fill(changed)
+  await expect(dirty).toHaveCount(0)
+})

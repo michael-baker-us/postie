@@ -40,6 +40,7 @@ import {
 } from './model'
 import { VariableProvider } from './Variables'
 import { curlCommand } from './contentType'
+import { sameEntry } from './drafts'
 import { Editor, type RequestView } from './Editor'
 import {
   SplitControls,
@@ -229,6 +230,7 @@ function App({ initial }: { initial: Workspace }) {
   const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
   const [sidebar, setSidebar] = useState(true)
   const [drafts, setDrafts] = useState<Record<string, Entry>>({})
+  const saving = useRef<string | null>(null)
   const [results, setResults] = useState<Record<string, Result>>({})
   const [history, setHistory] = useState<RecordLine[]>([])
   const [consoleOpen, showConsole] = useState(false)
@@ -353,6 +355,11 @@ function App({ initial }: { initial: Workspace }) {
     }
     setDrafts((old) => without(old, list))
   }
+  function updateDraft(next: Entry, saved?: Entry) {
+    const clean = saving.current !== next.id && saved && sameEntry(next, saved)
+    setDrafts((old) => (clean ? without(old, [next.id]) : { ...old, [next.id]: next }))
+    return !clean
+  }
   function newTab(groupId?: string) {
     const request = newRequest()
     changes.record({ label: 'new request' })
@@ -459,6 +466,8 @@ function App({ initial }: { initial: Workspace }) {
       action('request', entry)
       return
     }
+    if (saving.current) return
+    saving.current = entry.id
     keepOpen(entry.id)
     try {
       const next = structuredClone(ws)
@@ -466,10 +475,16 @@ function App({ initial }: { initial: Workspace }) {
       Object.assign(saved, { ...entry, item: saved.item })
       await persist(next, { label: 'save ' + entry.name, save: entry.id, scope: entry.id })
       variables.current.delete(entry.id)
-      setDrafts((old) => (old[entry.id] === draft ? without(old, [entry.id]) : old))
       message('Saved to local files')
     } catch (e) {
       message(String(e))
+    } finally {
+      saving.current = null
+      // Edits made during the write must be compared to the version that actually landed.
+      const saved = pick(currentWs.current, entry.id)?.node
+      setDrafts((old) =>
+        saved && old[entry.id] && sameEntry(old[entry.id], saved) ? without(old, [entry.id]) : old,
+      )
     }
   }
   function capture(source: PickSource) {
@@ -510,12 +525,12 @@ function App({ initial }: { initial: Workspace }) {
       await persist(next, captureChange)
     } else changes.record(captureChange)
     if (!local && value !== undefined) variables.current.set(scopeId, rows)
-    if (refresh && draft) setDrafts((old) => ({ ...old, [active]: { ...entry, captures } }))
+    const pendingRule = refresh && draft && updateDraft({ ...entry, captures }, info?.node)
     message(
       (value === undefined ? 'Saved rule for {{' : 'Saved {{') +
         key +
         '}}' +
-        (refresh && draft ? '. Save the request to keep the rule.' : ''),
+        (pendingRule ? '. Save the request to keep the rule.' : ''),
     )
   }
   async function submit() {
@@ -553,11 +568,11 @@ function App({ initial }: { initial: Workspace }) {
         if (target!.id === env) setEnv('')
       } else if (dialog === 'rename') {
         keepOpen(target!.id)
-        pick(next, target!.id)!.node.name = title
+        const renamed = pick(next, target!.id)!.node
+        renamed.name = title
         await persist(next, { label: 'rename ' + target!.name })
-        setDrafts((old) =>
-          old[target!.id] ? { ...old, [target!.id]: { ...old[target!.id], name: title } } : old,
-        )
+        const draft = drafts[renamed.id]
+        if (draft) updateDraft({ ...draft, name: title }, renamed)
       } else {
         let n: Entry = { name: title, id: crypto.randomUUID() }
         if (dialog === 'environment') {
@@ -963,6 +978,7 @@ function App({ initial }: { initial: Workspace }) {
                 requestView={requestView}
                 layout={layout}
                 entry={entry}
+                savedParams={info?.node.params}
                 parents={parents}
                 open={open}
                 save={save}
@@ -973,9 +989,10 @@ function App({ initial }: { initial: Workspace }) {
                 settings={() => action('settings')}
                 capture={results[active]?.code && !busy ? (rule) => capture({ rule }) : undefined}
                 change={(n) => {
+                  if (sameEntry(n, entry)) return
                   changes.record({ label: 'edit ' + entry.name, edit: active })
                   keepOpen(active)
-                  setDrafts((old) => ({ ...old, [active]: n }))
+                  updateDraft(n, info?.node)
                 }}
               >
                 <Response result={results[active]} busy={busy} capture={capture} />

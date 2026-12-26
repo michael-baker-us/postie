@@ -402,6 +402,7 @@ function Scripts({
 
 export function Editor({
   entry,
+  savedParams,
   change,
   parents,
   save,
@@ -416,6 +417,7 @@ export function Editor({
   layout,
   capture,
 }: EditProps & {
+  savedParams?: Row[]
   parents: Entry[]
   save: (as: boolean) => void
   send: () => void
@@ -572,7 +574,11 @@ export function Editor({
                   spellCheck={false}
                   autoFocus={!req.url}
                   change={(url) =>
-                    change({ ...entry, request: { ...req, url }, params: parseUrl(url, params) })
+                    change({
+                      ...entry,
+                      request: { ...req, url },
+                      params: parseUrl(url, params, savedParams),
+                    })
                   }
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) send()

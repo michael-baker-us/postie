@@ -106,14 +106,20 @@ export const description = (r: Row) =>
 export const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 export const displaySize = (n: number) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(2) + ' KB')
 export const failed = (r: Result) => !!r.error || r.tests.some((t) => !t.passed && !t.skipped)
-export function parseUrl(url: string, old: Row[] = []) {
+export function parseUrl(url: string, old: Row[] = [], saved: Row[] = []) {
   const query = url.split('#')[0].match(/\?(.*)/)?.[1]
   const active = old.filter((r) => !r.disabled)
+  // Restore metadata when a URL edit temporarily removes a query key.
+  const fallback = saved.filter((r) => !r.disabled)
+  function take(rows: Row[], key: string) {
+    const index = rows.findIndex((r) => r.key === key)
+    return index < 0 ? undefined : rows.splice(index, 1)[0]
+  }
   const rows = query
     ? query.split('&').map((field) => {
         const [key, ...rest] = field.split('=')
-        const idx = active.findIndex((r) => r.key === key)
-        return { ...(idx >= 0 ? active.splice(idx, 1)[0] : {}), key, value: rest.join('=') }
+        const original = take(fallback, key)
+        return { ...(take(active, key) ?? original), key, value: rest.join('=') }
       })
     : []
   return rows.concat(old.filter((r) => r.disabled))
