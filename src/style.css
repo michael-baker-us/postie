@@ -551,15 +551,40 @@ main {
   color: var(--mid);
   cursor: pointer;
   position: relative;
+  user-select: none;
+  touch-action: pan-y;
+}
+.openTabs.reordering .filetab {
+  cursor: grabbing;
+}
+.openTabs.reordering .filetab > button {
+  pointer-events: none;
+}
+.openTabs.reordering .filetab > button:not(.dirty) {
+  opacity: 0;
+}
+.openTabs.reordering .filetab.moving {
+  z-index: 1;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow:
+    inset 0 2px var(--tab-accent, transparent),
+    0 1px 10px #0003;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .openTabs.reordering .filetab:not(.moving) {
+    transition: transform 120ms ease-out;
+  }
 }
 .filetab > button {
   padding: 3px;
   opacity: 0;
 }
 .filetab.current {
+  --tab-accent: var(--orange);
   background: var(--bg);
   color: var(--text);
-  box-shadow: inset 0 2px var(--orange);
+  box-shadow: inset 0 2px var(--tab-accent);
 }
 .filetab:hover > button,
 .filetab.current > button,
@@ -638,6 +663,7 @@ footer i {
   display: flex;
   gap: 2px;
 }
+.orientationToggle,
 .splitToggle {
   position: relative;
   display: flex;
@@ -683,7 +709,7 @@ footer i {
   justify-content: space-between;
   font-variant-numeric: tabular-nums;
 }
-.splitRatio strong {
+.splitTip strong {
   color: var(--text);
   font-weight: 650;
 }
@@ -702,9 +728,9 @@ footer i {
   margin-top: 7px;
   font-size: 11.5px;
 }
-.layoutButtons button[aria-pressed='true'] {
-  background: var(--selected);
-  color: var(--text);
+.orientationToggle .splitTip {
+  width: max-content;
+  white-space: nowrap;
 }
 .requestHead,
 .request {

@@ -5,11 +5,12 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type FocusEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Rows2 } from 'lucide-react'
 
 type Pane = 'request' | 'response'
 type Direction = 'horizontal' | 'vertical'
@@ -33,22 +34,33 @@ function requestPercent({ hidden, size }: Position) {
   return hidden === 'request' ? 0 : hidden === 'response' ? 100 : size
 }
 
-export function SplitToggle({ layout, manual }: { layout: Layout; manual?: number }) {
+type Control = 'orientation' | 'ratio'
+
+export function SplitControls({
+  layout,
+  manual,
+  toggleLayout,
+}: {
+  layout: Layout
+  manual?: number
+  toggleLayout: () => void
+}) {
   const { direction, change } = layout
   const [{ drag, defaultSize }, setPreview] = useState<SplitPreview>({})
   useImperativeHandle(layout.preview, () => setPreview, [])
-  const [hovered, setHovered] = useState(false)
-  const [focused, setFocused] = useState(false)
-  const [clicked, setClicked] = useState(false)
+  const [hovered, setHovered] = useState<Control>()
+  const [focused, setFocused] = useState<Control>()
+  const [clicked, setClicked] = useState<Control>()
   const timer = useRef<number | undefined>(undefined)
-  const showTip = hovered || focused || clicked
+  const tip = drag ? 'ratio' : (hovered ?? focused ?? clicked)
+  const showTip = !!tip
   useEffect(() => {
     if (!showTip) return
     function dismiss(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
-      setHovered(false)
-      setFocused(false)
-      setClicked(false)
+      setHovered(undefined)
+      setFocused(undefined)
+      setClicked(undefined)
     }
     window.addEventListener('keydown', dismiss)
     return () => {
@@ -58,6 +70,7 @@ export function SplitToggle({ layout, manual }: { layout: Layout; manual?: numbe
   }, [showTip])
   const position = drag ?? layout.position
   const vertical = direction === 'vertical'
+  const orientationLabel = vertical ? 'Switch to stacked view' : 'Switch to side-by-side view'
   const even = !position.hidden && (position.size == null ? vertical : Math.round(position.size) === 50)
   const disabled = even && manual == null && vertical
   const percent = Math.round(manual ?? 36)
@@ -72,57 +85,88 @@ export function SplitToggle({ layout, manual }: { layout: Layout; manual?: numbe
   const rounded = Math.round(ratio)
   // Leave a visible strip in the icon even when a pane is collapsed.
   const width = Math.max(1, Math.min(11, (12 * ratio) / 100))
-  function toggle() {
-    change({ size: even ? manual : 50 })
-    setClicked(true)
+  function hints(control: Control) {
+    return {
+      onPointerEnter(event: PointerEvent) {
+        if (event.pointerType !== 'touch') setHovered(control)
+      },
+      onPointerLeave: () => setHovered(undefined),
+      onFocus(event: FocusEvent) {
+        if (event.target.matches(':focus-visible')) {
+          setHovered(undefined)
+          setFocused(control)
+        }
+      },
+      onBlur() {
+        setFocused(undefined)
+        setClicked(undefined)
+      },
+    }
+  }
+  function feedback(control: Control) {
+    setClicked(control)
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setClicked(false), 1200)
+    timer.current = window.setTimeout(() => setClicked(undefined), 1200)
   }
   return (
-    <div
-      className="splitToggle"
-      onPointerEnter={(event) => setHovered(event.pointerType !== 'touch')}
-      onPointerLeave={() => setHovered(false)}
-    >
-      <button
-        className={drag ? 'resizing' : undefined}
-        aria-label={label}
-        aria-describedby={drag || showTip ? 'split-ratio' : undefined}
-        disabled={disabled}
-        onFocus={(event) => setFocused(event.currentTarget.matches(':focus-visible'))}
-        onBlur={() => {
-          setFocused(false)
-          setClicked(false)
-        }}
-        onClick={toggle}
-      >
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-          <g transform={vertical ? undefined : 'rotate(90 8 8)'}>
-            <rect x="1" y="2" width={width} height="12" rx="1.25" />
-            <rect x={3 + width} y="2" width={12 - width} height="12" rx="1.25" />
-          </g>
-        </svg>
-      </button>
-      {(drag || showTip) && (
-        <div role="tooltip" id="split-ratio" className="splitTip">
-          <div className="splitRatio">
-            <span>
-              Request <strong>{rounded}%</strong>
-            </span>
-            <span>
-              Response <strong>{100 - rounded}%</strong>
-            </span>
+    <div className="layoutButtons" role="group" aria-label="Request and response layout">
+      <div className="orientationToggle" {...hints('orientation')}>
+        <button
+          aria-label={orientationLabel}
+          aria-describedby={tip === 'orientation' ? 'split-orientation' : undefined}
+          onClick={() => {
+            toggleLayout()
+            feedback('orientation')
+          }}
+        >
+          {vertical ? <Columns2 size={16} /> : <Rows2 size={16} />}
+        </button>
+        {tip === 'orientation' && (
+          <div role="tooltip" id="split-orientation" className="splitTip">
+            <strong>{vertical ? 'Vertical split' : 'Horizontal split'}</strong>
+            <div aria-hidden="true">{orientationLabel}</div>
           </div>
-          <div className="splitMeter" aria-hidden="true">
-            <div style={{ width: rounded + '%' }} />
-          </div>
-          {!drag && (
-            <div className="splitAction" aria-hidden="true">
-              {label}
+        )}
+      </div>
+      <div className="splitToggle" {...hints('ratio')}>
+        <button
+          className={drag ? 'resizing' : undefined}
+          aria-label={label}
+          aria-describedby={tip === 'ratio' ? 'split-ratio' : undefined}
+          disabled={disabled}
+          onClick={() => {
+            change({ size: even ? manual : 50 })
+            feedback('ratio')
+          }}
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <g transform={vertical ? undefined : 'rotate(90 8 8)'}>
+              <rect x="1" y="2" width={width} height="12" rx="1.25" />
+              <rect x={3 + width} y="2" width={12 - width} height="12" rx="1.25" />
+            </g>
+          </svg>
+        </button>
+        {tip === 'ratio' && (
+          <div role="tooltip" id="split-ratio" className="splitTip">
+            <div className="splitRatio">
+              <span>
+                Request <strong>{rounded}%</strong>
+              </span>
+              <span>
+                Response <strong>{100 - rounded}%</strong>
+              </span>
             </div>
-          )}
-        </div>
-      )}
+            <div className="splitMeter" aria-hidden="true">
+              <div style={{ width: rounded + '%' }} />
+            </div>
+            {!drag && (
+              <div className="splitAction" aria-hidden="true">
+                {label}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

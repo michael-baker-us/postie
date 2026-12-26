@@ -230,7 +230,7 @@ test('the field picker fills the request area and keeps filters on narrow layout
   await expect(dialog.getByLabel('Filter by type')).toHaveValue('number')
   await dialog.getByTitle('Back to response').click()
   await expect(response.getByText('200 OK')).toBeVisible()
-  await page.getByTitle('Vertical split (side by side)').click()
+  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
   await response.getByTitle('Search response').click()
   await response.getByLabel('Find in response').fill('id')
   await expect(response.getByRole('search')).toContainText('1 of 5')

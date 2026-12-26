@@ -1,5 +1,39 @@
 import { test, expect } from '@playwright/test'
 
+test('one orientation button mirrors the current layout and explains the next action', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const group = page.getByRole('group', { name: 'Request and response layout' })
+  const buttons = group.getByRole('button')
+  const orientation = buttons.first()
+  const tip = group.getByRole('tooltip')
+  await expect(buttons).toHaveCount(2)
+  await orientation.hover()
+  await expect(orientation).toHaveAccessibleName('Switch to side-by-side view')
+  await expect(orientation).toHaveAccessibleDescription('Horizontal split')
+  await expect(tip).toContainText('Switch to side-by-side view')
+  const stacked = await orientation.locator('svg').innerHTML()
+  await orientation.click()
+  await expect(orientation).toHaveAccessibleName('Switch to stacked view')
+  await expect(orientation).toHaveAccessibleDescription('Vertical split')
+  await expect(tip).toContainText('Switch to stacked view')
+  expect(await orientation.locator('svg').innerHTML()).not.toEqual(stacked)
+  await page.screenshot({
+    path: 'test-results/orientation-toggle.png',
+    clip: { x: 1100, y: 755, width: 340, height: 145 },
+  })
+  await page.keyboard.press('Tab')
+  await expect(buttons.last()).toBeFocused()
+  await expect(tip).toContainText('Request')
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Space')
+  await expect(orientation).toHaveAccessibleDescription('Horizontal split')
+  expect(await orientation.locator('svg').innerHTML()).toEqual(stacked)
+  await page.keyboard.press('Escape')
+  await expect(tip).toBeHidden()
+})
+
 test('layout switches, resizes, collapses, and persists across reloads', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('200 OK')).toBeVisible()
@@ -8,7 +42,7 @@ test('layout switches, resizes, collapses, and persists across reloads', async (
   const divider = page.getByRole('separator', { name: 'Resize request and response' })
   await expect(divider).toHaveAttribute('aria-orientation', 'horizontal')
   expect((await req.boundingBox()).y).toBeLessThan((await res.boundingBox()).y)
-  await page.getByTitle('Vertical split (side by side)').click()
+  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
   await expect(divider).toHaveAttribute('aria-orientation', 'vertical')
   expect((await req.boundingBox()).x).toBeLessThan((await res.boundingBox()).x)
   expect((await req.boundingBox()).y).toEqual((await res.boundingBox()).y)
@@ -32,7 +66,7 @@ test('layout switches, resizes, collapses, and persists across reloads', async (
   const tabs = page.locator('.reqTabs')
   expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
   await page.screenshot({ path: 'test-results/side-small.png' })
-  await page.getByTitle('Horizontal split (stacked)').click()
+  await page.getByRole('button', { name: 'Switch to stacked view' }).click()
   await expect(divider).toHaveAttribute('aria-orientation', 'horizontal')
   const h = (await req.boundingBox()).height
   await divider.press('ArrowDown')
@@ -42,7 +76,7 @@ test('layout switches, resizes, collapses, and persists across reloads', async (
 test('Body and Headers show the same type while keeping manual overrides', async ({ page }) => {
   await page.goto('/')
   await page.locator('.filetab').getByText('Create product').click()
-  await page.getByTitle('Vertical split (side by side)').click()
+  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
   const request = page.locator('.request')
   const body = () => request.getByRole('button', { name: 'Body', exact: true }).click()
   const headers = () => request.getByRole('button', { name: /Headers/ }).click()
@@ -98,7 +132,7 @@ for (const vertical of [false, true]) {
   test(direction + ' split button tracks the divider before release', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText('200 OK')).toBeVisible()
-    if (vertical) await page.getByTitle('Vertical split (side by side)').click()
+    if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
     const panes = await page.locator('.panes').boundingBox()
     const handle = await page.getByRole('separator').boundingBox()
     const toggle = page.locator('.layoutButtons button').last()
@@ -153,7 +187,7 @@ for (const vertical of [false, true]) {
   test(direction + ' split collapses both ways and restores from a labeled strip', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText('200 OK')).toBeVisible()
-    if (vertical) await page.getByTitle('Vertical split (side by side)').click()
+    if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
     const host = page.locator('.panes')
     const divider = page.getByRole('separator', { name: 'Resize request and response' })
     const request = page.locator('.request')
@@ -229,8 +263,8 @@ test('switching layouts keeps the live ratio, collapsed pane and last custom spl
   await page.goto('/')
   await expect(page.getByText('200 OK')).toBeVisible()
   const divider = page.getByRole('separator', { name: 'Resize request and response' })
-  const horizontal = page.getByTitle('Horizontal split (stacked)')
-  const vertical = page.getByTitle('Vertical split (side by side)')
+  const horizontal = page.getByRole('button', { name: 'Switch to stacked view' })
+  const vertical = page.getByRole('button', { name: 'Switch to side-by-side view' })
   const ratio = async () => {
     const dimension =
       (await divider.getAttribute('aria-orientation')) === 'vertical' ? 'width' : 'height'
@@ -311,7 +345,7 @@ test('split tooltip sits above the button on hover and keyboard focus', async ({
   expect(popup.x + popup.width).toBeLessThan(760)
   await page.mouse.move(10, 10)
   await expect(tip).toBeHidden()
-  const vertical = page.getByTitle('Vertical split (side by side)')
+  const vertical = page.getByRole('button', { name: 'Switch to side-by-side view' })
   await vertical.focus()
   await page.keyboard.press('Tab')
   await expect(tip).toBeVisible()

@@ -10,8 +10,6 @@ import {
   Moon,
   Sun,
   PanelLeft,
-  Columns2,
-  Rows2,
   Keyboard,
   Layers,
   Eye,
@@ -42,11 +40,12 @@ import {
 import { VariableProvider } from './Variables'
 import { curlCommand } from './contentType'
 import { Editor } from './Editor'
-import { SplitToggle, type Layout, type LegacySplitSizes, type SplitState } from './SplitView'
+import { SplitControls, type Layout, type LegacySplitSizes, type SplitState } from './SplitView'
 import { Response } from './Response'
 import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
-import { Method, Modal, Sidebar, Importer, SearchBox, type RecordLine, type Action } from './Workspace'
+import { OpenTabs } from './OpenTabs'
+import { Modal, Sidebar, Importer, SearchBox, type RecordLine, type Action } from './Workspace'
 import './style.css'
 
 const labels: Record<string, string> = {
@@ -133,11 +132,10 @@ function App({ initial }: { initial: Workspace }) {
   })
   const splitPreview: Layout['preview'] = useRef(null)
   const stackedDefault = useRef<number>(36)
-  function switchLayout(vertical: boolean) {
-    if (vertical === sideBySide) return
+  function toggleLayout() {
     // Freeze the responsive default at its current percentage before changing axes.
     if (split.size == null) setSplit({ ...split, size: sideBySide ? 50 : stackedDefault.current })
-    setSideBySide(vertical)
+    setSideBySide(!sideBySide)
   }
   const layout: Layout = {
     direction,
@@ -540,10 +538,6 @@ function App({ initial }: { initial: Workspace }) {
     return () => window.removeEventListener('keydown', keys)
   })
   useEffect(() => {
-    const activeTab = document.querySelector('.filetab.current')
-    activeTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [active])
-  useEffect(() => {
     if (!Object.keys(drafts).length) return
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault()
@@ -633,36 +627,14 @@ function App({ initial }: { initial: Workspace }) {
         )}
         <main>
           <div className="tabstrip">
-            <div
-              className="openTabs"
-              onWheel={(e) => {
-                e.currentTarget.scrollLeft += e.deltaY
-              }}
-            >
-              {tabNodes.map((n) => (
-                <div
-                  key={n.id}
-                  className={'filetab ' + (active === n.id ? 'current' : '')}
-                  onClick={() => open(n.id)}
-                  onMouseDown={(e) => {
-                    if (e.button === 1) closeTab(n)
-                  }}
-                >
-                  <Method entry={n} />
-                  <span>{n.name}</span>
-                  <button
-                    className={drafts[n.id] ? 'dirty' : ''}
-                    title={'Close ' + n.name}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      closeTab(n)
-                    }}
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
+            <OpenTabs
+              entries={tabNodes}
+              active={active}
+              drafts={drafts}
+              open={open}
+              close={closeTab}
+              reorder={setTabs}
+            />
             <button title="New request" onClick={() => action('scratch')}>
               <Plus size={18} />
             </button>
@@ -759,23 +731,7 @@ function App({ initial }: { initial: Workspace }) {
           Console
         </button>
         <div className="spacer" />
-        <div className="layoutButtons" role="group" aria-label="Request and response layout">
-          <button
-            title="Horizontal split (stacked)"
-            aria-pressed={!sideBySide}
-            onClick={() => switchLayout(false)}
-          >
-            <Rows2 size={15} />
-          </button>
-          <button
-            title="Vertical split (side by side)"
-            aria-pressed={sideBySide}
-            onClick={() => switchLayout(true)}
-          >
-            <Columns2 size={15} />
-          </button>
-          <SplitToggle layout={layout} manual={split.manual} />
-        </div>
+        <SplitControls layout={layout} manual={split.manual} toggleLayout={toggleLayout} />
         <div className="vr" />
         <button onClick={() => action('workspace')}>
           <i />
@@ -922,7 +878,7 @@ function App({ initial }: { initial: Workspace }) {
                 Variable autocomplete
               </label>
               <label className="check">
-                <input type="checkbox" checked={sideBySide} onChange={() => switchLayout(!sideBySide)} />
+                <input type="checkbox" checked={sideBySide} onChange={toggleLayout} />
                 Two-pane view (side by side)
               </label>
               <button
