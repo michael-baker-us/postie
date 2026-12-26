@@ -514,7 +514,16 @@ function App({ initial }: { initial: Workspace }) {
       )
     }
   }
+  const captureOrigin = useRef<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    if (dialog === 'capture') return
+    const origin = captureOrigin.current
+    captureOrigin.current = null
+    if (!dialog && origin?.isConnected && document.activeElement === document.body)
+      origin.focus({ preventScroll: true })
+  }, [dialog])
   function capture(source: PickSource) {
+    captureOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setCaptureSource(source)
     dialogSet('capture')
   }

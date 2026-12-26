@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowRight,
   Braces,
   Brackets,
   CheckCircle2,
@@ -12,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { fields, pathName, sourceName, type Field } from './captureFields'
+import { Code } from './Code'
 import type { JsonSource } from './model'
 
 function preview(value: unknown) {
@@ -40,6 +42,45 @@ function highlight(value: string, term: string) {
   )
 }
 
+function FieldPreview({ field, choose }: { field?: Field; choose: (source: JsonSource) => void }) {
+  const panel = useRef<HTMLElement>(null)
+  const [visible, setVisible] = useState(false)
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setVisible(entry.contentRect.width > 0))
+    observer.observe(panel.current!)
+    return () => observer.disconnect()
+  }, [])
+  const value = useMemo(() => {
+    if (!visible || !field) return ''
+    // Limit the read-only preview. Saving always uses the original value.
+    return JSON.stringify(field.value, null, 2).slice(0, 12001)
+  }, [field, visible])
+  return (
+    <section ref={panel} className="fieldPreview" aria-label="Value preview">
+      <div className="captureSectionHead">
+        <strong>Value preview</strong>
+        {value.length > 12000 && <small>First 12,000 characters</small>}
+      </div>
+      {field ? (
+        <>
+          <div className="sourceLine">
+            <code>{sourceName(field.source)}</code>
+          </div>
+          {visible && <Code language="json" wrap value={value.slice(0, 12000)} />}
+          <div className="buttons">
+            <span>Choose a field to name your variable.</span>
+            <button className="solid" onClick={() => choose(field.source)}>
+              Use this field <ArrowRight size={15} />
+            </button>
+          </div>
+        </>
+      ) : (
+        <p>Try a different search or field type.</p>
+      )}
+    </section>
+  )
+}
+
 export function FieldPicker({
   body,
   choose,
@@ -57,6 +98,8 @@ export function FieldPicker({
   const [active, select] = useState(0)
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const hover = useRef<number>(0)
+  useLayoutEffect(() => () => window.clearTimeout(hover.current), [selected, query, filter])
   const term = query.trim().toLowerCase()
   const choices = useMemo(() => {
     const rows: (Field & { label: string; sample: string; type: string })[] = []
@@ -99,124 +142,138 @@ export function FieldPicker({
     row?.scrollIntoView({ block: 'nearest' })
   }, [selectedPath, !!selected])
   return (
-    <div className="capture fieldPicker">
-      <div className="pickerTools">
-        <div className="pickerSearch">
-          <Search size={16} />
-          <input
-            ref={input}
-            aria-label="Find response field"
-            placeholder="Search response fields, paths and values"
-            value={query}
-            onChange={(e) => reset(e.target.value, filter)}
-            onKeyDown={(e) => {
-              if (!count) return
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                choose(choices[active].source)
-              }
-              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                e.preventDefault()
-                const next = (active + (e.key === 'ArrowDown' ? 1 : -1) + count) % count
-                select(next)
-                list.current?.children[next]?.scrollIntoView({ block: 'nearest' })
-              }
-            }}
-          />
-          {query && (
-            <button data-tip="" aria-label="Clear search" onClick={() => reset('', filter)}>
-              <X size={14} />
+    <>
+      <div className="capture fieldPicker">
+        <div className="captureSectionHead">
+          <strong>Response fields</strong>
+          <span aria-live="polite">
+            {count}
+            {choices.length > limit && '+'} {count === 1 ? 'field' : 'fields'}
+          </span>
+        </div>
+        <div className="pickerTools">
+          <div className="pickerSearch">
+            <Search size={16} />
+            <input
+              ref={input}
+              aria-label="Find response field"
+              placeholder="Search by field, path or value"
+              value={query}
+              onChange={(e) => reset(e.target.value, filter)}
+              onKeyDown={(e) => {
+                window.clearTimeout(hover.current)
+                if (!count) return
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  choose(choices[active].source)
+                }
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  const next = (active + (e.key === 'ArrowDown' ? 1 : -1) + count) % count
+                  select(next)
+                  list.current?.children[next]?.scrollIntoView({ block: 'nearest' })
+                }
+              }}
+            />
+            {query && (
+              <button data-tip="" aria-label="Clear search" onClick={() => reset('', filter)}>
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <select
+            aria-label="Filter by type"
+            value={filter}
+            onChange={(e) => reset(query, e.target.value)}
+          >
+            <option value="all">All types</option>
+            <option value="string">Text</option>
+            <option value="number">Numbers</option>
+            <option value="boolean">Booleans</option>
+            <option value="array">Arrays</option>
+            <option value="object">Objects</option>
+          </select>
+        </div>
+        <div className="fieldHead">
+          <span>Response field</span>
+          <span>Current value</span>
+          <span className="typeColumn">Type</span>
+        </div>
+        <div className="fieldList" ref={list}>
+          {choices.slice(0, limit).map(({ line, label, sample, type, source }, i) => {
+            const Icon =
+              type === 'array'
+                ? Brackets
+                : type === 'object'
+                  ? Braces
+                  : type === 'number'
+                    ? Hash
+                    : type === 'boolean'
+                      ? ToggleLeft
+                      : Type
+            const split = term ? 0 : Math.max(0, label.lastIndexOf('.') + 1)
+            return (
+              <button
+                key={line}
+                className={i === active ? 'fieldActive' : ''}
+                aria-pressed={label === selectedPath}
+                aria-label={label + ' ' + sample.slice(0, 100)}
+                onPointerEnter={(event) => {
+                  // Crossing other rows on the way to the preview shouldn't change the value.
+                  if (!selected && event.pointerType === 'mouse' && i !== active)
+                    hover.current = window.setTimeout(() => select(i), 160)
+                }}
+                onPointerLeave={() => window.clearTimeout(hover.current)}
+                onFocus={() => select(i)}
+                onClick={() => {
+                  select(i)
+                  choose(source)
+                }}
+              >
+                <span className="fieldPath" data-tip={label}>
+                  <span className={'fieldType kind-' + type} data-tip={type}>
+                    <Icon size={14} />
+                  </span>
+                  <span>
+                    <small>{label.slice(0, split)}</small>
+                    {highlight(label.slice(split), term)}
+                  </span>
+                </span>
+                <span className={'fieldValue kind-' + type}>{highlight(sample, term)}</span>
+                <span className="typeColumn">
+                  <span className={'typePill kind-' + type}>{type}</span>
+                </span>
+                {resolvedPath === label ? (
+                  <CheckCircle2 aria-label="Matching value" className="resolvedField" size={17} />
+                ) : (
+                  <ChevronRight size={16} />
+                )}
+              </button>
+            )
+          })}
+          {choices.length > limit && (
+            <button className="blue" onClick={() => setLimit(limit + 60)}>
+              Show more fields
             </button>
           )}
+          {!count && (
+            <div className="noFields">
+              <SearchX size={24} />
+              <strong>No matching fields</strong>
+              <button className="blue" onClick={() => reset('', 'all')}>
+                Clear filters
+              </button>
+            </div>
+          )}
         </div>
-        <select
-          aria-label="Filter by type"
-          value={filter}
-          onChange={(e) => reset(query, e.target.value)}
-        >
-          <option value="all">All types</option>
-          <option value="string">Text</option>
-          <option value="number">Numbers</option>
-          <option value="boolean">Booleans</option>
-          <option value="array">Arrays</option>
-          <option value="object">Objects</option>
-        </select>
+        <div className="pickerFooter">
+          <kbd>↑</kbd>
+          <kbd>↓</kbd> Navigate <kbd>Enter</kbd> Select
+          <div className="spacer" />
+          <kbd>Esc</kbd> Back
+        </div>
       </div>
-      <div className="fieldHead">
-        <span>Response field</span>
-        <span>Current value</span>
-        <span className="typeColumn">Type</span>
-      </div>
-      <div className="fieldList" ref={list}>
-        {choices.slice(0, limit).map(({ line, label, sample, type, source }, i) => {
-          const Icon =
-            type === 'array'
-              ? Brackets
-              : type === 'object'
-                ? Braces
-                : type === 'number'
-                  ? Hash
-                  : type === 'boolean'
-                    ? ToggleLeft
-                    : Type
-          const split = term ? 0 : Math.max(0, label.lastIndexOf('.') + 1)
-          return (
-            <button
-              key={line}
-              className={i === active ? 'fieldActive' : ''}
-              aria-pressed={label === selectedPath}
-              aria-label={label + ' ' + sample.slice(0, 100)}
-              onFocus={() => select(i)}
-              onClick={() => {
-                select(i)
-                choose(source)
-              }}
-            >
-              <span className="fieldPath" data-tip={label}>
-                <span className={'fieldType kind-' + type} data-tip={type}>
-                  <Icon size={14} />
-                </span>
-                <span>
-                  <small>{label.slice(0, split)}</small>
-                  {highlight(label.slice(split), term)}
-                </span>
-              </span>
-              <span className={'fieldValue kind-' + type}>{highlight(sample, term)}</span>
-              <span className="typeColumn">
-                <span className={'typePill kind-' + type}>{type}</span>
-              </span>
-              {resolvedPath === label ? (
-                <CheckCircle2 aria-label="Matching value" className="resolvedField" size={17} />
-              ) : (
-                <ChevronRight size={16} />
-              )}
-            </button>
-          )
-        })}
-        {choices.length > limit && (
-          <button className="blue" onClick={() => setLimit(limit + 60)}>
-            Show more fields
-          </button>
-        )}
-        {!count && (
-          <div className="noFields">
-            <SearchX size={24} />
-            <strong>No matching fields</strong>
-            <button className="blue" onClick={() => reset('', 'all')}>
-              Clear filters
-            </button>
-          </div>
-        )}
-      </div>
-      <div className="pickerFooter">
-        <span aria-live="polite">
-          {count}
-          {choices.length > limit && '+'} {count === 1 ? 'field' : 'fields'}
-        </span>
-        <div className="spacer" />
-        <kbd>↑</kbd>
-        <kbd>↓</kbd> Navigate <kbd>Enter</kbd> Select
-      </div>
-    </div>
+      {!selected && <FieldPreview field={choices[active]} choose={choose} />}
+    </>
   )
 }

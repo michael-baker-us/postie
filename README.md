@@ -133,9 +133,9 @@ Click the magnifying glass in the response toolbar, or focus the response and pr
 2. Give it a name such as `productId`. The active environment saves values locally in plaintext. Choose **Collection** to keep the value in memory for the page session.
 3. Click **Save variable**. You can use `{{productId}}` immediately in a URL, header, or body, including in the same request on the next send.
 
-The field picker fills the current request tab. On wide screens, selecting a field opens its settings alongside the results. On narrow screens, **Change field** returns to the filtered list. Use the back arrow or Escape to return to your response.
+The field picker fills the current request tab. On wide screens, hover over a field or use the arrow keys to preview its value. Select it to open its settings alongside the results. On narrow screens, **Change field** returns to the filtered list. Use the back arrow or Escape to return to your response.
 
-**Update on future requests** is on by default. Clear it for a one-time copy. The rule runs after your request's post-response scripts and uses the active environment or collection. Only HTTP 2xx responses update it. A missing or null field leaves the previous value in place. Arrays and objects become JSON strings.
+**Auto-update** is on by default. Choose **Save once** for a one-time copy. The rule runs after your request's post-response scripts and uses the active environment or collection. Only HTTP 2xx responses update it. A missing or null field leaves the previous value in place. Arrays and objects become JSON strings.
 
 ### Find a matching item
 

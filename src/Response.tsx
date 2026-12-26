@@ -189,7 +189,9 @@ export function Response({
               <button
                 className="captureButton"
                 data-tip=""
+                aria-haspopup="dialog"
                 aria-label="Save as variable"
+                aria-description="Reuse a response value in another request."
                 onClick={() => capture({})}
               >
                 <Variable size={16} />

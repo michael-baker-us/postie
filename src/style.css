@@ -2856,6 +2856,16 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 /* Response variable picker and saved post-response actions */
 .captureButton {
   font-size: 12px;
+  background: var(--surface);
+  color: var(--text);
+  padding-inline: 9px;
+  margin-right: 3px;
+}
+.captureButton svg {
+  color: var(--blue);
+}
+.captureButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--blue) 10%, var(--bg));
   color: var(--blue);
 }
 @container (width < 630px) {
@@ -2924,13 +2934,13 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   display: flex;
   flex: none;
   align-items: center;
-  height: 54px;
-  gap: 12px;
-  padding: 0 16px;
+  height: 46px;
+  gap: 8px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--line);
 }
 .captureTitle strong {
-  font-size: 16px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .captureRequest {
@@ -2952,9 +2962,49 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   min-width: 0;
   container-type: inline-size;
 }
-.captureForm {
-  width: clamp(480px, 46%, 640px);
+.captureForm,
+.fieldPreview {
+  width: clamp(460px, 44%, 620px);
   border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.captureSectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: none;
+  height: 40px;
+  padding-inline: 18px;
+  gap: 8px;
+  color: var(--mid);
+  font-size: 12px;
+}
+.captureSectionHead strong {
+  color: var(--text);
+  font-size: 13px;
+}
+.captureForm .captureSectionHead,
+.fieldPreview .captureSectionHead {
+  border-bottom: 1px solid var(--line);
+}
+.fieldPreview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.fieldPreview .sourceLine,
+.fieldPreview > p {
+  padding: 12px 18px;
+}
+.fieldPreview .sourceLine code {
+  color: var(--blue);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fieldPreview .buttons {
+  justify-content: space-between;
+  font-size: 12px;
 }
 .captureForm:only-child {
   width: min(720px, 100%);
@@ -2968,6 +3018,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   display: none;
 }
 @container (width < 980px) {
+  .fieldPreview,
   .captureBody:has(.captureForm) .fieldPicker {
     display: none;
   }
@@ -3018,14 +3069,13 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .conditionTop,
 .conditionBottom,
 .capturePreview > div,
-.useVariable,
-.refreshCheck {
+.useVariable {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .pickerTools {
-  padding: 16px 20px;
+  padding: 0 18px 12px;
 }
 .pickerSearch {
   flex: 1;
@@ -3053,8 +3103,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   padding: 0 20px;
 }
 .fieldHead {
-  height: 38px;
-  font-size: 13px;
+  height: 32px;
+  font-size: 12px;
   font-weight: 550;
   background: var(--panel);
   color: var(--mid);
@@ -3069,7 +3119,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 }
 .fieldList > button:not(.blue) {
   width: 100%;
-  height: 46px;
+  height: 39px;
   border-radius: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
   font:
@@ -3086,6 +3136,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .fieldList button:not(.blue):hover {
   background: var(--panel);
 }
+.captureBody:not(:has(.captureForm)) .fieldList .fieldActive,
 .fieldPicker:focus-within .fieldList .fieldActive,
 .fieldList button[aria-pressed='true'] {
   box-shadow: inset 3px 0 var(--blue);
@@ -3119,8 +3170,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   white-space: nowrap;
 }
 .fieldType {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 5px;
   justify-content: center;
   flex: none;
@@ -3165,11 +3216,11 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 }
 .fieldPicker .pickerSearch,
 .fieldPicker .pickerTools select {
-  height: 42px;
+  height: 34px;
 }
 .fieldPicker .pickerSearch input[aria-label],
 .fieldPicker .pickerTools select {
-  font-size: 14px;
+  font-size: 13px;
 }
 .fieldPicker .pickerTools select {
   min-width: 130px;
@@ -3185,7 +3236,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     padding-inline: 14px;
   }
   .fieldList > button:not(.blue) {
-    height: 43px;
+    height: 38px;
     font-size: 13px;
   }
   .fieldValue.kind-array,
@@ -3193,7 +3244,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     font-size: 13px;
   }
   .pickerTools {
-    padding: 12px 14px;
+    padding-inline: 14px;
   }
   .fieldPicker .pickerTools select {
     min-width: 96px;
@@ -3234,10 +3285,11 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   color: var(--mid);
 }
 .pickerFooter,
-.capture .buttons {
+.captureBody .buttons {
+  min-height: 54px;
   border-top: 1px solid var(--line);
   background: var(--panel);
-  padding: 12px 20px;
+  padding: 9px 16px;
   color: var(--mid);
   flex: none;
 }
@@ -3246,8 +3298,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   gap: 5px;
 }
 .captureScroll {
-  padding: 18px 22px;
-  gap: 16px;
+  padding: 14px 18px;
+  gap: 14px;
   overflow: auto;
 }
 .captureScroll > * {
@@ -3265,9 +3317,12 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   flex: 1;
   min-width: 0;
 }
-.sourceLine > svg {
-  color: var(--blue);
-  flex: none;
+.sourceLine > span {
+  color: var(--mid);
+  font-size: 12px;
+}
+.sourceLine code {
+  overflow-wrap: anywhere;
 }
 .sourceLine button,
 .conditionBottom button {
@@ -3276,8 +3331,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .captureMode {
   justify-content: space-between;
 }
-.captureMode strong,
-.refreshCheck strong {
+.captureMode strong {
   font-weight: 550;
 }
 .captureMode .segmented {
@@ -3389,21 +3443,9 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.refreshCheck {
-  align-items: flex-start;
-  cursor: pointer;
-  gap: 10px;
-}
-.refreshCheck input {
-  margin: 3px 0;
-}
-.refreshCheck small {
-  display: block;
-  margin-top: 2px;
-}
-.refreshCheck svg {
-  margin: 3px 0 0 auto;
-  color: var(--muted);
+.captureTiming {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
 .capture .buttons small {
   min-width: 0;

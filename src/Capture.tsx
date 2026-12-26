@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { ArrowLeft, Check, Copy, CornerDownRight, Info, RefreshCw, Variable, X } from 'lucide-react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, Check, Copy, Info, RefreshCw, Variable, X } from 'lucide-react'
 import { resolveCapture } from '../server/resolveCapture.js'
 import { Conditions, incomplete } from './Conditions'
 import { FieldPicker } from './FieldPicker'
@@ -72,6 +72,7 @@ export function CaptureForm({
     }
   }, [result.body])
   const [source, choose] = useState(() => initialSource(pick, result, body))
+  const nameInput = useRef<HTMLInputElement>(null)
   const [customName, setCustomName] = useState(!!pick.rule)
   const [name, rename] = useState(pick.rule?.key ?? (source ? suggest(source) : ''))
   const [scope, setScope] = useState<Capture['scope']>(
@@ -101,6 +102,7 @@ export function CaptureForm({
           <button data-tip="" aria-label="Back to response" onClick={close}>
             <ArrowLeft size={18} />
           </button>
+          <Variable size={17} className="blue" />
           <strong>{pick.rule ? 'Edit response variable' : 'Save as variable'}</strong>
           <span className="vr" />
           <span className="captureRequest">{result.name}</span>
@@ -128,6 +130,7 @@ export function CaptureForm({
                 choose(sameArray || match?.at === -1 ? { ...s, match } : s)
                 if (!customName) rename(suggest(s))
                 setError('')
+                nameInput.current?.focus()
               }}
             />
           )}
@@ -176,18 +179,26 @@ export function CaptureForm({
         }
       }}
     >
+      <div className="captureSectionHead">
+        <strong>Variable details</strong>
+        {source.kind === 'json' && body != null && typeof body === 'object' && (
+          <button className="blue changeField" type="button" onClick={() => choose(undefined)}>
+            Change field
+          </button>
+        )}
+      </div>
       <div className="captureScroll">
         <div className="sourceLine">
-          <Variable size={17} />
+          <span>{source.kind === 'header' ? 'Header' : 'Source'}</span>
           <code>{sourceName(source)}</code>
-          {source.kind === 'json' && body != null && typeof body === 'object' && (
-            <button className="blue changeField" type="button" onClick={() => choose(undefined)}>
-              Change field
-            </button>
-          )}
         </div>
         {source.kind === 'json' && (
-          <Conditions body={body} source={source} change={(match) => choose({ ...source, match })} />
+          <Conditions
+            key={JSON.stringify(source.path)}
+            body={body}
+            source={source}
+            change={(match) => choose({ ...source, match })}
+          />
         )}
         <div
           className={'capturePreview ' + (value !== undefined ? 'ready' : pending ? '' : 'warning')}
@@ -212,8 +223,11 @@ export function CaptureForm({
           <label>
             Variable name
             <input
+              ref={nameInput}
               autoFocus
               required
+              aria-invalid={invalid}
+              aria-describedby={invalid ? 'captureNameError' : undefined}
               value={name}
               list="captureNames"
               placeholder="e.g. productId"
@@ -239,12 +253,17 @@ export function CaptureForm({
             </select>
           </label>
         </div>
-        {!invalid && (
+        {invalid ? (
+          <p id="captureNameError" className="notice" role="alert">
+            {key ? 'Enter the variable name without braces.' : 'Enter a variable name.'}
+          </p>
+        ) : (
           <div className="useVariable">
-            <CornerDownRight size={14} /> Use
+            Use
             <button
               type="button"
-              data-tip="Copy variable reference"
+              data-tip={copied === key ? 'Copied' : 'Copy variable reference'}
+              aria-label={'Copy {{' + key + '}}'}
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText('{{' + key + '}}')
@@ -257,26 +276,42 @@ export function CaptureForm({
               <code>{'{{' + key + '}}'}</code>
               {copied === key ? <Check size={13} /> : <Copy size={13} />}
             </button>{' '}
-            in your next request
+            in a URL, header or body
           </div>
         )}
         {!pick.rule && (
-          <label className="refreshCheck">
-            <input type="checkbox" checked={refresh} onChange={(e) => setRefresh(e.target.checked)} />
-            <span>
-              <strong>Update on future requests</strong>
-              <small>
-                {!refresh
-                  ? 'Save this value once.'
-                  : draft
-                    ? 'Save the request to keep this rule.'
-                    : match
-                      ? 'Refresh on successful responses that meet these conditions.'
-                      : 'Refresh after each successful response.'}
-              </small>
-            </span>
-            <RefreshCw size={15} />
-          </label>
+          <div className="captureTiming">
+            <div className="captureMode">
+              <strong>Update variable</strong>
+              <div className="segmented" role="group" aria-label="Update variable">
+                <button
+                  type="button"
+                  className={!refresh ? 'chosen' : ''}
+                  aria-pressed={!refresh}
+                  onClick={() => setRefresh(false)}
+                >
+                  Save once
+                </button>
+                <button
+                  type="button"
+                  className={refresh ? 'chosen' : ''}
+                  aria-pressed={refresh}
+                  onClick={() => setRefresh(true)}
+                >
+                  <RefreshCw size={13} /> Auto-update
+                </button>
+              </div>
+            </div>
+            <p>
+              {!refresh
+                ? 'Save only the value from this response.'
+                : draft
+                  ? 'Save the request to keep this rule for future runs.'
+                  : match
+                    ? 'Update after successful responses that meet the conditions.'
+                    : 'Update after each successful run of this request.'}
+            </p>
+          </div>
         )}
         {replacing && (
           <p className="notice">
@@ -313,7 +348,13 @@ export function CaptureForm({
           type="submit"
           disabled={invalid || saving || pending || (unavailable && !refresh)}
         >
-          {unavailable && refresh ? 'Save rule' : pick.rule ? 'Update rule' : 'Save variable'}
+          {saving
+            ? 'Saving…'
+            : unavailable && refresh
+              ? 'Save rule'
+              : pick.rule
+                ? 'Update rule'
+                : 'Save variable'}
         </button>
       </div>
     </form>,
