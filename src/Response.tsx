@@ -2,6 +2,7 @@ import { mod } from './ControlTooltip'
 import { useState, useMemo } from 'react'
 import {
   Copy,
+  Download,
   Search,
   WrapText,
   Save,
@@ -43,7 +44,7 @@ export function Response({
   capture,
 }: {
   result?: Result
-  busy: boolean
+  busy?: 'request' | 'download'
   capture: (pick: PickSource) => void
 }) {
   const [tab, setTab] = useState('Body')
@@ -101,19 +102,28 @@ export function Response({
               <HardDrive size={14} />
               {displaySize(result.bytes)}
             </span>
-            <div className="vr" />
-            <button
-              data-tip=""
-              aria-label="Save response to file"
-              onClick={() => download(result.name + (pretty ? '.json' : '.txt'), body)}
-            >
-              <Save size={16} />
-              <span>Save Response</span>
-            </button>
+            {!result.filename && (
+              <>
+                <div className="vr" />
+                <button
+                  data-tip=""
+                  aria-label="Save response to file"
+                  onClick={() => download(result.name + (pretty ? '.json' : '.txt'), body)}
+                >
+                  <Save size={16} />
+                  <span>Save Response</span>
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
-      {busy || !result || result.skipped ? (
+      {busy === 'download' ? (
+        <div className="empty" role="status">
+          <Download size={24} />
+          Downloading response…
+        </div>
+      ) : busy || !result || result.skipped ? (
         <div className="empty">
           <Send size={32} />
           {busy
@@ -146,6 +156,17 @@ export function Response({
           ))}
           {!selectedHeaders.length && <p>No {tab.toLowerCase()} returned.</p>}
         </div>
+      ) : result.filename ? (
+        <>
+          {result.error && <div className="error">{result.error}</div>}
+          <div className="empty downloaded" role="status">
+            <Download size={24} />
+            <div>
+              <strong>Download started</strong>
+              <div>{result.filename}</div>
+            </div>
+          </div>
+        </>
       ) : (
         <>
           {result.error && <div className="error">{result.error}</div>}

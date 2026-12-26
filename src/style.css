@@ -213,7 +213,7 @@ pre {
   color: var(--text);
 }
 .solid,
-.send button {
+.send > button {
   background: #1464de;
   color: white;
 }
@@ -1374,6 +1374,17 @@ mark {
 [data-theme='dark'] mark {
   background: #233857;
   color: #83b3ff;
+}
+.send .menu {
+  width: max-content;
+}
+.downloaded {
+  text-align: center;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.downloaded strong {
+  color: var(--text);
 }
 .send {
   height: 100%;

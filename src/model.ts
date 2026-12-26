@@ -64,6 +64,7 @@ export type Result = {
   code?: number
   status: string
   body: string
+  filename?: string
   headers: Row[]
   ms: number
   bytes: number
@@ -75,6 +76,7 @@ export type Result = {
 export type Config = { timeout: number; redirects: boolean }
 export type Execution = {
   cookies?: unknown
+  download?: boolean
   collection: Entry
   environment?: Entry
   iterations?: number
@@ -104,7 +106,8 @@ export const newRequest = (name = 'Untitled Request'): Entry => ({
 export const description = (r: Row) =>
   typeof r.description === 'string' ? r.description : r.description?.content || ''
 export const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
-export const displaySize = (n: number) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(2) + ' KB')
+export const displaySize = (n: number) =>
+  n < 1024 ? n + ' B' : n < 1024 ** 2 ? (n / 1024).toFixed(2) + ' KB' : (n / 1024 ** 2).toFixed(2) + ' MiB'
 export const failed = (r: Result) => !!r.error || r.tests.some((t) => !t.passed && !t.skipped)
 export function parseUrl(url: string, old: Row[] = [], saved: Row[] = []) {
   const query = url.split('#')[0].match(/\?(.*)/)?.[1]
@@ -132,9 +135,10 @@ export function urlWithParams(url: string, params: Row[]) {
     .join('&')
   return path.split('?')[0] + (query ? '?' + query : '') + (hash.length ? '#' + hash.join('#') : '')
 }
-export function download(name: string, text: string) {
+export function download(name: string, content: string | Blob) {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+  const blob = typeof content === 'string' ? new Blob([content], { type: 'text/plain' }) : content
+  a.href = URL.createObjectURL(blob)
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
@@ -158,6 +162,18 @@ export async function run(
   report: (r: Result) => void,
 ): Promise<{ values: Row[]; variables: Row[]; cookies: unknown }> {
   const response = await post(input ? 'run' : 'example', input, signal)
+  const prefix = Number(response.headers.get('X-Postie-Metadata-Length'))
+  if (input?.download && prefix) {
+    // Slice the browser-managed Blob so only metadata enters the JS heap as text.
+    const data = await response.blob()
+    const { result, done } = JSON.parse(await data.slice(0, prefix).text())
+    const file = data.slice(prefix, data.size, 'application/octet-stream')
+    if (file.size !== result.bytes) throw Error('Incomplete response download')
+    signal.throwIfAborted()
+    download(result.filename, file)
+    report(result)
+    return done
+  }
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   while (true) {

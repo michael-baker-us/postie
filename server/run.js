@@ -4,14 +4,46 @@ import runtime from 'postman-runtime'
 import sdk from 'postman-collection'
 import { toCollectionV2 } from './collectionFormat.js'
 
+function responseFilename(response) {
+  const disposition = response.headers.get('content-disposition') || ''
+  let name = response.contentInfo().fileName
+  const encoded = disposition.match(/(?:^|;)\s*filename\*\s*=\s*utf-8'[^']*'([^;]+)/i)
+  if (encoded) {
+    try {
+      name = decodeURIComponent(encoded[1].trim())
+    } catch {
+      // Keep the SDK fallback for a malformed filename*.
+    }
+  }
+  const base = name
+    ?.split(/[\\/]/)
+    .pop()
+    ?.replace(/[\x00-\x1f\x7f<>:"|?*]/g, '_')
+    .trim()
+  return base && !/^\.+$/.test(base) ? base : 'response.bin'
+}
+
 export function execute(
-  { collection, environment, origin, iterations, delay, stop, timeout, redirects, data, cookies },
+  {
+    collection,
+    environment,
+    origin,
+    iterations,
+    delay,
+    stop,
+    timeout,
+    redirects,
+    data,
+    cookies,
+    download,
+  },
   emit,
   signal,
 ) {
   const suite = new sdk.Collection(toCollectionV2(collection))
   const scope = new sdk.VariableScope({ values: environment?.values || [] })
   const cookieJar = cookies ? CookieJar.deserializeSync(cookies) : new CookieJar()
+  const limitMiB = download ? 512 : 10
   const options = {
     environment: scope,
     globals: new sdk.VariableScope({ values: globals(origin) }),
@@ -28,14 +60,14 @@ export function execute(
       cookieJar,
       followRedirects: redirects !== false,
       strictSSL: true,
-      maxResponseSize: 10 * 1024 * 1024,
+      maxResponseSize: limitMiB * 1024 * 1024,
       implicitTraceHeader: false,
     },
   }
   return new Promise((resolve, reject) => {
     new runtime.Runner().run(suite, options, (error, run) => {
       if (error) return reject(error)
-      let current
+      let current, file
       const abort = () => run.abort()
       const fail = (err) => {
         if (err && current) current.error = err.message || String(err)
@@ -48,6 +80,7 @@ export function execute(
       signal?.addEventListener('abort', abort, { once: true })
       run.start({
         beforeItem(error, cursor, item) {
+          file = undefined
           current = {
             id: item.id,
             name: item.name,
@@ -81,19 +114,31 @@ export function execute(
         request(err, cursor, res, req) {
           fail(err)
           if (req) current.url = req.url.toString()
-          if (res)
+          if (res) {
+            if (download && !err) {
+              file = res.stream ?? Buffer.alloc(0)
+              current.filename = responseFilename(res)
+            }
             Object.assign(current, {
               code: res.code,
               status: res.status,
               ms: res.responseTime,
               bytes: res.stream?.length || 0,
-              body: res.text(),
+              body: download ? '' : res.text(),
               headers: res.headers.toJSON(),
             })
+          }
         },
         item(error, cursor, item, visualizer, result) {
           fail(error)
-          emit({ ...current, skipped: !!result?.isSkipped })
+          if (current.error === 'Maximum response size reached') {
+            current.error =
+              'Response exceeds ' +
+              limitMiB +
+              ' MiB.' +
+              (download ? '' : ' Use Send and Download from the Send menu for larger responses.')
+          }
+          emit({ ...current, skipped: !!result?.isSkipped }, file)
         },
         done(error) {
           signal?.removeEventListener('abort', abort)

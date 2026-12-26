@@ -1,11 +1,19 @@
 import { execute } from './run.js'
 
 process.once('message', async (options) => {
-  let final
+  let result, file
   try {
-    final = { done: await execute(options, (result) => process.send({ result })) }
+    const done = await execute(options, (item, bytes) => {
+      if (!options.download) return process.send({ result: item })
+      result = item
+      file = bytes
+    })
+    // Keep binary data out of JSON IPC. Only the final response goes to the pipe.
+    process.send({ done, result }, () => {
+      if (file) process.stdout.end(file, () => process.disconnect())
+      else process.disconnect()
+    })
   } catch (error) {
-    final = { error: error.message }
+    process.send({ error: error.message }, () => process.disconnect())
   }
-  process.send(final, () => process.disconnect())
 })

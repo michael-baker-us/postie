@@ -244,7 +244,8 @@ function App({ initial }: { initial: Workspace }) {
   const [parent, setParent] = useState('')
   const [toast, notify] = useState('')
   const timer = useRef<number>(0)
-  const [busy, setBusy] = useState(false)
+  const [sending, setSending] = useState<'request' | 'download'>()
+  const busy = !!sending
   const [running, setRunning] = useState(false)
   const [copied, setCopied] = useState(false)
   const control = useRef<AbortController | null>(null)
@@ -681,7 +682,7 @@ function App({ initial }: { initial: Workspace }) {
       )
     }
   }
-  async function send() {
+  async function send(download = false) {
     if (busy) {
       control.current?.abort()
       return
@@ -694,17 +695,17 @@ function App({ initial }: { initial: Workspace }) {
     const source = parents[0] || { id: 'temp', name: 'Unsaved', item: [entry] }
     const controller = new AbortController()
     control.current = controller
-    setBusy(true)
+    setSending(download ? 'download' : 'request')
     try {
       await execute(
-        { collection: selected(source, new Set([active]), drafts), environment, ...config },
+        { collection: selected(source, new Set([active]), drafts), environment, ...config, download },
         () => {},
         controller,
       )
     } catch (e) {
       message(controller.signal.aborted ? 'Request cancelled' : String(e))
     } finally {
-      setBusy(false)
+      setSending(undefined)
       control.current = null
     }
   }
@@ -987,7 +988,11 @@ function App({ initial }: { initial: Workspace }) {
                 code={() => action('code')}
                 runner={() => action('run', entry.item ? entry : parents[0])}
                 settings={() => action('settings')}
-                capture={results[active]?.code && !busy ? (rule) => capture({ rule }) : undefined}
+                capture={
+                  results[active]?.code && !results[active]?.filename && !busy
+                    ? (rule) => capture({ rule })
+                    : undefined
+                }
                 change={(n) => {
                   if (sameEntry(n, entry)) return
                   changes.record({ label: 'edit ' + entry.name, edit: active })
@@ -995,7 +1000,7 @@ function App({ initial }: { initial: Workspace }) {
                   updateDraft(n, info?.node)
                 }}
               >
-                <Response result={results[active]} busy={busy} capture={capture} />
+                <Response result={results[active]} busy={sending} capture={capture} />
               </Editor>
             </VariableProvider>
           ) : (

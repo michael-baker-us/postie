@@ -9,6 +9,7 @@ import {
   EyeOff,
   Plus,
   CodeXml,
+  Download,
   AlignLeft,
   Play,
   Globe,
@@ -420,7 +421,7 @@ export function Editor({
   savedParams?: Row[]
   parents: Entry[]
   save: (as: boolean) => void
-  send: () => void
+  send: (download?: boolean) => void
   busy: boolean
   code: () => void
   runner: () => void
@@ -590,11 +591,17 @@ export function Editor({
               <button
                 data-tip={busy ? 'Cancel request' : 'Send request'}
                 aria-keyshortcuts={mod + '+Enter'}
-                onClick={send}
+                onClick={() => send()}
               >
                 {busy ? 'Cancel' : 'Send'}
               </button>
-              <button data-tip="" aria-label="Send options" onClick={() => setMenu(menu ? '' : 'send')}>
+              <button
+                data-tip=""
+                aria-label="Send options"
+                aria-expanded={menu === 'send'}
+                disabled={busy}
+                onClick={() => setMenu(menu ? '' : 'send')}
+              >
                 <ChevronDown />
               </button>
               {menu === 'send' && (
@@ -602,18 +609,10 @@ export function Editor({
                   <button
                     onClick={() => {
                       setMenu('')
-                      runner()
+                      send(true)
                     }}
                   >
-                    <Play /> Run collection
-                  </button>
-                  <button
-                    onClick={() => {
-                      setMenu('')
-                      code()
-                    }}
-                  >
-                    <CodeXml /> Generate cURL
+                    <Download size={16} /> Send and Download
                   </button>
                 </div>
               )}

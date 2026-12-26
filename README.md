@@ -25,6 +25,12 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click the terminal icon in the footer to view console logs. Save with Cmd+S or Ctrl+S.
 4. Open **Runner** to run a collection or folder. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
 
+## Download a response
+
+Open the arrow beside **Send** and choose **Send and Download** for large responses or binary files. Postie sends the current request once and hands the original response bytes to your browser for download. It uses the server’s suggested filename when available. Headers, cookies and test results remain available in the response pane. The next regular **Send** opens the body viewer again.
+
+The local runtime buffers the response so scripts and saved capture rules can still use the body. Regular sends and collection runs allow up to 10 MiB per response. **Send and Download** allows up to 512 MiB. Large downloads require enough local memory for the response and any processing your scripts perform.
+
 ## Undo and redo
 
 Use the curved arrows in the header to undo or redo changes across tabs. Hover to see which change comes next. Press **Cmd+Z** or **Ctrl+Z** to undo and **Cmd+Shift+Z** or **Ctrl+Shift+Z** to redo. **Ctrl+Y** also redoes a change.
@@ -210,7 +216,7 @@ Environment files are plaintext and ignored by Git in the default workspace. A n
 
 ## Scope and trust
 
-This version focuses on HTTP requests and text responses. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Request execution caps response bodies at 10 MiB and scripts at 5 seconds.
+This version focuses on HTTP requests, text response viewing and file downloads. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Scripts have a 5-second timeout.
 
 Only execute collections you trust. In the app, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. The collection SDK and Newman dependency trees include versions of Faker and csv-parse flagged by npm audit. Use trusted iteration data and review dependency advisories before using sensitive environments.
 

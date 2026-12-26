@@ -1,5 +1,6 @@
 import { dynamicVariables } from './variables.js'
 import http from 'node:http'
+import { pipeline } from 'node:stream'
 import { isDeepStrictEqual } from 'node:util'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -23,6 +24,7 @@ function run(options, res) {
   // Isolate script execution and make cancellation terminate ongoing requests as well.
   const child = fork(new URL('worker.js', import.meta.url), [], {
     env: {},
+    stdio: ['ignore', options.download ? 'pipe' : 'inherit', 'inherit', 'ipc'],
     execArgv: [
       '--permission',
       '--allow-worker',
@@ -31,10 +33,12 @@ function run(options, res) {
       '--allow-fs-read=' + path.join(root, 'package.json'),
     ],
   })
-  res.writeHead(200, { 'Content-Type': 'application/x-ndjson' })
+  res.setHeader('Content-Type', 'application/x-ndjson')
+  let transferring = false
   const write = (value) => res.write(JSON.stringify(value) + '\n')
   const finish = (error) => {
-    if (res.writableEnded) return
+    if (res.writableEnded || res.destroyed) return
+    if (transferring) return res.destroy()
     if (error) write({ error })
     res.end()
   }
@@ -44,11 +48,30 @@ function run(options, res) {
     child.kill()
   })
   child.on('message', (message) => {
+    if (res.writableEnded || res.destroyed) return
+    if (options.download && message.done && message.result?.filename) {
+      // A JSON prefix carries the same test, cookie and variable updates as Send.
+      // The remaining bytes are the unmodified response body.
+      const metadata = Buffer.from(JSON.stringify(message))
+      transferring = true
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': metadata.length + message.result.bytes,
+        'X-Postie-Metadata-Length': metadata.length,
+      })
+      res.write(metadata)
+      pipeline(child.stdout, res, (error) => {
+        if (error) res.destroy()
+      })
+      return
+    }
     write(message)
-    if (!message.result) finish()
+    if (message.done || message.error) finish()
   })
   child.on('error', (e) => finish(e.message))
-  child.on('exit', () => finish('The request process stopped unexpectedly.'))
+  child.on('exit', () => {
+    if (!transferring) finish('The request process stopped unexpectedly.')
+  })
   child.send({ ...options, origin })
 }
 
