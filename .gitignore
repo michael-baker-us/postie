@@ -8,3 +8,5 @@ workspace/.local/
 
 test-results/
 playwright-report/
+
+/newman/

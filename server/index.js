@@ -7,6 +7,7 @@ import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { storage } from './storage.js'
 import { importFile } from './postman.js'
+import { exportFile } from './export.js'
 import { demo, firstRequest, development } from './demo.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -123,6 +124,15 @@ const server = http.createServer(async (req, res) => {
         return json({ ...data, example, dynamicVariables, origin })
       }
       if (route === '/api/save') return json({ revision: db.save(input) })
+      if (route === '/api/export') {
+        const data = db.load()
+        if (input.revision !== data.revision)
+          throw Error('Workspace changed on disk. Reload before exporting.')
+        const entries = input.environment ? data.environments : data.collections
+        const entry = entries.find((node) => node.id === input.id)
+        if (!entry) throw Error('Save this item before exporting.')
+        return json(exportFile(entry, origin))
+      }
       if (route === '/api/import') {
         const used = new Set(input.ids)
         return json(input.files.map((file) => importFile(file, used)))

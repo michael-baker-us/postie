@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { json } from 'node:stream/consumers'
 test('open workspace, run tests and inspect results', async ({ page }) => {
   page.on('pageerror', (e) => console.error(e.message))
   await page.goto('/')
@@ -100,4 +101,31 @@ test('create a collection, folder and POST request, move it and reload', async (
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.getByText('201 Created')).toBeVisible()
   await expect(page.locator('.response .cm-content')).toContainText('Hello!')
+})
+
+test('download a Newman collection and a separate environment with a plaintext warning', async ({
+  page,
+}) => {
+  await page.goto('/')
+  async function download(name, expected) {
+    await page.locator('.tree').filter({ hasText: name }).first().click({ button: 'right' })
+    await page.getByText('Export for Newman').click()
+    await expect(page.getByRole('dialog')).toContainText(expected)
+    const pending = page.waitForEvent('download')
+    await page.getByText('Download JSON').click()
+    const file = await pending
+    return { filename: file.suggestedFilename(), data: await json(await file.createReadStream()) }
+  }
+  const collection = await download('Storefront API', 'Postman v2.1')
+  expect(collection.filename).toBe('storefront-api.postman_collection.json')
+  expect(collection.data.info.name).toBe('Storefront API')
+  expect(collection.data.item[0].name).toBe('Products')
+  await page.getByRole('button', { name: 'Environments', exact: true }).click()
+  const env = await download('Development', 'secrets in plaintext')
+  expect(env.filename).toBe('development.postman_environment.json')
+  expect(env.data.values).toContainEqual({
+    key: 'postieOrigin',
+    value: 'http://127.0.0.1:3275',
+    enabled: true,
+  })
 })

@@ -57,6 +57,37 @@ pm.environment.set("lastCount", String(pm.response.json().data.length))
 
 The selected environment persists changes on successful run completion. Collection variable changes from scripts and HTTP cookies last for the page session. Clear cookies under **Settings**. Request history, logs, and response bodies stay in memory. Tab IDs, theme, and UI preferences use local browser storage.
 
+## Run saved collections with Newman
+
+After `npm ci`, run Newman from the project directory. Select a saved collection and optional environment by exact name or ID. For this example, start Postie with `npm start` in another terminal to serve the demo API and create the Development environment.
+
+```sh
+npm run newman -- --list
+npm run newman -- "Storefront API" -e Development
+npm run newman -- store -e development --folder Products -n 2
+```
+
+Your own APIs can run without the Postie server. The command reads saved files from `workspace/` or `POSTIE_HOME`, assembles a temporary Postman v2.1 collection, runs the installed Newman CLI, and removes the temporary files. It supplies `postieOrigin` (using `PORT`, default 3210) and `$uuid` as globals. Unsaved edits and browser session cookies are excluded. Script changes stay in the run unless you explicitly export them with a Newman flag such as `--export-environment`.
+
+For CI, provide an environment JSON file with `-e ./ci.environment.json` or pass values with `--env-var`. Newman options such as `-d rows.csv`, `-d rows.json`, `--bail`, and reporters work as usual. Failed tests return a nonzero exit code. This example runs against the demo server without a saved environment.
+
+```sh
+npm run newman -- store --env-var baseUrl=http://127.0.0.1:3210/demo \
+  -r cli,junit --reporter-junit-export newman/results.xml
+```
+
+### Export standalone files
+
+Choose **Export for Newman → Download JSON** from the sidebar menu of a collection or environment. To generate both files in the Git-ignored `newman/` directory and run them directly, use the following commands.
+
+```sh
+npm run export -- "Storefront API" -e Development
+npx --no-install newman run newman/storefront-api.postman_collection.json \
+  -e newman/development.postman_environment.json
+```
+
+Omit `-e` to export only the collection. Exports replace matching filenames. Standalone files include referenced Postie placeholders as fallback variables. Scripts that explicitly access Postie globals through `pm.globals` should use `npm run newman` or provide the globals separately. Environment exports include plaintext secrets, and reports may contain request or response data. Keep them out of Git and review them before sharing.
+
 ## Variable autocomplete
 
 Type `{{` in the URL, a parameter, a header, or a request body. Keep typing to filter names, or type `{{$` to find generators. Use ↑ and ↓ to move through matches, Enter or Tab to insert a complete token, and Escape to dismiss. Ctrl+Space opens suggestions at the caret. You can turn off **Variable autocomplete** in Settings.
@@ -99,7 +130,7 @@ Environment files are plaintext and ignored by Git in the default workspace. A n
 
 This version focuses on HTTP requests and text responses. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or Postman cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Request execution caps response bodies at 10 MiB and scripts at 5 seconds.
 
-Only execute collections you trust. Scripts run through the Postman sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The current Postman SDK dependency tree includes an older version of Faker flagged by npm audit. Review dependency advisories before using sensitive environments.
+Only execute collections you trust. In the app, scripts run through the Postman sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. The Postman SDK and Newman dependency trees include versions of Faker and csv-parse flagged by npm audit. Use trusted iteration data and review dependency advisories before using sensitive environments.
 
 ## Verification
 

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
 import { samples, development } from './demo.js'
 
-function slug(name) {
+export function slug(name) {
   return (
     name
       .toLowerCase()
@@ -45,8 +45,7 @@ function serialize({ collections, environments }) {
   return files
 }
 
-export function storage(root) {
-  fs.mkdirSync(root, { recursive: true })
+export function storage(root, { readOnly = false } = {}) {
   const resolve = (file) => path.join(root, file)
   function scan() {
     const files = new Map()
@@ -56,6 +55,9 @@ export function storage(root) {
       return JSON.parse(text)
     }
     function load(dir, type) {
+      const stat = fs.lstatSync(resolve(dir), { throwIfNoEntry: false })
+      if (!stat && type === 'environment' && readOnly) return []
+      if (!stat?.isDirectory()) throw Error('Invalid workspace directory ' + resolve(dir))
       const result = []
       for (const entry of fs.readdirSync(resolve(dir), { withFileTypes: true })) {
         const file = path.join(dir, entry.name)
@@ -118,6 +120,7 @@ export function storage(root) {
       }
     return scan().data.revision
   }
+  if (readOnly) return { load: () => scan().data }
   const seed = !fs.existsSync(resolve('collections'))
   const createEnv = !fs.existsSync(resolve('environments'))
   for (const dir of ['collections', 'environments']) {

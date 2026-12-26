@@ -17,6 +17,7 @@ import {
   Trash2,
   Pencil,
   Upload,
+  Download,
   ArrowRight,
   Check,
   ArrowUp,
@@ -232,6 +233,12 @@ export function Sidebar({
               <button onClick={() => action('activate', menu.node)}>
                 <Check />
                 Set active
+              </button>
+            )}
+            {roots.some((r) => r.id === menu.node.id) && (
+              <button onClick={() => action('export', menu.node)}>
+                <Download />
+                Export for Newman
               </button>
             )}
             <hr />
