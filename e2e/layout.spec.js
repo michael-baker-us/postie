@@ -510,7 +510,8 @@ test('footer tooltips follow the sidebar state and stay inside both edges of the
   const shortcuts = footer.getByRole('button', { name: 'Keyboard shortcuts' })
   const tip = page.getByRole('tooltip')
   async function checkTip(button, label) {
-    await expect(tip).toHaveText(label)
+    await expect(tip.locator('strong')).toHaveText(label)
+    await expect(tip.locator('kbd')).toBeVisible()
     const box = await button.boundingBox()
     const popup = await tip.boundingBox()
     expect(popup.y + popup.height).toBeLessThan(box.y)

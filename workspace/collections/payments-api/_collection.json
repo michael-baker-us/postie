@@ -3,6 +3,7 @@
   "name": "Payments API",
   "order": [
     "list-payments",
-    "get-payment"
+    "get-payment",
+    "9d4a8129-d79f-4239-bc2c-2e4f7a5a27f1"
   ]
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { AppWindow, Box, Check, ChevronsDownUp, Folder, FolderTree, Group, ListTree } from 'lucide-react'
 import type { TabGrouping } from './tabGroups'
+import { footerShortcuts, ShortcutKey, type FooterAction } from './footerShortcuts'
 
 export type TabBehavior = {
   keepTabsOpen: boolean
@@ -9,14 +10,18 @@ export type TabBehavior = {
 }
 
 export function FooterButton({
+  shortcut,
   label,
   expanded,
+  active,
   opensDialog,
   onClick,
   children,
 }: {
+  shortcut: FooterAction
   label: string
   expanded?: boolean
+  active?: boolean
   opensDialog?: boolean
   onClick: () => void
   children: ReactNode
@@ -33,15 +38,17 @@ export function FooterButton({
   return (
     <div className="footerButton">
       <button
+        className={active ? 'active' : undefined}
         aria-label={label}
+        aria-keyshortcuts={footerShortcuts[shortcut].aria}
         aria-expanded={expanded}
         aria-haspopup={opensDialog ? 'dialog' : undefined}
         onPointerEnter={() => setShow(true)}
         onPointerLeave={() => setShow(false)}
         onFocus={() => setShow(true)}
         onBlur={() => setShow(false)}
-        onClick={() => {
-          setShow(!opensDialog)
+        onClick={(event) => {
+          setShow(!opensDialog && event.isTrusted)
           onClick()
         }}
       >
@@ -50,6 +57,7 @@ export function FooterButton({
       {show && (
         <div className="splitTip" role="tooltip">
           <strong>{label}</strong>
+          <ShortcutKey action={shortcut} />
         </div>
       )}
     </div>
@@ -137,6 +145,7 @@ export function SidebarControls({
   const label = filtered ? 'Clear filter and ' + action.toLowerCase() : action
   function hints(control: Hint) {
     return {
+      'aria-keyshortcuts': footerShortcuts[control].aria,
       'aria-describedby': hint === control ? 'sidebar-tip' : undefined,
       onPointerEnter: () => setHint(control),
       onPointerLeave: () => setHint(undefined),
@@ -155,19 +164,13 @@ export function SidebarControls({
     >
       {view && (
         <div className="collectionView">
-          <button
-            aria-label={label}
-            {...hints('view')}
-            onClick={() => {
-              change(next)
-              setHint('view')
-            }}
-          >
+          <button aria-label={label} {...hints('view')} onClick={() => change(next)}>
             <Icon size={16} />
           </button>
           {hint === 'view' && (
             <div className="splitTip" id="sidebar-tip" role="tooltip">
               <strong>{filtered ? 'Filtered results' : name}</strong>
+              <ShortcutKey action="view" />
               <div aria-hidden="true">{label}</div>
             </div>
           )}
@@ -179,16 +182,14 @@ export function SidebarControls({
             aria-label="Keep tabs open"
             aria-pressed={tabs.keepTabsOpen}
             {...hints('preview')}
-            onClick={() => {
-              tabs.toggle()
-              setHint('preview')
-            }}
+            onClick={tabs.toggle}
           >
             <AppWindow size={16} />
           </button>
           {hint === 'preview' && (
             <div className="splitTip" id="sidebar-tip" role="tooltip">
               <strong>Keep tabs open · {tabs.keepTabsOpen ? 'On' : 'Off'}</strong>
+              <ShortcutKey action="preview" />
               <div>
                 {tabs.keepTabsOpen
                   ? 'Each request opens in its own tab. Turn this off to reuse one preview tab.'
@@ -203,16 +204,14 @@ export function SidebarControls({
           aria-label={groups.action}
           className={grouping !== 'custom' ? 'auto' : undefined}
           {...hints('grouping')}
-          onClick={() => {
-            changeGrouping(groups.next)
-            setHint('grouping')
-          }}
+          onClick={() => changeGrouping(groups.next)}
         >
           <groups.Icon size={16} />
         </button>
         {hint === 'grouping' && (
           <div className="splitTip" id="sidebar-tip" role="tooltip">
             <strong>{groups.name}</strong>
+            <ShortcutKey action="grouping" />
             <div aria-hidden="true">{groups.action}</div>
           </div>
         )}

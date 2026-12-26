@@ -52,6 +52,7 @@ import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { OpenTabs } from './OpenTabs'
 import { ConsolePanel } from './ConsolePanel'
+import { footerShortcuts, runFooterShortcut } from './footerShortcuts'
 import type { TabStatus } from './CollectionFilters'
 import {
   FooterButton,
@@ -228,6 +229,7 @@ function App({ initial }: { initial: Workspace }) {
   const [consoleOpen, showConsole] = useState(false)
   const [consoleHeight, setConsoleHeight] = useLocal<number | null>('consoleHeight', null)
   const tabStrip = useRef<HTMLDivElement>(null)
+  const footer = useRef<HTMLElement>(null)
   const [dialog, dialogSet] = useState('')
   const [captureSource, setCaptureSource] = useState<PickSource>({})
   const [target, setTarget] = useState<Entry>()
@@ -605,11 +607,19 @@ function App({ initial }: { initial: Workspace }) {
   }, [])
   useEffect(() => {
     function keys(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing) return
       if (e.key === 'Escape') {
-        close()
+        if (dialog) {
+          e.preventDefault()
+          close()
+        }
         return
       }
-      if (dialog || !(e.metaKey || e.ctrlKey)) return
+      if (dialog || e.shiftKey || e.metaKey === e.ctrlKey) return
+      if (e.altKey) {
+        if (footer.current) runFooterShortcut(e, footer.current)
+        return
+      }
       switch (e.key.toLowerCase()) {
         case 's':
           save()
@@ -634,8 +644,10 @@ function App({ initial }: { initial: Workspace }) {
       }
       e.preventDefault()
     }
-    window.addEventListener('keydown', keys)
-    return () => window.removeEventListener('keydown', keys)
+    // Let editors handle keys first, then claim Postie shortcuts before
+    // VS Code's integrated browser forwards unhandled events from window.
+    document.addEventListener('keydown', keys)
+    return () => document.removeEventListener('keydown', keys)
   })
   useEffect(() => {
     if (!Object.keys(drafts).length) return
@@ -852,8 +864,9 @@ function App({ initial }: { initial: Workspace }) {
           {!history.length && <p>Send a request to view logs.</p>}
         </ConsolePanel>
       )}
-      <footer>
+      <footer ref={footer}>
         <FooterButton
+          shortcut="sidebar"
           label={sidebar ? 'Collapse sidebar' : 'Expand sidebar'}
           expanded={sidebar}
           onClick={() => setSidebar(!sidebar)}
@@ -870,8 +883,10 @@ function App({ initial }: { initial: Workspace }) {
         />
         <div className="vr" />
         <FooterButton
+          shortcut="console"
           label={consoleOpen ? 'Hide console' : 'Show console'}
           expanded={consoleOpen}
+          active={consoleOpen}
           onClick={() => showConsole(!consoleOpen)}
         >
           <SquareTerminal size={16} />
@@ -879,11 +894,21 @@ function App({ initial }: { initial: Workspace }) {
         <div className="spacer" />
         <SplitControls layout={layout} manual={split.manual} toggleLayout={toggleLayout} />
         <div className="vr" />
-        <FooterButton label="Local only" opensDialog onClick={() => action('workspace')}>
+        <FooterButton
+          shortcut="workspace"
+          label="Local only"
+          opensDialog
+          onClick={() => action('workspace')}
+        >
           <HardDrive size={16} className="localStatus" />
         </FooterButton>
         <div className="vr" />
-        <FooterButton label="Keyboard shortcuts" opensDialog onClick={() => action('shortcuts')}>
+        <FooterButton
+          shortcut="shortcuts"
+          label="Keyboard shortcuts"
+          opensDialog
+          onClick={() => action('shortcuts')}
+        >
           <Keyboard size={16} />
         </FooterButton>
       </footer>
@@ -939,13 +964,21 @@ function App({ initial }: { initial: Workspace }) {
               </button>
             </div>
           ) : dialog === 'shortcuts' ? (
-            <div className="form">
+            <div className="form shortcutList">
+              <strong>General</strong>
               {shortcuts.map(([label, key]) => (
                 <div className="shortcut" key={key}>
                   {label}
                   <kbd>
                     {cmd} {key}
                   </kbd>
+                </div>
+              ))}
+              <strong>Footer</strong>
+              {Object.values(footerShortcuts).map(({ label, keys }) => (
+                <div className="shortcut" key={keys}>
+                  {label}
+                  <kbd>{keys}</kbd>
                 </div>
               ))}
             </div>

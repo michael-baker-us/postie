@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Columns2, Rows2 } from 'lucide-react'
+import { footerShortcuts, ShortcutKey } from './footerShortcuts'
 
 type Pane = 'request' | 'response'
 type Direction = 'horizontal' | 'vertical'
@@ -129,6 +130,7 @@ export function SplitControls({
       <div className="orientationToggle" {...hints('orientation')}>
         <button
           aria-label={orientationLabel}
+          aria-keyshortcuts={footerShortcuts.orientation.aria}
           aria-describedby={tip === 'orientation' ? 'split-orientation' : undefined}
           onClick={() => {
             toggleLayout()
@@ -140,6 +142,7 @@ export function SplitControls({
         {tip === 'orientation' && (
           <div role="tooltip" id="split-orientation" className="splitTip">
             <strong>{vertical ? 'Vertical split' : 'Horizontal split'}</strong>
+            <ShortcutKey action="orientation" />
             <div aria-hidden="true">{orientationLabel}</div>
           </div>
         )}
@@ -148,6 +151,7 @@ export function SplitControls({
         <button
           className={drag ? 'resizing' : undefined}
           aria-label={label}
+          aria-keyshortcuts={footerShortcuts.ratio.aria}
           aria-describedby={tip === 'ratio' ? 'split-ratio' : undefined}
           disabled={disabled}
           onClick={() => {
@@ -178,6 +182,7 @@ export function SplitControls({
             {!drag && (
               <div className="splitAction" aria-hidden="true">
                 {label}
+                <ShortcutKey action="ratio" />
               </div>
             )}
           </div>

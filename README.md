@@ -27,6 +27,8 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 
 ## Request and response layout
 
+Use **Cmd+Option** on Mac or **Ctrl+Alt** on Windows and Linux with the number keys **1–9** to activate footer buttons in order. Press **Cmd+Option+9** or **Ctrl+Alt+9** for the full shortcut list. Hover over any footer button to see its shortcut. Hidden and disabled buttons keep their numbers and their shortcuts are inactive.
+
 By default, browsing Collections reuses one preview tab with an italic title. Sending or editing a request keeps its tab open, even after you save. You can also double-click a request or its tab, choose **Keep this tab open** from the tab menu, pin it, or add it to a group.
 
 Turn on **Keep tabs open** to give each request its own tab and keep the current preview open. The **Keep tabs open** button in the bottom-left footer turns blue when enabled. You can also change this preference from the tab menu, **Collections → More actions**, or **Settings**. Postie remembers your choice in this browser.

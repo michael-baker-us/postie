@@ -14,6 +14,25 @@ async function dragTo(page, size) {
   await page.mouse.move(x, footer.y - size, { steps: 8 })
 }
 
+test('console button stays highlighted while open and clears when closed', async ({ page }) => {
+  await page.goto('/')
+  const button = toggle(page)
+  const colors = (locator) =>
+    locator.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.color, style.backgroundColor]
+    })
+  const idle = await colors(button)
+  const keep = page.locator('footer .previewToggle button')
+  await keep.click()
+  await button.click()
+  await page.mouse.move(10, 10)
+  expect(await colors(button)).toEqual(await colors(keep))
+  expect(await colors(button)).not.toEqual(idle)
+  await panel(page).getByTitle('Close console').click()
+  expect(await colors(button)).toEqual(idle)
+})
+
 test('console follows the pointer, remembers custom height after closing, and resets on double-click', async ({
   page,
 }) => {

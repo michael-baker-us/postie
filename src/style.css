@@ -971,44 +971,63 @@ footer .localStatus {
 .splitAction {
   margin-top: 7px;
   font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+}
+.splitTip:has(> kbd) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px 10px;
+}
+.splitTip:has(> kbd) > div {
+  grid-column: 1 / -1;
+}
+.splitTip kbd {
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0 5px;
+  background: var(--panel);
 }
 .orientationToggle .splitTip,
 .footerButton .splitTip {
   width: max-content;
   white-space: nowrap;
 }
+.footerButton button.active,
 .tabGrouping button.auto,
 .previewToggle button[aria-pressed='true'] {
   color: var(--blue);
   background: color-mix(in srgb, var(--blue) 11%, transparent);
 }
+.footerButton button.active:hover,
 .tabGrouping button.auto:hover,
 .previewToggle button[aria-pressed='true']:hover {
   background: color-mix(in srgb, var(--blue) 18%, transparent);
 }
-.footerButton:first-child .splitTip,
+.footerButton .splitTip,
 .sidebarControls .splitTip {
   left: 0;
   transform: none;
   width: max-content;
-  max-width: 240px;
+  max-width: 260px;
   text-align: left;
 }
-.footerButton:first-child .splitTip::after,
+.footerButton .splitTip::after,
 .sidebarControls .splitTip::after {
   left: 14px;
 }
-.footerButton:last-child .splitTip {
+.footerButton button[aria-haspopup] + .splitTip {
   left: auto;
   right: 0;
   transform: none;
 }
-.footerButton:last-child .splitTip::after {
+.footerButton button[aria-haspopup] + .splitTip::after {
   left: calc(100% - 14px);
-}
-.sidebarControls .splitTip strong {
-  display: block;
-  margin-bottom: 3px;
 }
 .requestHead,
 .request {
@@ -1834,6 +1853,24 @@ iframe {
 }
 .shortcut {
   justify-content: space-between;
+}
+.shortcutList {
+  gap: 0;
+  padding-block: 14px 18px;
+}
+.shortcutList strong {
+  font-size: 12px;
+  color: var(--mid);
+  margin-bottom: 4px;
+}
+.shortcutList .shortcut {
+  padding: 4px 0;
+}
+.shortcutList .shortcut + strong {
+  margin-top: 18px;
+}
+.shortcutList .shortcut:last-child {
+  border-bottom: none;
 }
 .drop {
   display: flex;
