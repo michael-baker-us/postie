@@ -12,7 +12,7 @@ import {
   Send,
   Clock3,
   HardDrive,
-  Variable,
+  BookmarkPlus,
 } from 'lucide-react'
 import type { PickSource } from './Capture'
 import { displaySize, download, type Result } from './model'
@@ -42,10 +42,14 @@ export function Response({
   result,
   busy,
   capture,
+  capturing,
+  captureLine,
 }: {
   result?: Result
   busy?: 'request' | 'download'
   capture: (pick: PickSource) => void
+  capturing: boolean
+  captureLine?: number
 }) {
   const [tab, setTab] = useLocal('responseTab', 'Body')
   const [mode, setMode] = useLocal('responseMode', 'Pretty')
@@ -62,6 +66,7 @@ export function Response({
   }, [result])
   const language = format === 'Auto' ? (pretty ? 'JSON' : 'Text') : format
   const body = (mode === 'Pretty' && language === 'JSON' ? pretty : null) ?? result?.body ?? ''
+  const prettyJson = mode === 'Pretty' && language === 'JSON' && !!pretty
   const tests = result?.tests || []
   const passed = tests.filter((t) => t.passed).length
   const headers = result?.headers || []
@@ -147,10 +152,10 @@ export function Response({
               <span>{r.value}</span>
               <button
                 data-tip=""
-                aria-label={'Save ' + r.key + ' as variable'}
+                aria-label={'Capture ' + r.key + ' as a variable'}
                 onClick={() => capture({ header: r })}
               >
-                <Variable size={16} />
+                <BookmarkPlus size={16} />
               </button>
             </div>
           ))}
@@ -193,12 +198,16 @@ export function Response({
                 className="captureButton"
                 data-tip=""
                 aria-haspopup="dialog"
-                aria-label="Save as variable"
-                aria-description="Reuse a response value in another request."
+                aria-label="Capture value"
+                aria-expanded={capturing}
+                aria-controls={capturing ? 'capture-panel' : undefined}
+                aria-description={
+                  capturing ? 'Close the capture panel.' : 'Save a response value as a variable.'
+                }
                 onClick={() => capture({})}
               >
-                <Variable size={16} />
-                <span>Save as variable</span>
+                <BookmarkPlus size={16} />
+                <span>Capture value</span>
               </button>
               {mode !== 'Preview' && (
                 <button
@@ -252,11 +261,8 @@ export function Response({
             />
           ) : (
             <Code
-              onLineMenu={
-                mode === 'Pretty' && language === 'JSON' && pretty
-                  ? (line) => capture({ line })
-                  : undefined
-              }
+              captureLine={capturing && prettyJson ? (captureLine ?? null) : undefined}
+              onLineMenu={prettyJson ? (line) => capture({ line }) : undefined}
               search={search}
               wrap={wrap}
               value={body}

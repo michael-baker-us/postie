@@ -628,12 +628,13 @@ aside {
   top: auto;
   bottom: 0;
 }
-.treeItem[data-drop='inside'] > .tree {
+.treeItem[data-drop='inside'] > :is(.tree, .runRow) {
   outline: 1px solid var(--blue);
   outline-offset: -1px;
   background: color-mix(in srgb, var(--blue) 10%, var(--bg));
 }
-.tree[data-dragging] {
+.tree[data-dragging],
+.sequence .treeItem:has(> .runRow[data-dragging]) {
   opacity: 0.5;
   cursor: grabbing;
 }
@@ -988,6 +989,10 @@ footer .vr {
 footer button {
   padding: 4px 7px;
   font-weight: 450;
+}
+/* Keep the hover target stable when a footer action swaps its icon. */
+footer button > svg {
+  pointer-events: none;
 }
 footer .localStatus {
   color: var(--green);
@@ -2505,7 +2510,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 }
 .runSetup {
   display: grid;
-  grid-template-columns: 310px 1fr;
+  grid-template-columns: 310px minmax(0, 1fr);
+  height: min(600px, 90vh - 56px);
   min-height: 0;
 }
 .runSetup .form {
@@ -2581,23 +2587,98 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   gap: 10px;
 }
 .sequence {
-  padding: 22px;
-  gap: 12px;
+  padding: 16px 14px 12px;
 }
-.sequence > label {
-  font-weight: 600;
-  padding: 0 8px;
-}
-.sequence .check {
-  min-height: 33px;
-}
-.sequence .scroll .check {
+.runOrderHead,
+.runRow,
+.runRow label {
   display: flex;
-  padding: 7px 8px;
-  border-top: 1px solid var(--line);
+  align-items: center;
+  gap: 8px;
 }
-.sequence .check:hover {
+.runOrderHead {
+  padding: 0 6px 0 10px;
+}
+.runOrderHead button {
+  margin-left: auto;
+  order: 2;
+  font-size: 12px;
+}
+.sequence p {
+  margin: 3px 10px 14px;
+  font-size: 12px;
+  color: var(--mid);
+}
+.sequence input[type='checkbox']:indeterminate {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.sequence input[type='checkbox']:indeterminate::before {
+  content: '';
+  width: 8px;
+  height: 2px;
+  background: var(--bg);
+}
+.sequence .scroll {
+  flex: 1;
+  border-top: 1px solid var(--line);
+  padding: 2px 0;
+}
+.runRow {
+  cursor: grab;
+  height: 35px;
+  padding: 0 12px 0 var(--indent);
+  border-radius: 5px;
+}
+.runRow:hover {
   background: var(--surface);
+}
+.runRow label,
+.runFolder button {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  cursor: inherit;
+  justify-content: flex-start;
+}
+.runRow label span,
+.runFolder button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.runFolder {
+  margin-top: 3px;
+  background: var(--panel);
+}
+.runFolder button {
+  padding: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+.runFolder button:hover:not(:disabled) {
+  background: none;
+}
+.runFolder svg {
+  color: var(--mid);
+}
+.runRow .runGrip {
+  color: var(--sub);
+  touch-action: none;
+}
+.runRow:hover .runGrip {
+  color: var(--mid);
+}
+.runCount {
+  order: 1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mid);
+}
+.runRow label:has(input:not(:checked)) :is(span, b) {
+  color: var(--muted);
+}
+.runRow b {
+  flex: none;
 }
 .runItem {
   padding: 11px 8px;
@@ -2607,6 +2688,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   border-bottom: 1px solid var(--line);
 }
 .runStatus {
+  flex-wrap: wrap;
   gap: 12px;
 }
 .runBody {
@@ -3080,22 +3162,25 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 /* Response variable picker and saved post-response actions */
 .captureButton {
   font-size: 12px;
-  background: var(--surface);
-  color: var(--text);
-  padding-inline: 9px;
-  margin-right: 3px;
+  padding-inline: 7px;
+  color: var(--mid);
 }
-.captureButton svg {
-  color: var(--blue);
-}
-.captureButton:hover:not(:disabled) {
+.captureButton:hover:not(:disabled),
+.toolbar .captureButton[aria-expanded='true'] {
   background: color-mix(in srgb, var(--blue) 10%, var(--bg));
   color: var(--blue);
+}
+.captureButton[aria-expanded='true'] svg {
+  fill: color-mix(in srgb, var(--blue) 15%, transparent);
 }
 @container (width < 630px) {
   .captureButton span {
     display: none;
   }
+}
+.response .code .captureLine {
+  background: color-mix(in srgb, var(--blue) 9%, transparent);
+  box-shadow: inset 2px 0 var(--blue);
 }
 .headerlist > div span {
   flex: 1;
@@ -3144,15 +3229,40 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   display: block;
   font-family: Inter, sans-serif;
 }
-/* The picker takes the editor's place without unmounting its tabs or response. */
-.captureWorkspace + .editor {
-  display: none;
+/* Dock beside the open editor, leaving the request tabs at their original width. */
+main:has(> .captureWorkspace) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+main:has(> .captureWorkspace) .tabstrip {
+  grid-column: 1 / -1;
+}
+.editor:has(+ .captureWorkspace) {
+  container: workspace / inline-size;
+  min-width: 0;
+  --gap: 14px;
 }
 .captureWorkspace {
-  flex: 1;
+  grid-area: 2 / 2;
+  container: capture / size;
   display: flex;
   flex-direction: column;
+  width: clamp(440px, 41cqw, 510px);
+  background: var(--bg);
+  border-left: 1px solid var(--edge);
   min-height: 0;
+}
+@container workspace (width < 900px) {
+  .captureWorkspace {
+    position: absolute;
+    grid-area: 2 / 1 / 3 / -1;
+    inset: 0 0 0 auto;
+    width: min(420px, 86cqw);
+    z-index: 8;
+    box-shadow: -6px 0 20px #0001;
+  }
 }
 .captureTitle {
   display: flex;
@@ -3160,7 +3270,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   align-items: center;
   height: 46px;
   gap: 8px;
-  padding: 0 12px;
+  padding: 0 12px 0 16px;
+  background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
 .captureTitle strong {
@@ -3173,24 +3284,22 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.captureTitle b {
-  white-space: nowrap;
-}
 .captureBody {
   display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
 }
-.fieldPicker {
+.fieldPicker,
+.captureForm {
   flex: 1;
   min-width: 0;
+}
+.fieldPicker {
   container-type: inline-size;
 }
-.captureForm,
-.fieldPreview {
-  width: clamp(460px, 44%, 620px);
-  border-left: 1px solid var(--line);
-  min-width: 0;
+.captureBody:has(.captureForm) .fieldPicker {
+  display: none;
 }
 .captureSectionHead {
   display: flex;
@@ -3214,11 +3323,22 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .fieldPreview {
   display: flex;
   flex-direction: column;
+  flex: 0 0 clamp(170px, 31%, 255px);
   min-height: 0;
+  border-top: 1px solid var(--edge);
+}
+.fieldPreview .captureSectionHead {
+  height: 34px;
+  background: var(--panel);
+}
+@container capture (height < 490px) {
+  .fieldPreview {
+    display: none;
+  }
 }
 .fieldPreview .sourceLine,
 .fieldPreview > p {
-  padding: 12px 18px;
+  padding: 8px 16px;
 }
 .fieldPreview .sourceLine code {
   color: var(--blue);
@@ -3230,30 +3350,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   justify-content: space-between;
   font-size: 12px;
 }
-.captureForm:only-child {
-  width: min(720px, 100%);
-  margin-inline: auto;
-  border-left: none;
-}
 .captureScroll {
   flex: 1;
-}
-.changeField {
-  display: none;
-}
-@container (width < 980px) {
-  .fieldPreview,
-  .captureBody:has(.captureForm) .fieldPicker {
-    display: none;
-  }
-  .captureForm {
-    width: min(720px, 100%);
-    margin-inline: auto;
-    border-left: 0;
-  }
-  .changeField {
-    display: inline-flex;
-  }
 }
 .capture,
 .captureScroll,
@@ -3292,7 +3390,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 }
 .pickerTools,
 .pickerSearch,
-.pickerFooter,
 .fieldPath,
 .fieldType,
 .sourceLine,
@@ -3367,22 +3464,12 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .fieldList button:not(.blue):hover {
   background: var(--panel);
 }
-.captureBody:not(:has(.captureForm)) .fieldList .fieldActive,
-.fieldPicker:focus-within .fieldList .fieldActive,
-.fieldList button[aria-pressed='true'] {
+.fieldList button.fieldActive:not(.blue) {
   box-shadow: inset 3px 0 var(--blue);
   background: color-mix(in srgb, var(--blue) 7%, var(--bg));
 }
-.fieldList button[aria-pressed='true'] > svg,
-.fieldPicker:focus-within .fieldActive > svg {
+.fieldList .fieldActive > svg {
   color: var(--blue);
-}
-.fieldList button:has(.resolvedField) {
-  background: color-mix(in srgb, var(--green) 6%, var(--bg));
-  box-shadow: inset 3px 0 var(--green);
-}
-.fieldList button[aria-pressed='true'] > .resolvedField {
-  color: var(--green);
 }
 .fieldPath {
   color: var(--text);
@@ -3487,14 +3574,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   .conditionTop {
     flex-wrap: wrap;
   }
-  .variableTarget {
-    grid-template-columns: 1fr;
-  }
   .capture .buttons small {
-    display: none;
-  }
-  .captureTitle .captureRequest,
-  .captureTitle .vr {
     display: none;
   }
   .capture .conditionRow {
@@ -3515,7 +3595,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   gap: 8px;
   color: var(--mid);
 }
-.pickerFooter,
 .captureBody .buttons {
   min-height: 54px;
   border-top: 1px solid var(--line);
@@ -3523,10 +3602,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   padding: 9px 16px;
   color: var(--mid);
   flex: none;
-}
-.pickerFooter {
-  font-size: 12px;
-  gap: 5px;
 }
 .captureScroll {
   padding: 14px 18px;
@@ -3642,8 +3717,13 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 }
 .variableTarget {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 10px;
+}
+@container capture (width < 420px) {
+  .variableTarget {
+    grid-template-columns: 1fr;
+  }
 }
 .variableTarget label {
   display: flex;

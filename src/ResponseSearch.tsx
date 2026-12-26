@@ -1,6 +1,15 @@
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDown, ArrowUp, CaseSensitive, Regex, Search, Variable, WholeWord, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  CaseSensitive,
+  Regex,
+  Search,
+  BookmarkPlus,
+  WholeWord,
+  X,
+} from 'lucide-react'
 import type { EditorState } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import {
@@ -161,11 +170,11 @@ export function ResponseSearch({
         <button
           className="blue"
           data-tip=""
-          aria-label="Save matching field as variable"
+          aria-label="Capture matching field as a variable"
           disabled={current < 0 || state.selection.ranges.length !== 1}
           onClick={() => capture(state.doc.lineAt(selection.from).number)}
         >
-          <Variable size={17} />
+          <BookmarkPlus size={17} />
         </button>
       )}
       <button

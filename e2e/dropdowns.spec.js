@@ -67,7 +67,7 @@ test('variable names are plain text and warn about overwrites without opening a 
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Save as variable' }).click()
+  await page.getByRole('button', { name: 'Capture value' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Find response field').fill('data[0].id')
   await dialog.getByRole('button', { name: /data\[0\].id/ }).click()

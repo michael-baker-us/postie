@@ -3,6 +3,7 @@ import type { Trigger } from './Popover'
 import { mod } from './ControlTooltip'
 import { useState, useRef, type ReactNode } from 'react'
 import {
+  BookmarkPlus,
   ChevronDown,
   Trash2,
   Pencil,
@@ -362,7 +363,7 @@ function Scripts({
                 data-tip={capture ? 'Choose a response field' : 'Send the request first'}
                 onClick={() => capture?.()}
               >
-                <Plus size={14} /> Capture value
+                <BookmarkPlus size={15} /> Capture value
               </button>
             </div>
             {entry.captures?.map(({ key, scope, source }, i) => (

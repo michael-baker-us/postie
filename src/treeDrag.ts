@@ -40,7 +40,9 @@ export function moveTreeItem(roots: Entry[], drop: TreeDrop): Entry[] | undefine
   return path
 }
 
+type DragMode = 'sidebar' | 'runner'
 type Drag = {
+  mode: DragMode
   pointer: number
   x: number
   y: number
@@ -62,14 +64,19 @@ type Hit = Destination<Entry> & { collapsed?: boolean; label: string }
 
 function dropAt(drag: Drag, x: number, y: number): Hit | undefined {
   const element = document.elementFromPoint(x, y)
-  const { source, entries, tree } = drag
+  const { source, entries, tree, mode } = drag
+  const below =
+    element === tree && tree.lastElementChild && y > tree.lastElementChild.getBoundingClientRect().bottom
+  if (mode === 'runner' && below) {
+    const last = source.parents[0].item!.at(-1)!
+    if (last !== source.node) return { position: 'after', target: last, label: 'After ' + last.name }
+    return
+  }
   if (
+    mode === 'sidebar' &&
     source.node.item &&
     source.parents.length &&
-    (element?.closest('.rootDrop') ||
-      (element === tree &&
-        tree.lastElementChild &&
-        y > tree.lastElementChild.getBoundingClientRect().bottom))
+    (element?.closest('.rootDrop') || below)
   )
     return { position: 'root', label: 'Make top-level collection' }
   const row = element?.closest<HTMLElement>('[data-tree-id]')
@@ -79,7 +86,8 @@ function dropAt(drag: Drag, x: number, y: number): Hit | undefined {
   const rect = row.getBoundingClientRect()
   const offset = y - rect.top
   let position: Position = offset < rect.height / 2 ? 'before' : 'after'
-  if (target.node.item) {
+  // Dragging one run folder over another reorders the entire block.
+  if (target.node.item && (mode === 'sidebar' || !source.node.item)) {
     // Reserve just the outer few pixels for ordering. A drop on the name
     // or icon should nest even when the pointer isn't exactly centered.
     if (
@@ -112,12 +120,14 @@ function dropAt(drag: Drag, x: number, y: number): Hit | undefined {
   return {
     target: target.node,
     position,
-    collapsed: row.getAttribute('aria-expanded') === 'false',
+    collapsed:
+      (row.getAttribute('aria-expanded') ??
+        row.querySelector('[aria-expanded]')?.getAttribute('aria-expanded')) === 'false',
     label,
   }
 }
 
-export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void) {
+export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void, mode: DragMode = 'sidebar') {
   const entries = useMemo(() => new Map(flatten(roots).map((info) => [info.node.id, info])), [roots])
   const tree = useRef<HTMLDivElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
@@ -140,12 +150,15 @@ export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void) {
 
   useEffect(() => {
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') cancel()
+      if (event.key === 'Escape' && drag.current) {
+        event.preventDefault()
+        cancel()
+      }
     }
-    window.addEventListener('keydown', escape)
+    window.addEventListener('keydown', escape, true)
     window.addEventListener('blur', cancel)
     return () => {
-      window.removeEventListener('keydown', escape)
+      window.removeEventListener('keydown', escape, true)
       window.removeEventListener('blur', cancel)
       cancel()
     }
@@ -154,8 +167,10 @@ export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void) {
   function start(event: PointerEvent<HTMLElement>, node: Entry) {
     if (event.button !== 0 || !event.isPrimary) return
     dragged.current = false
-    if ((event.target as Element).closest('button')) return
+    const target = event.target as Element
+    if (target.closest('input') || (mode === 'sidebar' && target.closest('button'))) return
     drag.current = {
+      mode,
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
@@ -163,7 +178,9 @@ export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void) {
       entries,
       tree: tree.current!,
     }
-    event.currentTarget.setPointerCapture(event.pointerId)
+    // Keep ordinary clicks on the runner's disclosure buttons and checkbox labels.
+    const handle = target.closest('button,label') ?? event.currentTarget
+    handle.setPointerCapture(event.pointerId)
   }
 
   function update(current: Drag, x: number, y: number) {
@@ -171,7 +188,10 @@ export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void) {
     const { source, drop } = current
     const bounds = current.tree.getBoundingClientRect()
     if (ghost.current) {
-      const left = Math.max(6, Math.min(Math.max(bounds.right + 8, x + 14), window.innerWidth - 242))
+      const left =
+        mode === 'runner'
+          ? Math.max(6, bounds.left - 244)
+          : Math.max(6, Math.min(Math.max(bounds.right + 8, x + 14), window.innerWidth - 242))
       const top = Math.max(6, Math.min(y - 24, window.innerHeight - 62))
       ghost.current.style.transform = `translate3d(${left}px,${top}px,0)`
     }

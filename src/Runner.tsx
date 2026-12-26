@@ -1,7 +1,8 @@
 import { Dropdown, folderOption } from './Dropdown'
 import { NumberField, useNumberField } from './NumberField'
 import { useState, useRef } from 'react'
-import { Play, CheckCircle2, XCircle, ChevronRight, Square, Upload, X } from 'lucide-react'
+import { RunOrder, useRunOrder } from './RunOrder'
+import { RotateCw, Play, CheckCircle2, XCircle, ChevronRight, Square, Upload, X } from 'lucide-react'
 import {
   flatten,
   selected,
@@ -40,9 +41,7 @@ export function Runner({
   const [folder, setFolder] = useState(group?.id || folders[0]?.node.id)
   const [envId, setEnv] = useState(env)
   const info = folders.find((i) => i.node.id === folder)
-  const requests = flatten(info?.node.item || []).filter((i) => i.node.request)
-  const [excluded, exclude] = useState<string[]>([])
-  const ids = new Set(requests.map((i) => i.node.id).filter((id) => !excluded.includes(id)))
+  const order = useRunOrder(info?.node)
   const iterations = useNumberField(1, 1, 1000)
   const delay = useNumberField(0, 0, 60000)
   const [stop, setStop] = useState(false)
@@ -77,7 +76,7 @@ export function Runner({
   const [detail, setDetail] = useState(-1)
   async function start() {
     if (!info) return
-    const collection = selected(info.parents[0] || info.node, ids, drafts)
+    const collection = selected(info.parents[0] || info.node, order.ids, drafts)
     const control = new AbortController()
     setController(control)
     running(true)
@@ -88,6 +87,7 @@ export function Runner({
       await execute(
         {
           collection,
+          runOrder: order.custom ? [...order.ids] : undefined,
           environment: ws.environments.find((n) => n.id === envId),
           iterations: iterations.value,
           delay: delay.value,
@@ -121,9 +121,14 @@ export function Runner({
             Stop
           </button>
         ) : (
-          <button className="soft" onClick={() => setStatus('')}>
-            Configure run
-          </button>
+          <>
+            <button className="soft" onClick={() => setStatus('')}>
+              Configure run
+            </button>
+            <button className="solid" onClick={start}>
+              <RotateCw /> Rerun
+            </button>
+          </>
         )}
       </div>
       <div className="scroll">
@@ -169,7 +174,7 @@ export function Runner({
             options={folders.map(folderOption)}
             change={(id) => {
               setFolder(id)
-              exclude([])
+              order.reset()
             }}
           />
         </label>
@@ -236,39 +241,13 @@ export function Runner({
         </label>
         <button
           className="solid"
-          disabled={!ids.size || !iterations.valid || !delay.valid || (!!file && !data)}
+          disabled={!order.ids.size || !iterations.valid || !delay.valid || (!!file && !data)}
           onClick={start}
         >
           <Play /> Run {info?.node.name}
         </button>
       </div>
-      <div className="sequence">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={ids.size === requests.length}
-            onChange={() => exclude(ids.size === requests.length ? [...ids] : [])}
-          />
-          Run order ({ids.size})
-        </label>
-        <div className="scroll">
-          {requests.map(({ node }) => (
-            <label key={node.id} className="check">
-              <input
-                type="checkbox"
-                checked={ids.has(node.id)}
-                onChange={() =>
-                  exclude(
-                    ids.has(node.id) ? [...excluded, node.id] : excluded.filter((id) => id !== node.id),
-                  )
-                }
-              />
-              <b className={node.request!.method}>{node.request!.method}</b>
-              {node.name}
-            </label>
-          ))}
-        </div>
-      </div>
+      <RunOrder order={order} />
     </div>
   )
 }

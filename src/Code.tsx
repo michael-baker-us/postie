@@ -46,6 +46,7 @@ type Props = {
   variables?: boolean
   autoFocus?: boolean
   localHistory?: boolean
+  captureLine?: number | null
   onLineMenu?: (line: number) => void
 }
 export function Code({
@@ -57,12 +58,14 @@ export function Code({
   variables,
   autoFocus,
   localHistory,
+  captureLine,
   onLineMenu,
 }: Props) {
   const picker = useVariablePicker()
   const [panel, setPanel] = useState<PanelState | null>(null)
   const isResponse = search !== undefined
   const tokens = useRef(new Compartment())
+  const captureMark = useRef(new Compartment())
   function suggest(explicit = false) {
     const view = editor.current!
     const { head, empty } = view.state.selection.main
@@ -120,6 +123,7 @@ export function Code({
         lineNumbers(),
         isResponse ? [responseSearch(setPanel), EditorState.allowMultipleSelections.of(true)] : [],
         tokens.current.of([]),
+        captureMark.current.of([]),
         codeFolding({
           placeholderDOM(_view, unfold) {
             const node = document.createElement('span')
@@ -219,6 +223,33 @@ export function Code({
         userEvent: 'postie.sync',
       })
   }, [value])
+  // A null line means the picker is open without a current match. Keep the
+  // original scroll position until the panel closes, even across empty filters.
+  const capturing = captureLine !== undefined
+  useLayoutEffect(() => {
+    if (!capturing) return
+    const view = editor.current!
+    const restore = view.scrollSnapshot()
+    return () => {
+      if (editor.current === view)
+        view.dispatch({ effects: [captureMark.current.reconfigure([]), restore] })
+    }
+  }, [capturing, language, wrap])
+  useLayoutEffect(() => {
+    if (captureLine === undefined) return
+    const view = editor.current!
+    const doc = view.state.doc
+    const line = captureLine && captureLine <= doc.lines ? doc.line(captureLine) : undefined
+    const marks = line
+      ? Decoration.set([Decoration.line({ class: 'captureLine' }).range(line.from)])
+      : Decoration.none
+    view.dispatch({
+      effects: [
+        captureMark.current.reconfigure(EditorView.decorations.of(marks)),
+        ...(line ? [EditorView.scrollIntoView(line.from, { y: 'nearest' })] : []),
+      ],
+    })
+  }, [captureLine, value, language, wrap])
   // The default gutter fits three digits. Keep both payloads aligned when
   // CodeMirror needs extra space for a larger document on either side.
   useLayoutEffect(() => {

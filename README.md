@@ -25,6 +25,12 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click the terminal icon in the footer to view console logs. Save with Cmd+S or Ctrl+S.
 4. Open **Runner** to run a collection or folder. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
 
+### Run order
+
+Drag a request or an entire folder in **Run order**. You can also focus a row’s checkbox and press Alt+↑ or Alt+↓ to move it among its siblings. The numbers show the execution order for each iteration. A folder’s checkbox selects its contents, while its arrow only changes what you see. Requests keep their original folder scripts and authorization even when you drag them across folders.
+
+**Rerun** repeats the configuration. **Configure run** lets you edit it, and **Reset order** restores the saved order while keeping your selections. Choosing a different collection or folder or closing the runner clears the custom order. To change the saved order, drag items in the **Collections** sidebar.
+
 ## Copy a cURL snippet
 
 Open **Generate code** beside Save. The cURL snippet keeps `{{variable}}` names by default. Turn on **Use environment values** to preview and copy the active environment’s values in the URL, headers and body. Disabled or missing variables stay as placeholders. The command can include secrets in plain text, so the switch resets when you close the dialog.
@@ -131,15 +137,15 @@ The selected environment persists changes on successful run completion. Collecti
 
 ## Search a response
 
-Click the magnifying glass in the response toolbar, or focus the response and press Cmd+F or Ctrl+F. The search bar appears above the body. Toggle case sensitivity, whole words or regular expressions. Enter moves to the next match, Shift+Enter moves back, and Escape closes search. In Pretty JSON, the variable icon beside the match controls opens that field for capture.
+Click the magnifying glass in the response toolbar, or focus the response and press Cmd+F or Ctrl+F. The search bar appears above the body. Toggle case sensitivity, whole words or regular expressions. Enter moves to the next match, Shift+Enter moves back, and Escape closes search. In Pretty JSON, the bookmark-plus icon beside the match controls opens that field for capture.
 
 ## Save a response value
 
-1. Send a request. In **Pretty → JSON**, right-click a field, or choose **Save as variable** in the response toolbar. Search by path or value, filter by type, then use the arrow keys and Enter to select a field. You can also capture a header using the variable icon beside it, or save a whole text response.
+1. Send a request. In **Pretty → JSON**, right-click a field, or choose **Capture value** in the response toolbar. Search by path or value, filter by type, then use the arrow keys and Enter to select a field. You can also capture a header using the bookmark-plus icon beside it, or save a whole text response.
 2. Give it a name such as `productId`. The active environment saves values locally in plaintext. Choose **Collection** to keep the value in memory for the page session.
 3. Click **Save variable**. You can use `{{productId}}` immediately in a URL, header, or body, including in the same request on the next send.
 
-The field picker fills the current request tab. On wide screens, hover over a field or use the arrow keys to preview its value. Select it to open its settings alongside the results. On narrow screens, **Change field** returns to the filtered list. Use the back arrow or Escape to return to your response.
+The capture panel opens on the right beside the response. Hover over a field or use the arrow keys to preview its value. In Pretty JSON, Postie highlights the matching line in the response. Select a field to configure the variable. **Change field** returns to the filtered list. Press Escape or click **Capture value** again to close the panel.
 
 **Auto-update** is on by default. Choose **Save once** for a one-time copy. The rule runs after your request's post-response scripts and uses the active environment or collection. Only HTTP 2xx responses update it. A missing or null field leaves the previous value in place. Arrays and objects become JSON strings.
 

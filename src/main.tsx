@@ -237,7 +237,8 @@ function App({ initial }: { initial: Workspace }) {
   const tabStrip = useRef<HTMLDivElement>(null)
   const footer = useRef<HTMLElement>(null)
   const [dialog, dialogSet] = useState('')
-  const [captureSource, setCaptureSource] = useState<PickSource>({})
+  const [captureSource, setCaptureSource] = useState<PickSource & { id: number }>({ id: 0 })
+  const [captureLine, setCaptureLine] = useState<number>()
   const [target, setTarget] = useState<Entry>()
   const [name, setName] = useState('')
   const [missingName, setMissingName] = useState(false)
@@ -517,8 +518,10 @@ function App({ initial }: { initial: Workspace }) {
       origin.focus({ preventScroll: true })
   }, [dialog])
   function capture(source: PickSource) {
+    if (dialog === 'capture' && !source.line && !source.header && !source.rule) return close()
     captureOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    setCaptureSource(source)
+    setCaptureLine(source.line)
+    setCaptureSource((previous) => ({ ...source, id: previous.id + 1 }))
     dialogSet('capture')
   }
   async function saveCapture(rule: Capture, value: string | undefined, refresh: boolean) {
@@ -720,6 +723,7 @@ function App({ initial }: { initial: Workspace }) {
       message('Enter a URL to send a request')
       return
     }
+    if (dialog === 'capture') close()
     keepOpen(active)
     const source = parents[0] || { id: 'temp', name: 'Unsaved', item: [entry] }
     const controller = new AbortController()
@@ -979,18 +983,6 @@ function App({ initial }: { initial: Workspace }) {
               </button>
             </div>
           </div>
-          {dialog === 'capture' && entry && results[active] && (
-            <CaptureForm
-              result={results[active]}
-              pick={captureSource}
-              environment={environment}
-              collection={collectionRows ?? []}
-              rules={entry.captures}
-              draft={!!drafts[active]}
-              close={close}
-              save={saveCapture}
-            />
-          )}
           {entry ? (
             <VariableProvider
               enabled={autocomplete}
@@ -1026,7 +1018,13 @@ function App({ initial }: { initial: Workspace }) {
                   updateDraft(n, info?.node)
                 }}
               >
-                <Response result={results[active]} busy={sending} capture={capture} />
+                <Response
+                  result={results[active]}
+                  busy={sending}
+                  capture={capture}
+                  capturing={dialog === 'capture'}
+                  captureLine={dialog === 'capture' ? captureLine : undefined}
+                />
               </Editor>
             </VariableProvider>
           ) : (
@@ -1038,6 +1036,20 @@ function App({ initial }: { initial: Workspace }) {
               </button>
               <button onClick={() => action('import')}>Import collection</button>
             </div>
+          )}
+          {dialog === 'capture' && entry && results[active] && (
+            <CaptureForm
+              key={captureSource.id}
+              highlight={setCaptureLine}
+              result={results[active]}
+              pick={captureSource}
+              environment={environment}
+              collection={collectionRows ?? []}
+              rules={entry.captures}
+              draft={!!drafts[active]}
+              close={close}
+              save={saveCapture}
+            />
           )}
         </main>
       </div>

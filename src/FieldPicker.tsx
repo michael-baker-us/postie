@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Braces,
   Brackets,
-  CheckCircle2,
   ChevronRight,
   Hash,
   Search,
@@ -69,7 +68,9 @@ function FieldPreview({ field, choose }: { field?: Field; choose: (source: JsonS
           </div>
           {visible && <Code language="json" wrap value={value.slice(0, 12000)} />}
           <div className="buttons">
-            <span>Choose a field to name your variable.</span>
+            <span>
+              <kbd>↑</kbd> <kbd>↓</kbd> Navigate
+            </span>
             <button className="solid" onClick={() => choose(field.source)}>
               Use this field <ArrowRight size={15} />
             </button>
@@ -87,11 +88,13 @@ export function FieldPicker({
   choose,
   selected,
   resolvedPath,
+  highlightLine,
 }: {
   body: unknown
   choose: (source: JsonSource) => void
   selected?: JsonSource
   resolvedPath?: string
+  highlightLine: (line?: number) => void
 }) {
   const [query, search] = useState('')
   const [filter, setFilter] = useState('all')
@@ -133,15 +136,23 @@ export function FieldPicker({
     selected?.match && selected.match.at >= 0
       ? resolvedPath
       : selected && (pathName(selected.path) || 'JSON body')
+  // A right-click or a conditional match can point outside the filtered results.
+  const line = useMemo(() => {
+    if (!selected) return choices[active]?.line === 1 && !term ? undefined : choices[active]?.line
+    if (!selectedPath) return
+    const row = choices.find((item) => item.label === selectedPath)
+    if (row) return row.line
+    for (const item of fields(body)) {
+      if (sourceName(item.source) === selectedPath) return item.line
+    }
+  }, [body, choices, active, term, selectedPath, !!selected])
+  useLayoutEffect(() => highlightLine(line), [line, highlightLine])
   useLayoutEffect(() => {
     if (!selected) {
       input.current?.focus()
       input.current?.select()
-      return
     }
-    const row = list.current?.querySelector('[aria-pressed="true"]')
-    row?.scrollIntoView({ block: 'nearest' })
-  }, [selectedPath, !!selected])
+  }, [!!selected])
   return (
     <>
       <div className="capture fieldPicker">
@@ -218,7 +229,6 @@ export function FieldPicker({
               <button
                 key={line}
                 className={i === active ? 'fieldActive' : ''}
-                aria-pressed={label === selectedPath}
                 aria-label={label + ' ' + sample.slice(0, 100)}
                 onPointerEnter={(event) => {
                   // Crossing other rows on the way to the preview shouldn't change the value.
@@ -245,11 +255,7 @@ export function FieldPicker({
                 <span className="typeColumn">
                   <span className={'typePill kind-' + type}>{type}</span>
                 </span>
-                {resolvedPath === label ? (
-                  <CheckCircle2 aria-label="Matching value" className="resolvedField" size={17} />
-                ) : (
-                  <ChevronRight size={16} />
-                )}
+                <ChevronRight size={16} />
               </button>
             )
           })}
@@ -267,12 +273,6 @@ export function FieldPicker({
               </button>
             </div>
           )}
-        </div>
-        <div className="pickerFooter">
-          <kbd>↑</kbd>
-          <kbd>↓</kbd> Navigate <kbd>Enter</kbd> Select
-          <div className="spacer" />
-          <kbd>Esc</kbd> Back
         </div>
       </div>
       {!selected && <FieldPreview field={choices[active]} choose={choose} />}

@@ -26,6 +26,7 @@ function responseFilename(response) {
 export function execute(
   {
     collection,
+    runOrder,
     environment,
     origin,
     iterations,
@@ -45,6 +46,8 @@ export function execute(
   const cookieJar = cookies ? CookieJar.deserializeSync(cookies) : new CookieJar()
   const limitMiB = download ? 512 : 10
   const options = {
+    // Order the original SDK items so each retains its parent scripts and auth.
+    entrypoint: runOrder && { lookupStrategy: 'followOrder', execute: runOrder },
     environment: scope,
     globals: new sdk.VariableScope({ values: globals(origin) }),
     iterationCount: Math.max(1, Math.min(1000, Math.floor(iterations) || 1)),

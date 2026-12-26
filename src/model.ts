@@ -78,6 +78,7 @@ export type Execution = {
   cookies?: unknown
   download?: boolean
   collection: Entry
+  runOrder?: string[]
   environment?: Entry
   iterations?: number
   delay?: number

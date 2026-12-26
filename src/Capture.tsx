@@ -1,6 +1,6 @@
 import { Dropdown } from './Dropdown'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, Check, Copy, Info, RefreshCw, Variable, X } from 'lucide-react'
+import { BookmarkPlus, Check, Copy, Info, RefreshCw, X } from 'lucide-react'
 import { resolveCapture } from '../server/resolveCapture.js'
 import { Conditions, incomplete } from './Conditions'
 import { FieldPicker } from './FieldPicker'
@@ -53,6 +53,7 @@ export function CaptureForm({
   collection,
   rules,
   draft,
+  highlight,
   close,
   save,
 }: {
@@ -62,6 +63,7 @@ export function CaptureForm({
   collection: Row[]
   rules?: Capture[]
   draft: boolean
+  highlight: (line?: number) => void
   close: () => void
   save: (rule: Capture, value: string | undefined, refresh: boolean) => Promise<void>
 }) {
@@ -98,26 +100,31 @@ export function CaptureForm({
       : undefined
   function workspace(form?: ReactNode) {
     return (
-      <section className="captureWorkspace" role="dialog" aria-label="Save as variable">
+      <section
+        className="captureWorkspace"
+        role="dialog"
+        id="capture-panel"
+        aria-labelledby="capture-title"
+      >
         <div className="captureTitle">
-          <button data-tip="" aria-label="Back to response" onClick={close}>
-            <ArrowLeft size={18} />
-          </button>
-          <Variable size={17} className="blue" />
-          <strong>{pick.rule ? 'Edit response variable' : 'Save as variable'}</strong>
+          <BookmarkPlus size={17} className="blue" />
+          <strong id="capture-title">{pick.rule ? 'Edit response variable' : 'Capture value'}</strong>
           <span className="vr" />
           <span className="captureRequest">{result.name}</span>
           <div className="spacer" />
-          <b className={result.code! < 400 ? 'good' : 'bad'}>
-            {result.code} {result.status}
-          </b>
-          <button data-tip="" aria-label="Close" onClick={close}>
+          <button
+            data-tip=""
+            aria-label="Close capture panel"
+            aria-keyshortcuts="Escape"
+            onClick={close}
+          >
             <X size={18} />
           </button>
         </div>
         <div className="captureBody">
           {hasFields && (
             <FieldPicker
+              highlightLine={highlight}
               body={body}
               selected={source?.kind === 'json' ? source : undefined}
               resolvedPath={resolvedPath}
