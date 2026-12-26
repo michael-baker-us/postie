@@ -34,6 +34,7 @@ import {
   run,
   type Entry,
   type Config,
+  type Capture,
   type Row,
   type Workspace,
   type Result,
@@ -41,7 +42,9 @@ import {
 import { VariableProvider } from './Variables'
 import { curlCommand } from './contentType'
 import { Editor } from './Editor'
+import { SplitToggle, type Layout, type LegacySplitSizes, type SplitState } from './SplitView'
 import { Response } from './Response'
+import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { Method, Modal, Sidebar, Importer, SearchBox, type RecordLine, type Action } from './Workspace'
 import './style.css'
@@ -94,7 +97,10 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 function useLocal<T>(key: string, initial: T) {
-  const [value, set] = useState<T>(() => read(key, initial))
+  return useStoredState(key, () => read(key, initial))
+}
+function useStoredState<T>(key: string, load: () => T) {
+  const [value, set] = useState<T>(load)
   useEffect(() => {
     localStorage.setItem('postie.' + key, JSON.stringify(value))
   }, [key, value])
@@ -118,6 +124,34 @@ function App({ initial }: { initial: Workspace }) {
   const [theme, setTheme] = useLocal('theme', 'light')
   const [config, setConfig] = useLocal<Config>('config', { timeout: 30000, redirects: true })
   const [sideBySide, setSideBySide] = useLocal('sideBySide', false)
+  const direction = sideBySide ? 'vertical' : 'horizontal'
+  const [split, setSplit] = useStoredState<SplitState>('split', () => {
+    const saved = read<SplitState | null>('split', null)
+    if (saved) return saved
+    const old = read<LegacySplitSizes>('splitSizes', {})
+    return { size: old[direction], hidden: old.hidden?.[direction], manual: old.manual?.[direction] }
+  })
+  const splitPreview: Layout['preview'] = useRef(null)
+  const stackedDefault = useRef<number>(36)
+  function switchLayout(vertical: boolean) {
+    if (vertical === sideBySide) return
+    // Freeze the responsive default at its current percentage before changing axes.
+    if (split.size == null) setSplit({ ...split, size: sideBySide ? 50 : stackedDefault.current })
+    setSideBySide(vertical)
+  }
+  const layout: Layout = {
+    direction,
+    preview: splitPreview,
+    stackedDefault,
+    position: split,
+    change: (position) =>
+      setSplit((previous) => ({
+        ...position,
+        manual: [position.size, previous.manual, previous.size].find(
+          (ratio) => ratio != null && Math.round(ratio) !== 50,
+        ),
+      })),
+  }
   const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
   const [sidebar, setSidebar] = useState(true)
   const [drafts, setDrafts] = useState<Record<string, Entry>>({})
@@ -125,6 +159,7 @@ function App({ initial }: { initial: Workspace }) {
   const [history, setHistory] = useState<RecordLine[]>([])
   const [consoleOpen, showConsole] = useState(false)
   const [dialog, dialogSet] = useState('')
+  const [captureSource, setCaptureSource] = useState<PickSource>({})
   const [target, setTarget] = useState<Entry>()
   const [name, setName] = useState('')
   const [parent, setParent] = useState('')
@@ -141,6 +176,8 @@ function App({ initial }: { initial: Workspace }) {
   const entry = drafts[active] || info?.node
   const parents = info?.parents || []
   const collection = parents[0] || entry
+  const scopeId = parents[0]?.id || 'temp'
+  const collectionRows = variables.current.get(scopeId) ?? (drafts[scopeId] || parents[0])?.variable
   const tabNodes = tabs
     .map((id) => drafts[id] || items.find((i) => i.node.id === id)?.node)
     .filter(Boolean) as Entry[]
@@ -163,7 +200,10 @@ function App({ initial }: { initial: Workspace }) {
   function removeTabs(list: string[]) {
     const rest = tabs.filter((id) => !list.includes(id))
     setTabs(rest)
-    if (list.includes(active)) activate(rest.at(-1) || '')
+    if (list.includes(active)) {
+      close()
+      activate(rest.at(-1) || '')
+    }
     setDrafts((old) => without(old, list))
   }
   function closeTab(node: Entry) {
@@ -259,6 +299,50 @@ function App({ initial }: { initial: Workspace }) {
     } catch (e) {
       message(String(e))
     }
+  }
+  function capture(source: PickSource) {
+    setCaptureSource(source)
+    dialogSet('capture')
+  }
+  async function saveCapture(rule: Capture, value: string | undefined, refresh: boolean) {
+    const { key, scope } = rule
+    const local = scope === 'environment'
+    if (value !== undefined && local && (!environment || drafts[environment.id]))
+      throw Error('Save the pending environment edits before capturing a value.')
+    const rows = [...((local ? environment?.values : collectionRows) ?? [])]
+    if (value !== undefined) {
+      const index = rows.findLastIndex((r) => r.key === key && !r.disabled)
+      const dest = index >= 0 ? index : rows.findLastIndex((r) => r.key === key)
+      if (dest >= 0) rows[dest] = { ...rows[dest], value, disabled: false }
+      else
+        rows.push({
+          key,
+          value,
+          ...(/token|password|secret|api[-_]?key/i.test(key) && { type: 'secret' }),
+        })
+    }
+    const captures = [
+      ...(entry.captures ?? []).filter(
+        (r) => r !== captureSource.rule && (r.key !== key || r.scope !== scope),
+      ),
+      rule,
+    ]
+    const draft = !!drafts[active]
+    if ((local && value !== undefined) || (refresh && !draft)) {
+      const next = structuredClone(ws)
+      if (local && value !== undefined)
+        next.environments.find((n) => n.id === environment!.id)!.values = rows
+      if (refresh && !draft) pick(next, active)!.node.captures = captures
+      await persist(next)
+    }
+    if (!local && value !== undefined) variables.current.set(scopeId, rows)
+    if (refresh && draft) setDrafts((old) => ({ ...old, [active]: { ...entry, captures } }))
+    message(
+      (value === undefined ? 'Saved rule for {{' : 'Saved {{') +
+        key +
+        '}}' +
+        (refresh && draft ? '. Save the request to keep the rule.' : ''),
+    )
   }
   async function submit() {
     try {
@@ -594,20 +678,29 @@ function App({ initial }: { initial: Workspace }) {
               </button>
             </div>
           </div>
+          {dialog === 'capture' && entry && results[active] && (
+            <CaptureForm
+              result={results[active]}
+              pick={captureSource}
+              environment={environment}
+              collection={collectionRows ?? []}
+              rules={entry.captures}
+              draft={!!drafts[active]}
+              close={close}
+              save={saveCapture}
+            />
+          )}
           {entry ? (
             <VariableProvider
               enabled={autocomplete}
               dynamic={initial.dynamicVariables}
               origin={initial.origin}
               environment={environment?.values}
-              collection={
-                variables.current.get(parents[0]?.id || 'temp') ??
-                (drafts[parents[0]?.id] || parents[0])?.variable
-              }
+              collection={collectionRows}
             >
               <Editor
                 key={active}
-                sideBySide={sideBySide}
+                layout={layout}
                 entry={entry}
                 parents={parents}
                 open={open}
@@ -617,9 +710,10 @@ function App({ initial }: { initial: Workspace }) {
                 code={() => action('code')}
                 runner={() => action('run', entry.item ? entry : parents[0])}
                 settings={() => action('settings')}
+                capture={results[active]?.code && !busy ? (rule) => capture({ rule }) : undefined}
                 change={(n) => setDrafts((old) => ({ ...old, [active]: n }))}
               >
-                <Response result={results[active]} busy={busy} />
+                <Response result={results[active]} busy={busy} capture={capture} />
               </Editor>
             </VariableProvider>
           ) : (
@@ -669,17 +763,18 @@ function App({ initial }: { initial: Workspace }) {
           <button
             title="Horizontal split (stacked)"
             aria-pressed={!sideBySide}
-            onClick={() => setSideBySide(false)}
+            onClick={() => switchLayout(false)}
           >
             <Rows2 size={15} />
           </button>
           <button
             title="Vertical split (side by side)"
             aria-pressed={sideBySide}
-            onClick={() => setSideBySide(true)}
+            onClick={() => switchLayout(true)}
           >
             <Columns2 size={15} />
           </button>
+          <SplitToggle layout={layout} manual={split.manual} />
         </div>
         <div className="vr" />
         <button onClick={() => action('workspace')}>
@@ -691,7 +786,7 @@ function App({ initial }: { initial: Workspace }) {
           <Keyboard size={16} />
         </button>
       </footer>
-      {dialog && (
+      {dialog && dialog !== 'capture' && (
         <Modal title={labels[dialog]} close={close} wide={dialog === 'run'}>
           {dialog === 'import' ? (
             <Importer importFiles={importFiles} />
@@ -827,11 +922,7 @@ function App({ initial }: { initial: Workspace }) {
                 Variable autocomplete
               </label>
               <label className="check">
-                <input
-                  type="checkbox"
-                  checked={sideBySide}
-                  onChange={() => setSideBySide(!sideBySide)}
-                />
+                <input type="checkbox" checked={sideBySide} onChange={() => switchLayout(!sideBySide)} />
                 Two-pane view (side by side)
               </label>
               <button

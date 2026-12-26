@@ -27,7 +27,9 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 
 ## Request and response layout
 
-The footer icons switch between a horizontal split (stacked) and a vertical split (side by side). You can also use **Settings → Two-pane view**. Drag the divider to resize, use the arrow keys when it has focus, or double-click to reset. The browser remembers the layout and each split size locally.
+The footer icons switch between a horizontal split (stacked) and a vertical split (side by side). Drag the divider to either edge to collapse a pane into a labeled **Request** or **Response** strip. Drag the strip back out to resize, or click it to restore the previous size. Switching layouts keeps the same request and response percentages, including any collapsed pane. Postie remembers the layout across requests and reloads in this browser.
+
+The button beside the layout icons alternates between **Split evenly (50/50)** and your last manual split, shared across both layouts. Its icon mirrors the current panes. A tooltip above the button shows the request and response percentages as you drag. Hover over the button or focus it with the keyboard to see the current split and the next action. After a click, the tooltip briefly shows the new percentages. Double-click the divider to restore the default size. With the divider focused, use the arrow keys to resize, Home or End to collapse a pane, and Enter to reset.
 
 ## Body formats and headers
 
@@ -56,6 +58,37 @@ pm.environment.set("lastCount", String(pm.response.json().data.length))
 ```
 
 The selected environment persists changes on successful run completion. Collection variable changes from scripts and HTTP cookies last for the page session. Clear cookies under **Settings**. Request history, logs, and response bodies stay in memory. Tab IDs, theme, and UI preferences use local browser storage.
+
+## Search a response
+
+Click the magnifying glass in the response toolbar, or focus the response and press Cmd+F or Ctrl+F. The search bar appears above the body. Toggle case sensitivity, whole words or regular expressions. Enter moves to the next match, Shift+Enter moves back, and Escape closes search. In Pretty JSON, the variable icon beside the match controls opens that field for capture.
+
+## Save a response value
+
+1. Send a request. In **Pretty → JSON**, right-click a field, or choose **Save as variable** in the response toolbar. Search by path or value, filter by type, then use the arrow keys and Enter to select a field. You can also capture a header using the variable icon beside it, or save a whole text response.
+2. Give it a name such as `productId`. The active environment saves values locally in plaintext. Choose **Collection** to keep the value in memory for the page session.
+3. Click **Save variable**. You can use `{{productId}}` immediately in a URL, header, or body, including in the same request on the next send.
+
+The field picker fills the current request tab. On wide screens, selecting a field opens its settings alongside the results. On narrow screens, **Change field** returns to the filtered list. Use the back arrow or Escape to return to your response.
+
+**Update on future requests** is on by default. Clear it for a one-time copy. The rule runs after your request's post-response scripts and uses the active environment or collection. Only HTTP 2xx responses update it. A missing or null field leaves the previous value in place. Arrays and objects become JSON strings.
+
+### Find a matching item
+
+Open **Storefront API → Products → Get all products** and select an ID such as `data[2].id`. Choose **Conditions** and match **all** of these conditions.
+
+| Field | Comparison | Value |
+| --- | --- | --- |
+| category | equals | Electronics |
+| price | less than | 100 |
+
+The preview shows the matching path and value. In the sample response, this selects the Mechanical Keyboard with ID `2` even if the products change order. Choose **any** for alternatives. A field outside an array can also be saved conditionally using other fields in the response. For nested arrays, select which array to search. Other array positions stay fixed.
+
+By default, zero or multiple matches keep the previous value. You can explicitly use the first or last match. **Save rule** lets you keep a rule for a future response when there is no unique match now.
+
+The request stores the rule, including comparison values, separately from the captured value. Keep secrets out of conditions. Save a draft request to keep its rules. After a send, open **Scripts → Post-response** to edit a rule using the latest response. Removing a rule keeps the last value. Exports include the rules as Postman post-response scripts.
+
+For other common tasks, choose **Scripts → Add snippet**. Pre-request snippets set a timestamp, generate a UUID or add a request ID header. Post-response snippets check the status, response time or JSON body.
 
 ## Run saved collections with Newman
 

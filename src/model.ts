@@ -7,6 +7,24 @@ export type Row = {
   secret?: boolean
 }
 export type Auth = { type: string; [key: string]: any }
+export type JsonPath = (string | number)[]
+export type Condition = {
+  path: JsonPath
+  op: 'eq' | 'ne' | 'contains' | 'starts' | 'ends' | 'gt' | 'gte' | 'lt' | 'lte' | 'exists' | 'missing'
+  value: string
+}
+export type Match = {
+  at: number // Index of the array subscript to replace, or -1 for the whole response
+  mode: 'all' | 'any'
+  pick: 'unique' | 'first' | 'last'
+  conditions: Condition[]
+}
+export type JsonSource = { kind: 'json'; path: JsonPath; match?: Match }
+export type CaptureSource =
+  | JsonSource
+  | { kind: 'header'; header: string; index: number }
+  | { kind: 'body' }
+export type Capture = { source: CaptureSource; scope: 'environment' | 'collection'; key: string }
 export type RequestBody = {
   mode: string
   raw?: string
@@ -19,6 +37,7 @@ export type Entry = {
   item?: Entry[]
   values?: Row[]
   variable?: Row[]
+  captures?: Capture[]
   event?: { listen: string; script: { exec: string[] | string; type?: string } }[]
   request?: { url: string; method: string; header: Row[]; body?: RequestBody; auth?: Auth }
   auth?: Auth

@@ -638,6 +638,70 @@ footer i {
   display: flex;
   gap: 2px;
 }
+.splitToggle {
+  position: relative;
+  display: flex;
+}
+.splitToggle button:disabled {
+  pointer-events: none;
+}
+.splitToggle button.resizing {
+  color: var(--blue);
+  opacity: 1;
+}
+.splitTip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  transform: translateX(-50%);
+  z-index: 8;
+  width: 222px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 3px 14px #0002;
+  color: var(--mid);
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+.splitTip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--bg);
+  border-right: 1px solid var(--edge);
+  border-bottom: 1px solid var(--edge);
+}
+.splitRatio {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.splitRatio strong {
+  color: var(--text);
+  font-weight: 650;
+}
+.splitMeter {
+  height: 4px;
+  margin-top: 6px;
+  background: var(--edge);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.splitMeter > div {
+  background: var(--blue);
+  height: 100%;
+}
+.splitAction {
+  margin-top: 7px;
+  font-size: 11.5px;
+}
 .layoutButtons button[aria-pressed='true'] {
   background: var(--selected);
   color: var(--text);
@@ -649,73 +713,94 @@ footer i {
 .requestHead {
   flex: none;
 }
-.panes {
-  position: relative;
-  flex: 1;
-}
+
 .request,
 .response {
   min-width: 0;
   container-type: inline-size;
 }
+.panes {
+  position: relative;
+  flex: 1;
+  --strip: 34px;
+  --default-request: min(58%, clamp(222px, 36%, 383px));
+}
 .request {
-  height: clamp(min(130px, 40%), var(--req, clamp(222px, 36%, 383px)), calc(100% - 118px));
+  flex: 0 0 clamp(var(--strip), var(--req, var(--default-request)), calc(100% - var(--strip)));
+  overflow: hidden;
 }
 .request.full,
-.panes.collapsed .request {
+.request:has(~ .response.minimized) {
   flex: 1;
-  height: auto;
-}
-.panes.collapsed .response {
-  flex: 0 0 44px;
 }
 .responseContent {
   flex: 1;
 }
-.collapsed .responseContent {
-  visibility: hidden;
-}
-.collapsed .response:before {
-  content: 'Response';
-  position: absolute;
-  top: 12px;
-  left: var(--gap);
-  font-weight: 550;
-}
 .panes.vertical {
+  --default-request: 50%;
   flex-direction: row;
   margin-top: 14px;
   border-top: 1px solid var(--line);
-}
-.vertical .request {
-  height: auto;
-  width: clamp(min(318px, 52%), var(--req, 50%), max(52%, 100% - 298px));
 }
 .vertical .response {
   border-top: none;
   border-left: 1px solid var(--edge);
 }
+.panes .minimized {
+  flex: 0 0 var(--strip);
+  padding: 0;
+  background: var(--panel);
+}
+.minimized > :not(.paneStrip) {
+  display: none;
+}
+.paneStrip {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 0;
+  gap: 8px;
+  color: var(--mid);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: row-resize;
+  touch-action: none;
+}
+.vertical .paneStrip {
+  cursor: col-resize;
+  flex-direction: column;
+}
+.vertical .paneStrip span {
+  writing-mode: vertical-rl;
+}
+.paneStrip:hover:not(:disabled),
+.paneStrip:focus-visible {
+  background: color-mix(in srgb, var(--blue) 7%, var(--bg));
+  color: var(--blue);
+}
 .vertical .handle {
   height: auto;
-  width: 7px;
-  margin: 0 -4px 0 -3px;
+  width: 9px;
+  margin: 0 -5px 0 -4px;
   cursor: col-resize;
 }
-.handle:focus-visible {
+.handle:focus-visible,
+.dragging .handle {
   outline: none;
   background: #3888ef66;
 }
+.dragging {
+  user-select: none;
+  cursor: row-resize;
+}
+.dragging.vertical {
+  cursor: col-resize;
+}
+.dragging iframe {
+  pointer-events: none;
+}
 .vertical .collapse {
   transform: rotate(-90deg);
-}
-.vertical.collapsed .collapse {
-  transform: rotate(90deg);
-  right: 8px;
-}
-.vertical.collapsed .response:before {
-  writing-mode: vertical-rl;
-  left: 12px;
-  top: 48px;
 }
 .vertical .reqTabs {
   padding-top: 0;
@@ -1037,14 +1122,14 @@ textarea:focus {
   width: 141px;
   flex: none;
 }
-.scripts button {
+.scripts > div:first-child :is(button, .select) {
   display: flex;
   justify-content: flex-start;
   padding: 8px 12px;
   width: 100%;
   font-size: 12px;
 }
-.scripts button:last-child {
+.scripts > div:first-child .select {
   color: var(--blue);
 }
 .chosen {
@@ -1071,12 +1156,30 @@ textarea:focus {
 /* Response */
 .handle {
   flex: none;
-  height: 7px;
-  margin: -3px 0 -4px;
+  height: 9px;
+  margin: -4px 0 -5px;
   position: relative;
   z-index: 2;
   cursor: row-resize;
   touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.handle::after {
+  content: '';
+  width: 30px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--sub);
+}
+.vertical .handle::after {
+  width: 3px;
+  height: 30px;
+}
+.handle:hover::after,
+.handle:focus-visible::after,
+.dragging .handle::after {
+  background: var(--blue);
 }
 .response {
   flex: 1;
@@ -1094,9 +1197,6 @@ textarea:focus {
   position: absolute;
   right: 12px;
   top: 8px;
-}
-.min .collapse {
-  transform: rotate(180deg);
 }
 .metrics {
   gap: 13px;
@@ -1597,8 +1697,8 @@ iframe {
   }
 }
 @media (max-height: 740px) {
-  .request {
-    height: clamp(min(130px, 40%), var(--req, 210px), calc(100% - 118px));
+  .panes.horizontal {
+    --default-request: min(210px, 58%);
   }
   .gridrow {
     height: 31px;
@@ -1771,7 +1871,7 @@ iframe {
     width: auto;
     overflow-x: auto;
   }
-  .scripts > div:first-child button {
+  .scripts > div:first-child :is(button, .select) {
     width: auto;
     padding: 5px 8px;
   }
@@ -1898,5 +1998,635 @@ iframe {
   }
   .bodyType button:has(+ button) {
     max-width: calc(100% - 75px);
+  }
+}
+
+/* Response variable picker and saved post-response actions */
+.captureButton {
+  font-size: 12px;
+  color: var(--blue);
+}
+@container (width < 630px) {
+  .captureButton span {
+    display: none;
+  }
+}
+.headerlist > div span {
+  flex: 1;
+}
+.scriptContent {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.captureRules {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 9px;
+  overflow-y: auto;
+  max-height: 45%;
+  flex: none;
+  font-size: 12px;
+}
+.captureRules > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.captureRules > div {
+  padding: 2px 5px 2px 12px;
+  min-height: 32px;
+}
+.captureRules > div:first-child {
+  background: var(--panel);
+}
+.captureRules > div + div {
+  border-top: 1px solid var(--line);
+}
+.captureRules > div > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.captureRules small {
+  font-size: 11px;
+  color: var(--mid);
+}
+.captureRules code small {
+  display: block;
+  font-family: Inter, sans-serif;
+}
+/* The picker takes the editor's place without unmounting its tabs or response. */
+.captureWorkspace + .editor {
+  display: none;
+}
+.captureWorkspace {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.captureTitle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 54px;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.captureTitle strong {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.captureRequest {
+  color: var(--mid);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.captureTitle b {
+  white-space: nowrap;
+}
+.captureBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.fieldPicker {
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+}
+.captureForm {
+  width: clamp(480px, 46%, 640px);
+  border-left: 1px solid var(--line);
+}
+.captureForm:only-child {
+  width: min(720px, 100%);
+  margin-inline: auto;
+  border-left: none;
+}
+.captureScroll {
+  flex: 1;
+}
+.changeField {
+  display: none;
+}
+@container (width < 980px) {
+  .captureBody:has(.captureForm) .fieldPicker {
+    display: none;
+  }
+  .captureForm {
+    width: min(720px, 100%);
+    margin-inline: auto;
+    border-left: 0;
+  }
+  .changeField {
+    display: inline-flex;
+  }
+}
+.capture,
+.captureScroll,
+.fieldPicker {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.capture input:not([type='checkbox']),
+.capture select,
+.pickerSearch {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.capture select {
+  cursor: pointer;
+  padding-right: 5px;
+}
+.capture input:focus,
+.capture select:focus,
+.pickerSearch:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 12%, transparent);
+}
+.pickerTools,
+.pickerSearch,
+.pickerFooter,
+.fieldPath,
+.fieldType,
+.sourceLine,
+.captureMode,
+.conditionTop,
+.conditionBottom,
+.capturePreview > div,
+.useVariable,
+.refreshCheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pickerTools {
+  padding: 16px 20px;
+}
+.pickerSearch {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+}
+.capture .pickerSearch input:not([type='checkbox']) {
+  flex: 1;
+  border: 0;
+  box-shadow: none;
+  height: 100%;
+  padding: 0;
+  color: var(--text);
+}
+.pickerSearch button {
+  padding: 3px;
+}
+.fieldHead,
+.fieldList > button:not(.blue) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr) 108px 16px;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  padding: 0 20px;
+}
+.fieldHead {
+  height: 38px;
+  font-size: 13px;
+  font-weight: 550;
+  background: var(--panel);
+  color: var(--mid);
+  border-block: 1px solid var(--line);
+  flex: none;
+}
+.fieldList {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  flex: 1;
+  min-height: 0;
+}
+.fieldList > button:not(.blue) {
+  width: 100%;
+  height: 46px;
+  border-radius: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  font:
+    14px JetBrains,
+    monospace;
+}
+.fieldList > button.blue {
+  width: 100%;
+  padding: 10px;
+}
+.fieldList button > svg {
+  color: var(--sub);
+}
+.fieldList button:not(.blue):hover {
+  background: var(--panel);
+}
+.fieldPicker:focus-within .fieldList .fieldActive,
+.fieldList button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--blue);
+  background: color-mix(in srgb, var(--blue) 7%, var(--bg));
+}
+.fieldList button[aria-pressed='true'] > svg,
+.fieldPicker:focus-within .fieldActive > svg {
+  color: var(--blue);
+}
+.fieldList button:has(.resolvedField) {
+  background: color-mix(in srgb, var(--green) 6%, var(--bg));
+  box-shadow: inset 3px 0 var(--green);
+}
+.fieldList button[aria-pressed='true'] > .resolvedField {
+  color: var(--green);
+}
+.fieldPath {
+  color: var(--text);
+  font-weight: 550;
+  gap: 10px;
+}
+.fieldPath small {
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--mid);
+}
+.fieldPath > span:last-child,
+.fieldValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fieldType {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  justify-content: center;
+  flex: none;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.kind-string {
+  color: var(--string);
+}
+.kind-number {
+  color: var(--blue);
+}
+.kind-boolean {
+  color: var(--purple);
+}
+.fieldType.kind-array,
+.fieldType.kind-object {
+  color: var(--accent);
+}
+.fieldValue.kind-array,
+.fieldValue.kind-object {
+  font:
+    14px Inter,
+    sans-serif;
+  color: var(--mid);
+}
+.fieldList mark {
+  color: inherit;
+  background: color-mix(in srgb, #f5c43a 38%, transparent);
+  border-radius: 2px;
+}
+.fieldHead {
+  padding-right: 30px;
+}
+.typePill {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font:
+    500 12px Inter,
+    sans-serif;
+}
+.fieldPicker .pickerSearch,
+.fieldPicker .pickerTools select {
+  height: 42px;
+}
+.fieldPicker .pickerSearch input[aria-label],
+.fieldPicker .pickerTools select {
+  font-size: 14px;
+}
+.fieldPicker .pickerTools select {
+  min-width: 130px;
+}
+@container (width < 760px) {
+  .fieldPicker .typeColumn {
+    display: none;
+  }
+  .fieldHead,
+  .fieldList > button:not(.blue) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 16px;
+    gap: 8px;
+    padding-inline: 14px;
+  }
+  .fieldList > button:not(.blue) {
+    height: 43px;
+    font-size: 13px;
+  }
+  .fieldValue.kind-array,
+  .fieldValue.kind-object {
+    font-size: 13px;
+  }
+  .pickerTools {
+    padding: 12px 14px;
+  }
+  .fieldPicker .pickerTools select {
+    min-width: 96px;
+  }
+}
+@container (width < 490px) {
+  .conditionBottom,
+  .captureMode,
+  .conditionTop {
+    flex-wrap: wrap;
+  }
+  .variableTarget {
+    grid-template-columns: 1fr;
+  }
+  .capture .buttons small {
+    display: none;
+  }
+  .captureTitle .captureRequest,
+  .captureTitle .vr {
+    display: none;
+  }
+  .capture .conditionRow {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+  }
+  .conditionRow > :nth-child(3) {
+    grid-area: 2/1/3/3;
+  }
+  .conditionRow > button {
+    grid-area: 1/3/2/4;
+  }
+}
+.noFields {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  color: var(--mid);
+}
+.pickerFooter,
+.capture .buttons {
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  padding: 12px 20px;
+  color: var(--mid);
+  flex: none;
+}
+.pickerFooter {
+  font-size: 12px;
+  gap: 5px;
+}
+.captureScroll {
+  padding: 18px 22px;
+  gap: 16px;
+  overflow: auto;
+}
+.captureScroll > * {
+  flex: none;
+}
+.capture p,
+.capture small {
+  font-size: 12px;
+  color: var(--mid);
+}
+.sourceLine code {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
+  flex: 1;
+  min-width: 0;
+}
+.sourceLine > svg {
+  color: var(--blue);
+  flex: none;
+}
+.sourceLine button,
+.conditionBottom button {
+  font-size: 12px;
+}
+.captureMode {
+  justify-content: space-between;
+}
+.captureMode strong,
+.refreshCheck strong {
+  font-weight: 550;
+}
+.captureMode .segmented {
+  margin: 0;
+}
+.captureMode button {
+  padding: 5px 10px;
+}
+.captureMode + p {
+  margin-top: 4px;
+}
+.conditionBox {
+  margin-top: 10px;
+  background: var(--panel);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 9px;
+  font-size: 12px;
+}
+.conditionRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.15fr) 26px;
+  align-items: center;
+  gap: 7px;
+}
+.capture .conditionBox input:not([type='checkbox']),
+.capture .conditionBox select {
+  height: 32px;
+  font-size: 12px;
+  padding-left: 7px;
+}
+.conditionBox :is(.conditionTop, .conditionBottom) select {
+  color: var(--blue);
+  font-weight: 550;
+  height: 26px;
+  border: none;
+  padding-left: 2px;
+  background: transparent;
+  max-width: 190px;
+}
+.conditionBottom button {
+  padding: 3px 0;
+}
+.conditionBox option {
+  color: var(--text);
+  background: var(--bg);
+}
+.capturePreview {
+  padding: 11px 13px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  background: var(--panel);
+}
+.capturePreview > div {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.capturePreview.ready {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 5%, var(--bg));
+  border-color: color-mix(in srgb, var(--green) 20%, var(--bg));
+}
+.capturePreview.warning,
+.capture .notice {
+  color: var(--yellow);
+}
+.capturePreview code {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text);
+  max-height: 76px;
+  overflow: auto;
+}
+.capturePreview p {
+  margin-top: 4px;
+}
+.variableTarget {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.variableTarget label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  min-width: 0;
+}
+.useVariable {
+  color: var(--mid);
+  font-size: 12px;
+  margin-top: -8px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.useVariable button {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  padding: 2px 6px;
+  max-width: 100%;
+}
+.useVariable code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.refreshCheck {
+  align-items: flex-start;
+  cursor: pointer;
+  gap: 10px;
+}
+.refreshCheck input {
+  margin: 3px 0;
+}
+.refreshCheck small {
+  display: block;
+  margin-top: 2px;
+}
+.refreshCheck svg {
+  margin: 3px 0 0 auto;
+  color: var(--muted);
+}
+.capture .buttons small {
+  min-width: 0;
+}
+
+/* Response text search */
+.response .code .cm-panels-top {
+  background: var(--bg);
+  border: none;
+}
+.responseFind {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 14px 10px var(--gap);
+  font:
+    13px Inter,
+    sans-serif;
+}
+.findInput {
+  flex: 1 1 240px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--edge);
+  background: var(--bg);
+  padding: 0 5px 0 10px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.findInput:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 12%, transparent);
+}
+.findInput input {
+  flex: 1;
+  margin: 0 5px;
+  height: 100%;
+  color: var(--text);
+  font:
+    14px Inter,
+    sans-serif;
+}
+.findInput button {
+  padding: 5px;
+}
+.findInput button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  color: var(--blue);
+}
+.findCount {
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mid);
+}
+.response .code .cm-searchMatch {
+  background: color-mix(in srgb, #f8bf23 34%, transparent);
+  border-radius: 2px;
+}
+.response .code .cm-searchMatch-selected {
+  outline: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--orange) 26%, transparent);
+}
+@container (width < 560px) {
+  .responseFind {
+    padding: 2px 10px 6px;
+    gap: 2px;
+  }
+  .findInput {
+    flex-basis: 100%;
+  }
+  .findCount {
+    margin-right: auto;
+    font-size: 12px;
   }
 }

@@ -1,3 +1,4 @@
+import { readPath, resolveCapture } from './resolveCapture.js'
 import sdk from 'postman-collection'
 import { randomUUID } from 'node:crypto'
 
@@ -57,8 +58,52 @@ export function importFile(json, used = new Set()) {
   return convert({ ...rest, info, name: info.name, id: info._postman_id })
 }
 
+// Compile saved response mappings for both the app runner and Postman exports.
+// Use literal keys, never JavaScript expressions from a response or workspace.
+function captureEvent(rules) {
+  const exec = ['if (pm.response.code >= 200 && pm.response.code < 300) {']
+  if (rules.some(({ source }) => source.kind === 'json')) {
+    exec.push(
+      '  let body',
+      '  try { body = pm.response.json() } catch {}',
+      ...readPath.toString().split('\n'),
+      ...(rules.some(({ source }) => source.match) ? resolveCapture.toString().split('\n') : []),
+    )
+  }
+  for (const { source, scope, key } of rules) {
+    const target = scope === 'environment' ? 'pm.environment' : 'pm.collectionVariables'
+    let read
+    if (source.kind === 'json')
+      read = source.match
+        ? 'resolveCapture(body, ' + JSON.stringify(source) + ').value'
+        : 'readPath(body, ' + JSON.stringify(source.path) + ')'
+    else if (source.kind === 'header') {
+      const header = JSON.stringify(source.header.toLowerCase())
+      read =
+        'pm.response.headers.all().filter(h => h.key.toLowerCase() === ' +
+        header +
+        ')[' +
+        JSON.stringify(source.index ?? 0) +
+        ']?.value'
+    } else if (source.kind === 'body') read = 'pm.response.text()'
+    else throw Error('Unknown response variable source')
+    exec.push(
+      '  {',
+      '    const value = ' + read,
+      '    if (value != null) ' +
+        target +
+        '.set(' +
+        JSON.stringify(key) +
+        ', typeof value === "object" ? JSON.stringify(value) : String(value))',
+      '  }',
+    )
+  }
+  exec.push('}')
+  return { listen: 'test', script: { type: 'text/javascript', exec } }
+}
+
 export function toPostman(node) {
-  const { id, name, info, item, request, params, pathVariables, ...other } = node
+  const { id, name, info, item, request, params, pathVariables, captures, ...other } = node
   if (item)
     return {
       ...other,
@@ -67,6 +112,7 @@ export function toPostman(node) {
       item: item.map(toPostman),
       ...(info && { info: { ...info, name, _postman_id: id } }),
     }
+  if (captures?.length) other.event = [...(other.event || []), captureEvent(captures)]
   // The form encoders otherwise overwrite a custom media type. Keep the
   // runtime in charge of the boundary for standard multipart/form-data.
   if (['formdata', 'urlencoded'].includes(request.body?.mode)) {

@@ -1,7 +1,8 @@
-import { useState, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useState, useRef, type ReactNode } from 'react'
 import {
   ChevronDown,
   Trash2,
+  Pencil,
   MoreHorizontal,
   Eye,
   EyeOff,
@@ -17,10 +18,21 @@ import {
   Box,
   Settings2,
 } from 'lucide-react'
-import { methods, description, parseUrl, urlWithParams, type Row, type Entry, type Auth } from './model'
+import {
+  methods,
+  description,
+  parseUrl,
+  urlWithParams,
+  type Row,
+  type Entry,
+  type Auth,
+  type Capture,
+} from './model'
 import { VariableInput } from './Variables'
 import { formats, contentType, isContentType } from './contentType'
 import { Code } from './Code'
+import { SplitView, type Layout } from './SplitView'
+import { describeConditions, sourceName } from './captureFields'
 
 export function Dropdown({
   value,
@@ -272,8 +284,23 @@ function Authorization({ auth, change }: { auth?: Auth; change: (a?: Auth) => vo
   )
 }
 type EditProps = { entry: Entry; change: (entry: Entry) => void }
-function Scripts({ entry, change }: EditProps) {
-  const [kind, setKind] = useState('prerequest')
+const snippets = {
+  prerequest: {
+    'Set timestamp': 'pm.environment.set("timestamp", Date.now());',
+    'Generate UUID': 'pm.environment.set("uuid", pm.variables.replaceIn("{{$guid}}"));',
+    'Add request ID header':
+      'pm.request.headers.upsert({ key: "X-Request-ID", value: pm.variables.replaceIn("{{$guid}}") });',
+  },
+  test: {
+    'Check status 200': 'pm.test("Status code is 200", () => {\n  pm.response.to.have.status(200);\n});',
+    'Check response time':
+      'pm.test("Responds in under 500 ms", () => {\n  pm.expect(pm.response.responseTime).to.be.below(500);\n});',
+    'Check JSON body': 'pm.test("Response is JSON", () => {\n  pm.response.to.be.json;\n});',
+  },
+}
+function Scripts({ entry, change, capture }: EditProps & { capture?: (rule?: Capture) => void }) {
+  const [kind, setKind] = useState<'prerequest' | 'test'>('prerequest')
+  const choices: Record<string, string> = snippets[kind]
   const events = entry.event || []
   const get = (key: string) =>
     events
@@ -291,26 +318,65 @@ function Scripts({ entry, change }: EditProps) {
   return (
     <div className="scripts">
       <div>
-        {['prerequest', 'test'].map((k) => (
+        {(['prerequest', 'test'] as const).map((k) => (
           <button className={kind === k ? 'chosen' : ''} onClick={() => setKind(k)} key={k}>
             {k === 'test' ? 'Post-response' : 'Pre-request'}
-            {get(k) && <i />}
+            {(get(k) || (k === 'test' && !!entry.captures?.length)) && <i />}
           </button>
         ))}
-        <button
-          onClick={() =>
-            update(
-              (get(kind) ? get(kind) + '\n' : '') +
-                (kind === 'test'
-                  ? 'pm.test("Status code is 200", () => {\n  pm.response.to.have.status(200);\n});'
-                  : 'pm.environment.set("timestamp", Date.now());'),
-            )
-          }
+        <Dropdown
+          value="Add snippet"
+          label="Add snippet"
+          options={['Add snippet', ...Object.keys(choices)]}
+          change={(name) => {
+            if (choices[name]) update([get(kind), choices[name]].filter(Boolean).join('\n'))
+          }}
         >
           <Plus /> Add snippet
-        </button>
+        </Dropdown>
       </div>
-      <Code key={kind} language="javascript" value={get(kind)} change={update} />
+      <div className="scriptContent">
+        {kind === 'test' && entry.request && (
+          <div className="captureRules">
+            <div>
+              <strong>Response variables</strong>
+              <button
+                className="blue"
+                disabled={!capture}
+                title={capture ? 'Choose a response field' : 'Send the request first'}
+                onClick={() => capture?.()}
+              >
+                <Plus size={14} /> Capture value
+              </button>
+            </div>
+            {entry.captures?.map(({ key, scope, source }, i) => (
+              <div key={i}>
+                <code>
+                  {sourceName(source)} → {'{{' + key + '}}'}
+                  {describeConditions(source) && <small>When {describeConditions(source)}</small>}
+                </code>
+                <small>{scope === 'environment' ? 'Environment' : 'Collection'}</small>
+                <button
+                  title={capture ? 'Edit capture for ' + key : 'Send the request to edit this capture'}
+                  disabled={!capture}
+                  onClick={() => capture?.(entry.captures?.[i])}
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  title={'Remove capture for ' + key}
+                  onClick={() =>
+                    change({ ...entry, captures: entry.captures?.filter((_, index) => index !== i) })
+                  }
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <Code key={kind} language="javascript" value={get(kind)} change={update} />
+      </div>
     </div>
   )
 }
@@ -328,7 +394,8 @@ export function Editor({
   open,
   children,
   initialTab,
-  sideBySide,
+  layout,
+  capture,
 }: EditProps & {
   parents: Entry[]
   save: (as: boolean) => void
@@ -340,33 +407,14 @@ export function Editor({
   open: (id: string) => void
   children?: ReactNode
   initialTab?: string
-  sideBySide: boolean
+  capture?: (rule?: Capture) => void
+  layout: Layout
 }) {
   const req = entry.request
   const [tab, setTab] = useState(
     initialTab || (req ? 'Params' : entry.values ? 'Variables' : 'Overview'),
   )
   const [menu, setMenu] = useState('')
-  const [sizes, setSizes] = useState<{ horizontal?: number; vertical?: number }>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('postie.splitSizes') || '{}')
-    } catch {
-      return {}
-    }
-  })
-  const direction = sideBySide ? 'vertical' : 'horizontal'
-  const size = sizes[direction]
-  function resize(value?: number) {
-    setMin(false)
-    const next = {
-      ...sizes,
-      [direction]: value === undefined ? undefined : Math.max(15, Math.min(value, 85)),
-    }
-    setSizes(next)
-    localStorage.setItem('postie.splitSizes', JSON.stringify(next))
-  }
-  const host = useRef<HTMLDivElement>(null)
-  const [min, setMin] = useState(false)
   const update = (patch: Partial<NonNullable<Entry['request']>>) =>
     change({ ...entry, request: { ...req!, ...patch } })
   const params = entry.params || parseUrl(req?.url || '')
@@ -531,267 +579,201 @@ export function Editor({
         )}
         {menu && <div className="dismiss" onClick={() => setMenu('')} />}
       </div>
-      <div
-        ref={host}
-        className={'panes ' + (sideBySide && req ? 'vertical ' : '') + (min ? 'collapsed' : '')}
-        style={{ '--req': size === undefined ? undefined : size + '%' } as CSSProperties}
-      >
-        <div className={'request ' + (!req ? 'full' : '')}>
-          <div className="tabs reqTabs">
-            {tabs.map((name) => (
-              <button key={name} onClick={() => setTab(name)} className={tab === name ? 'active' : ''}>
-                {name === 'Settings' ? (
-                  <>
-                    <span className="settings-label">Settings</span>
-                    <Settings2 className="settings-icon" aria-label="Settings" />
-                  </>
-                ) : (
-                  name
-                )}
-                {name === 'Headers' && !!headerCount && <em>({headerCount})</em>}
-                {((name === 'Params' && !!params.length) ||
-                  (name === 'Body' && mode !== 'none') ||
-                  (name === 'Scripts' && !!entry.event?.length) ||
-                  (name === 'Authorization' && auth && auth.type !== 'noauth')) && <i />}
-              </button>
-            ))}
-          </div>
-          <div className="request-content">
-            {tab === 'Params' && req && (
-              <>
-                <Rows
-                  key="params"
-                  rows={params}
-                  label="Query Params"
-                  change={(params) =>
-                    change({
-                      ...entry,
-                      params,
-                      request: { ...req, url: urlWithParams(req.url, params) },
-                    })
-                  }
-                />
-                {!!entry.pathVariables?.length && (
-                  <Rows
-                    rows={entry.pathVariables}
-                    label="Path Variables"
-                    change={(pathVariables) => change({ ...entry, pathVariables })}
-                  />
-                )}
-              </>
-            )}
-            {tab === 'Headers' && (
+      <SplitView layout={layout} response={req ? children : undefined}>
+        <div className="tabs reqTabs">
+          {tabs.map((name) => (
+            <button key={name} onClick={() => setTab(name)} className={tab === name ? 'active' : ''}>
+              {name === 'Settings' ? (
+                <>
+                  <span className="settings-label">Settings</span>
+                  <Settings2 className="settings-icon" aria-label="Settings" />
+                </>
+              ) : (
+                name
+              )}
+              {name === 'Headers' && !!headerCount && <em>({headerCount})</em>}
+              {((name === 'Params' && !!params.length) ||
+                (name === 'Body' && mode !== 'none') ||
+                (name === 'Scripts' && (!!entry.event?.length || !!entry.captures?.length)) ||
+                (name === 'Authorization' && auth && auth.type !== 'noauth')) && <i />}
+            </button>
+          ))}
+        </div>
+        <div className="request-content">
+          {tab === 'Params' && req && (
+            <>
               <Rows
-                key="headers"
-                rows={req?.header}
-                label="Headers"
-                generated={
-                  generated && (
-                    <div className={'gridrow generated ' + (disabled ? 'disabled' : '')}>
-                      <span>
-                        <input
-                          type="checkbox"
-                          aria-label="Enable automatic Content-Type"
-                          checked={!disabled}
-                          onChange={() => toggleAuto(disabled)}
-                        />
-                      </span>
-                      <span>Content-Type</span>
-                      <span title={auto}>{auto}</span>
-                      <span
-                        title={
-                          omitted ||
-                          (mode === 'formdata'
-                            ? 'The multipart boundary is calculated when sending.'
-                            : 'Generated from the Body tab when sending a body.')
-                        }
-                      >
-                        {omitted || 'Auto · Body'}
-                      </span>
-                      <span />
-                    </div>
-                  )
+                key="params"
+                rows={params}
+                label="Query Params"
+                change={(params) =>
+                  change({
+                    ...entry,
+                    params,
+                    request: { ...req, url: urlWithParams(req.url, params) },
+                  })
                 }
-                change={(header) => update({ header })}
               />
-            )}
-            {tab === 'Authorization' && (
-              <Authorization
-                auth={auth}
-                change={(auth) => (req ? update({ auth }) : change({ ...entry, auth }))}
-              />
-            )}
-            {tab === 'Scripts' && <Scripts entry={entry} change={change} />}
-            {tab === 'Settings' && (
-              <div className="inner">
-                <button className="soft" onClick={settings}>
-                  Request timeout and redirects
+              {!!entry.pathVariables?.length && (
+                <Rows
+                  rows={entry.pathVariables}
+                  label="Path Variables"
+                  change={(pathVariables) => change({ ...entry, pathVariables })}
+                />
+              )}
+            </>
+          )}
+          {tab === 'Headers' && (
+            <Rows
+              key="headers"
+              rows={req?.header}
+              label="Headers"
+              generated={
+                generated && (
+                  <div className={'gridrow generated ' + (disabled ? 'disabled' : '')}>
+                    <span>
+                      <input
+                        type="checkbox"
+                        aria-label="Enable automatic Content-Type"
+                        checked={!disabled}
+                        onChange={() => toggleAuto(disabled)}
+                      />
+                    </span>
+                    <span>Content-Type</span>
+                    <span title={auto}>{auto}</span>
+                    <span
+                      title={
+                        omitted ||
+                        (mode === 'formdata'
+                          ? 'The multipart boundary is calculated when sending.'
+                          : 'Generated from the Body tab when sending a body.')
+                      }
+                    >
+                      {omitted || 'Auto · Body'}
+                    </span>
+                    <span />
+                  </div>
+                )
+              }
+              change={(header) => update({ header })}
+            />
+          )}
+          {tab === 'Authorization' && (
+            <Authorization
+              auth={auth}
+              change={(auth) => (req ? update({ auth }) : change({ ...entry, auth }))}
+            />
+          )}
+          {tab === 'Scripts' && <Scripts entry={entry} change={change} capture={capture} />}
+          {tab === 'Settings' && (
+            <div className="inner">
+              <button className="soft" onClick={settings}>
+                Request timeout and redirects
+              </button>
+            </div>
+          )}
+          {tab === 'Variables' && (
+            <Rows
+              rows={entry.values || entry.variable}
+              label={entry.values ? 'Environment variables' : 'Collection variables'}
+              variables
+              change={(v) => change({ ...entry, [entry.values ? 'values' : 'variable']: v })}
+            />
+          )}
+          {tab === 'Overview' && (
+            <div className="inner">
+              {entry.item?.map((n) => (
+                <button className="overview" key={n.id} onClick={() => open(n.id)}>
+                  {n.request ? <b className={n.request.method}>{n.request.method}</b> : <Folder />}
+                  {n.name}
                 </button>
-              </div>
-            )}
-            {tab === 'Variables' && (
-              <Rows
-                rows={entry.values || entry.variable}
-                label={entry.values ? 'Environment variables' : 'Collection variables'}
-                variables
-                change={(v) => change({ ...entry, [entry.values ? 'values' : 'variable']: v })}
-              />
-            )}
-            {tab === 'Overview' && (
-              <div className="inner">
-                {entry.item?.map((n) => (
-                  <button className="overview" key={n.id} onClick={() => open(n.id)}>
-                    {n.request ? <b className={n.request.method}>{n.request.method}</b> : <Folder />}
-                    {n.name}
-                  </button>
+              ))}
+              {!entry.item?.length && <p>This folder is empty. Add a request from the sidebar.</p>}
+            </div>
+          )}
+          {tab === 'Body' && (
+            <div className="bodyeditor">
+              <div className="modes">
+                {['none', 'formdata', 'urlencoded', 'raw'].map((m) => (
+                  <label key={m}>
+                    <input type="radio" checked={mode === m} onChange={() => selectBody(m)} />
+                    {m === 'formdata' ? 'form-data' : m === 'urlencoded' ? 'x-www-form-urlencoded' : m}
+                  </label>
                 ))}
-                {!entry.item?.length && <p>This folder is empty. Add a request from the sidebar.</p>}
-              </div>
-            )}
-            {tab === 'Body' && (
-              <div className="bodyeditor">
-                <div className="modes">
-                  {['none', 'formdata', 'urlencoded', 'raw'].map((m) => (
-                    <label key={m}>
-                      <input type="radio" checked={mode === m} onChange={() => selectBody(m)} />
-                      {m === 'formdata' ? 'form-data' : m === 'urlencoded' ? 'x-www-form-urlencoded' : m}
-                    </label>
-                  ))}
-                  {mode === 'raw' && (
-                    <Dropdown
-                      label="Body format"
-                      options={Object.keys(formats)}
-                      value={language}
-                      change={(language) =>
+                {mode === 'raw' && (
+                  <Dropdown
+                    label="Body format"
+                    options={Object.keys(formats)}
+                    value={language}
+                    change={(language) =>
+                      update({
+                        body: {
+                          ...body!,
+                          options: { ...body?.options, raw: { ...body?.options?.raw, language } },
+                        },
+                      })
+                    }
+                  >
+                    {language.toUpperCase()}
+                  </Dropdown>
+                )}
+                {mode === 'raw' && language === 'json' && (
+                  <button
+                    title="Beautify JSON"
+                    onClick={() => {
+                      try {
                         update({
                           body: {
                             ...body!,
-                            options: { ...body?.options, raw: { ...body?.options?.raw, language } },
+                            raw: JSON.stringify(JSON.parse(body?.raw || ''), null, 2),
                           },
                         })
+                      } catch {
+                        alert('This body is not valid JSON.')
                       }
-                    >
-                      {language.toUpperCase()}
-                    </Dropdown>
-                  )}
-                  {mode === 'raw' && language === 'json' && (
-                    <button
-                      title="Beautify JSON"
-                      onClick={() => {
-                        try {
-                          update({
-                            body: {
-                              ...body!,
-                              raw: JSON.stringify(JSON.parse(body?.raw || ''), null, 2),
-                            },
-                          })
-                        } catch {
-                          alert('This body is not valid JSON.')
-                        }
-                      }}
-                    >
-                      <AlignLeft aria-hidden />
-                      Beautify
+                    }}
+                  >
+                    <AlignLeft aria-hidden />
+                    Beautify
+                  </button>
+                )}
+              </div>
+              {auto && (
+                <div className="bodyType">
+                  <button title="View Content-Type in Headers" onClick={() => setTab('Headers')}>
+                    <span>Content-Type</span>
+                    <code>{manual ? manual.value : disabled ? 'Disabled' : auto}</code>
+                    <small>{manual ? 'Manual' : disabled ? '' : omitted || 'Auto'}</small>
+                  </button>
+                  {(manual || disabled) && (
+                    <button className="blue" onClick={() => toggleAuto(true, true)}>
+                      Use auto
                     </button>
                   )}
                 </div>
-                {auto && (
-                  <div className="bodyType">
-                    <button title="View Content-Type in Headers" onClick={() => setTab('Headers')}>
-                      <span>Content-Type</span>
-                      <code>{manual ? manual.value : disabled ? 'Disabled' : auto}</code>
-                      <small>{manual ? 'Manual' : disabled ? '' : omitted || 'Auto'}</small>
-                    </button>
-                    {(manual || disabled) && (
-                      <button className="blue" onClick={() => toggleAuto(true, true)}>
-                        Use auto
-                      </button>
-                    )}
-                  </div>
-                )}
-                {mode === 'none' ? (
-                  <p className="center">This request does not have a body.</p>
-                ) : mode === 'raw' ? (
-                  <Code
-                    variables
-                    language={language}
-                    value={body?.raw || ''}
-                    change={(raw) => update({ body: { ...body!, raw } })}
-                  />
-                ) : ['formdata', 'urlencoded'].includes(mode) ? (
-                  <Rows
-                    rows={body?.[mode]}
-                    label="Fields"
-                    change={(rows) => update({ body: { ...body!, [mode]: rows } })}
-                  />
-                ) : (
-                  <p>Imported {mode} body. Local file access is disabled.</p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-        {req && (
-          <>
-            <div
-              className="handle"
-              role="separator"
-              aria-label="Resize request and response"
-              aria-orientation={direction}
-              tabIndex={0}
-              title="Drag to resize or double-click to reset"
-              onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-              onDoubleClick={() => resize()}
-              onKeyDown={(e) => {
-                const rect = host.current!.getBoundingClientRect()
-                const offset = sideBySide
-                  ? e.currentTarget.offsetLeft / rect.width
-                  : e.currentTarget.offsetTop / rect.height
-                const delta = sideBySide
-                  ? { ArrowLeft: -3, ArrowRight: 3 }
-                  : { ArrowUp: -3, ArrowDown: 3 }
-                const step = delta[e.key as keyof typeof delta]
-                if (step) {
-                  e.preventDefault()
-                  resize(offset * 100 + step)
-                }
-                if (e.key === 'Home') resize()
-              }}
-              onPointerMove={(e) => {
-                if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-                const rect = host.current!.getBoundingClientRect()
-                resize(
-                  100 *
-                    (sideBySide
-                      ? (e.clientX - rect.left) / rect.width
-                      : (e.clientY - rect.top) / rect.height),
-                )
-              }}
-            />
-            <div
-              className={'response ' + (min ? 'min' : '')}
-              onDoubleClick={(e) => {
-                if (
-                  (e.target as Element).closest('.responsebar') &&
-                  !(e.target as Element).closest('button')
-                )
-                  setMin(!min)
-              }}
-            >
-              <div className="responseContent" inert={min}>
-                {children}
-              </div>
-              <button
-                className="collapse"
-                title={min ? 'Expand response' : 'Collapse response'}
-                onClick={() => setMin(!min)}
-              >
-                <ChevronDown />
-              </button>
+              )}
+              {mode === 'none' ? (
+                <p className="center">This request does not have a body.</p>
+              ) : mode === 'raw' ? (
+                <Code
+                  variables
+                  language={language}
+                  value={body?.raw || ''}
+                  change={(raw) => update({ body: { ...body!, raw } })}
+                />
+              ) : ['formdata', 'urlencoded'].includes(mode) ? (
+                <Rows
+                  rows={body?.[mode]}
+                  label="Fields"
+                  change={(rows) => update({ body: { ...body!, [mode]: rows } })}
+                />
+              ) : (
+                <p>Imported {mode} body. Local file access is disabled.</p>
+              )}
             </div>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      </SplitView>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useVariablePicker, missing } from './Variables'
 import {
   Decoration,
@@ -24,6 +24,7 @@ import {
 } from '@codemirror/language'
 import { searchKeymap, openSearchPanel } from '@codemirror/search'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { ResponseSearch, responseSearch, type PanelState } from './ResponseSearch'
 import { tags as t } from '@lezer/highlight'
 
 const colors = HighlightStyle.define([
@@ -43,9 +44,21 @@ type Props = {
   search?: number
   variables?: boolean
   autoFocus?: boolean
+  onLineMenu?: (line: number) => void
 }
-export function Code({ value, language, change, wrap, search, variables, autoFocus }: Props) {
+export function Code({
+  value,
+  language,
+  change,
+  wrap,
+  search,
+  variables,
+  autoFocus,
+  onLineMenu,
+}: Props) {
   const picker = useVariablePicker()
+  const [panel, setPanel] = useState<PanelState | null>(null)
+  const isResponse = search !== undefined
   const tokens = useRef(new Compartment())
   function suggest(explicit = false) {
     const view = editor.current!
@@ -78,6 +91,7 @@ export function Code({ value, language, change, wrap, search, variables, autoFoc
       doc: value,
       extensions: [
         lineNumbers(),
+        isResponse ? [responseSearch(setPanel), EditorState.allowMultipleSelections.of(true)] : [],
         tokens.current.of([]),
         foldGutter({
           markerDOM(open) {
@@ -131,7 +145,7 @@ export function Code({ value, language, change, wrap, search, variables, autoFoc
       editor.current = null
       view.destroy()
     }
-  }, [language, wrap, !!change, variables, autoFocus])
+  }, [language, wrap, !!change, variables, autoFocus, isResponse])
   useLayoutEffect(() => {
     if (!variables) return
     const matcher = new MatchDecorator({
@@ -172,12 +186,30 @@ export function Code({ value, language, change, wrap, search, variables, autoFoc
         {...(variables ? picker.aria : {})}
         onBlur={picker.close}
         onPointerDown={picker.close}
+        onContextMenu={
+          onLineMenu
+            ? (event) => {
+                const view = editor.current
+                if (
+                  !view ||
+                  !view.contentDOM.contains(event.target as Node) ||
+                  !window.getSelection()?.isCollapsed
+                )
+                  return
+                const pos = view.posAtCoords({ x: event.clientX, y: event.clientY })
+                if (pos == null) return
+                event.preventDefault()
+                onLineMenu(view.state.doc.lineAt(pos).number)
+              }
+            : undefined
+        }
         onMouseMove={
           variables ? (e) => picker.hover((e.target as Element).closest('[data-variable]')) : undefined
         }
         onMouseLeave={() => picker.hover(null)}
         onKeyDownCapture={variables ? (e) => picker.keydown(e, () => suggest(true)) : undefined}
       />
+      {panel && <ResponseSearch panel={panel} capture={onLineMenu} />}
       {picker.menu}
     </>
   )

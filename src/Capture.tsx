@@ -1,0 +1,321 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { ArrowLeft, Check, Copy, CornerDownRight, Info, RefreshCw, Variable, X } from 'lucide-react'
+import { resolveCapture } from '../server/resolveCapture.js'
+import { Conditions, incomplete } from './Conditions'
+import { FieldPicker } from './FieldPicker'
+import { fields, pathName, serialize, sourceName } from './captureFields'
+import type { Capture, CaptureSource, Entry, Result, Row } from './model'
+
+export type PickSource = { line?: number; header?: Row; rule?: Capture }
+
+function suggest(source: CaptureSource) {
+  const name =
+    source.kind === 'header'
+      ? source.header
+      : source.kind === 'json'
+        ? source.path.findLast((k) => typeof k === 'string')
+        : ''
+  return String(name || 'response')
+    .replace(/[{}\r\n]/g, '')
+    .trim()
+}
+
+function initialSource(pick: PickSource, result: Result, body: unknown): CaptureSource | undefined {
+  if (pick.rule) return pick.rule.source
+  if (pick.header) {
+    const header = pick.header.key
+    const index = result.headers
+      .filter((r) => r.key.toLowerCase() === header.toLowerCase())
+      .indexOf(pick.header)
+    return { kind: 'header', header, index }
+  }
+  if (body == null) return { kind: 'body' }
+  if (pick.line || typeof body !== 'object') {
+    for (const f of fields(body)) if (!pick.line || f.line === pick.line) return f.source
+  }
+}
+
+function resolve(source: CaptureSource, result: Result, body: unknown) {
+  if (source.kind === 'json') return resolveCapture(body, source)
+  const value =
+    source.kind === 'body'
+      ? result.body
+      : result.headers.filter((r) => r.key.toLowerCase() === source.header.toLowerCase())[source.index]
+          ?.value
+  return { value, count: 1, index: undefined }
+}
+
+export function CaptureForm({
+  result,
+  pick,
+  environment,
+  collection,
+  rules,
+  draft,
+  close,
+  save,
+}: {
+  result: Result
+  pick: PickSource
+  environment?: Entry
+  collection: Row[]
+  rules?: Capture[]
+  draft: boolean
+  close: () => void
+  save: (rule: Capture, value: string | undefined, refresh: boolean) => Promise<void>
+}) {
+  const body = useMemo(() => {
+    try {
+      return JSON.parse(result.body)
+    } catch {
+      return undefined
+    }
+  }, [result.body])
+  const [source, choose] = useState(() => initialSource(pick, result, body))
+  const [customName, setCustomName] = useState(!!pick.rule)
+  const [name, rename] = useState(pick.rule?.key ?? (source ? suggest(source) : ''))
+  const [scope, setScope] = useState<Capture['scope']>(
+    pick.rule?.scope ?? (environment ? 'environment' : 'collection'),
+  )
+  const [refresh, setRefresh] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [copied, copy] = useState('')
+  const preview = useMemo(() => source && resolve(source, result, body), [source, result, body])
+  const hasFields = body != null && typeof body === 'object' && (!source || source.kind === 'json')
+  const match = source?.kind === 'json' ? source.match : undefined
+  const pending = incomplete(match)
+  const resolvedPath =
+    source?.kind === 'json' &&
+    match &&
+    match.at >= 0 &&
+    preview?.index !== undefined &&
+    preview.value != null &&
+    !pending
+      ? pathName(source.path.map((part, i) => (i === match.at ? preview.index! : part)))
+      : undefined
+  function workspace(form?: ReactNode) {
+    return (
+      <section className="captureWorkspace" role="dialog" aria-label="Save as variable">
+        <div className="captureTitle">
+          <button title="Back to response" onClick={close}>
+            <ArrowLeft size={18} />
+          </button>
+          <strong>{pick.rule ? 'Edit response variable' : 'Save as variable'}</strong>
+          <span className="vr" />
+          <span className="captureRequest">{result.name}</span>
+          <div className="spacer" />
+          <b className={result.code! < 400 ? 'good' : 'bad'}>
+            {result.code} {result.status}
+          </b>
+          <button title="Close" onClick={close}>
+            <X size={18} />
+          </button>
+        </div>
+        <div className="captureBody">
+          {hasFields && (
+            <FieldPicker
+              body={body}
+              selected={source?.kind === 'json' ? source : undefined}
+              resolvedPath={resolvedPath}
+              choose={(s) => {
+                const sameArray =
+                  match &&
+                  match.at >= 0 &&
+                  source?.kind === 'json' &&
+                  typeof s.path[match.at] === 'number' &&
+                  source.path.slice(0, match.at).every((part, i) => part === s.path[i])
+                choose(sameArray || match?.at === -1 ? { ...s, match } : s)
+                if (!customName) rename(suggest(s))
+                setError('')
+              }}
+            />
+          )}
+          {form}
+        </div>
+      </section>
+    )
+  }
+  if (!source || !preview) return workspace()
+  const key = name.trim()
+  const options = scope === 'environment' ? environment?.values : collection
+  const existing = options?.some((v) => v.key === key)
+  const replacing = rules?.some((r) => r !== pick.rule && r.key === key && r.scope === scope)
+  const shadowed =
+    scope === 'collection' && environment?.values?.some((v) => v.key === key && !v.disabled)
+  const invalid = !key || /[{}\r\n]/.test(key)
+  const noEnv = scope === 'environment' && !environment
+  const failed = !!match && !(result.code && result.code >= 200 && result.code < 300)
+  const unavailable = preview.value == null || noEnv || failed
+  const value = unavailable || pending ? undefined : serialize(preview.value)
+  const { count } = preview
+  function statusText() {
+    if (pending) return 'Complete the conditions to see a preview'
+    if (noEnv) return 'No active environment'
+    if (failed) return 'Waiting for a successful response'
+    if (match?.pick === 'unique' && count > 1)
+      return count + ' matches · Refine the conditions or choose first or last'
+    if (!count) return 'No match in this response'
+    if (unavailable) return 'Field is missing or null'
+    if (resolvedPath) return count + (count === 1 ? ' match' : ' matches') + ' · ' + resolvedPath
+    return match ? 'Conditions met' : 'Current value'
+  }
+  return workspace(
+    <form
+      className="capture captureForm"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (saving || invalid || pending || (unavailable && !refresh)) return
+        setSaving(true)
+        try {
+          await save({ source, scope, key }, value, refresh)
+          close()
+        } catch (e) {
+          setError((e as Error).message)
+          setSaving(false)
+        }
+      }}
+    >
+      <div className="captureScroll">
+        <div className="sourceLine">
+          <Variable size={17} />
+          <code>{sourceName(source)}</code>
+          {source.kind === 'json' && body != null && typeof body === 'object' && (
+            <button className="blue changeField" type="button" onClick={() => choose(undefined)}>
+              Change field
+            </button>
+          )}
+        </div>
+        {source.kind === 'json' && (
+          <Conditions body={body} source={source} change={(match) => choose({ ...source, match })} />
+        )}
+        <div
+          className={'capturePreview ' + (value !== undefined ? 'ready' : pending ? '' : 'warning')}
+          aria-live="polite"
+        >
+          <div>
+            {value !== undefined ? <Check size={15} /> : <Info size={15} />} {statusText()}
+          </div>
+          {value !== undefined ? (
+            <code>{value || '""'}</code>
+          ) : (
+            !pending && (
+              <p>
+                {refresh
+                  ? 'Save the rule now. The variable will stay unchanged until a future response matches.'
+                  : 'Choose another field or adjust the conditions.'}
+              </p>
+            )
+          )}
+        </div>
+        <div className="variableTarget">
+          <label>
+            Variable name
+            <input
+              autoFocus
+              required
+              value={name}
+              list="captureNames"
+              placeholder="e.g. productId"
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                setCustomName(true)
+                rename(e.target.value)
+              }}
+            />
+          </label>
+          <datalist id="captureNames">
+            {options?.map((v, i) => (
+              <option key={i} value={v.key} />
+            ))}
+          </datalist>
+          <label>
+            Save to
+            <select value={scope} onChange={(e) => setScope(e.target.value as Capture['scope'])}>
+              {(environment || noEnv) && (
+                <option value="environment">Environment · {environment?.name || 'None selected'}</option>
+              )}
+              <option value="collection">Collection · session only</option>
+            </select>
+          </label>
+        </div>
+        {!invalid && (
+          <div className="useVariable">
+            <CornerDownRight size={14} /> Use
+            <button
+              type="button"
+              title="Copy variable reference"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText('{{' + key + '}}')
+                  copy(key)
+                } catch {
+                  setError('Could not copy the variable reference.')
+                }
+              }}
+            >
+              <code>{'{{' + key + '}}'}</code>
+              {copied === key ? <Check size={13} /> : <Copy size={13} />}
+            </button>{' '}
+            in your next request
+          </div>
+        )}
+        {!pick.rule && (
+          <label className="refreshCheck">
+            <input type="checkbox" checked={refresh} onChange={(e) => setRefresh(e.target.checked)} />
+            <span>
+              <strong>Update on future requests</strong>
+              <small>
+                {!refresh
+                  ? 'Save this value once.'
+                  : draft
+                    ? 'Save the request to keep this rule.'
+                    : match
+                      ? 'Refresh on successful responses that meet these conditions.'
+                      : 'Refresh after each successful response.'}
+              </small>
+            </span>
+            <RefreshCw size={15} />
+          </label>
+        )}
+        {replacing && (
+          <p className="notice">
+            {refresh
+              ? 'This will replace the existing capture rule.'
+              : 'The existing rule will still update this variable on future runs.'}
+          </p>
+        )}
+        {existing && !pick.rule && value !== undefined && (
+          <p className="notice">This will overwrite the current value of {'{{' + key + '}}'}.</p>
+        )}
+        {shadowed && (
+          <p className="notice">The active environment overrides this collection variable.</p>
+        )}
+        {match && refresh && (
+          <p>Condition values are saved with the request. Keep secrets out of conditions.</p>
+        )}
+        {error && (
+          <div className="error" role="alert">
+            {error}
+          </div>
+        )}
+      </div>
+      <div className="buttons">
+        <small>
+          {scope === 'environment' ? 'Stored locally in plaintext' : 'Cleared when you reload'}
+        </small>
+        <div className="spacer" />
+        <button type="button" onClick={close}>
+          Cancel
+        </button>
+        <button
+          className="solid"
+          type="submit"
+          disabled={invalid || saving || pending || (unavailable && !refresh)}
+        >
+          {unavailable && refresh ? 'Save rule' : pick.rule ? 'Update rule' : 'Save variable'}
+        </button>
+      </div>
+    </form>,
+  )
+}

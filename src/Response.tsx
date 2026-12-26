@@ -10,7 +10,9 @@ import {
   Clock3,
   HardDrive,
   Braces,
+  Variable,
 } from 'lucide-react'
+import type { PickSource } from './Capture'
 import { displaySize, download, type Result } from './model'
 import { Code } from './Code'
 import { Dropdown } from './Editor'
@@ -33,7 +35,15 @@ export function Assertions({ result }: { result: Result }) {
   )
 }
 
-export function Response({ result, busy }: { result?: Result; busy: boolean }) {
+export function Response({
+  result,
+  busy,
+  capture,
+}: {
+  result?: Result
+  busy: boolean
+  capture: (pick: PickSource) => void
+}) {
   const [tab, setTab] = useState('Body')
   const [mode, setMode] = useState('Pretty')
   const [copied, setCopied] = useState(false)
@@ -121,6 +131,9 @@ export function Response({ result, busy }: { result?: Result; busy: boolean }) {
             <div key={i}>
               <b>{r.key}</b>
               <span>{r.value}</span>
+              <button title={'Save ' + r.key + ' as variable'} onClick={() => capture({ header: r })}>
+                <Variable size={16} />
+              </button>
             </div>
           ))}
           {!selectedHeaders.length && <p>No {tab.toLowerCase()} returned.</p>}
@@ -148,6 +161,15 @@ export function Response({ result, busy }: { result?: Result; busy: boolean }) {
               </Dropdown>
             )}
             <div className="spacer" />
+            <button
+              className="captureButton"
+              title="Save as variable"
+              aria-label="Save as variable"
+              onClick={() => capture({})}
+            >
+              <Variable size={16} />
+              <span>Save as variable</span>
+            </button>
             {mode !== 'Preview' && (
               <button title="Wrap lines" className={wrap ? 'blue' : ''} onClick={() => setWrap(!wrap)}>
                 <WrapText />
@@ -182,6 +204,11 @@ export function Response({ result, busy }: { result?: Result; busy: boolean }) {
             />
           ) : (
             <Code
+              onLineMenu={
+                mode === 'Pretty' && language === 'JSON' && pretty
+                  ? (line) => capture({ line })
+                  : undefined
+              }
               search={search}
               wrap={wrap}
               value={body}
