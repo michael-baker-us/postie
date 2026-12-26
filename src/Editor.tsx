@@ -772,42 +772,44 @@ export function Editor({
                   ))}
                 </div>
                 {mode === 'raw' && (
-                  <Dropdown
-                    label="Body format"
-                    options={Object.keys(formats)}
-                    value={language}
-                    change={(language) =>
-                      update({
-                        body: {
-                          ...body!,
-                          options: { ...body?.options, raw: { ...body?.options?.raw, language } },
-                        },
-                      })
-                    }
-                  >
-                    {language.toUpperCase()}
-                  </Dropdown>
-                )}
-                {mode === 'raw' && language === 'json' && (
-                  <button
-                    data-tip="Beautify JSON"
-                    aria-label="Beautify"
-                    onClick={() => {
-                      try {
+                  <div className="payloadActions">
+                    <Dropdown
+                      label="Body format"
+                      options={Object.keys(formats)}
+                      value={language}
+                      change={(language) =>
                         update({
                           body: {
                             ...body!,
-                            raw: JSON.stringify(JSON.parse(body?.raw || ''), null, 2),
+                            options: { ...body?.options, raw: { ...body?.options?.raw, language } },
                           },
                         })
-                      } catch {
-                        alert('This body is not valid JSON.')
                       }
-                    }}
-                  >
-                    <AlignLeft aria-hidden />
-                    Beautify
-                  </button>
+                    >
+                      {language.toUpperCase()}
+                    </Dropdown>
+                    {language === 'json' && (
+                      <button
+                        data-tip="Beautify JSON"
+                        aria-label="Beautify"
+                        onClick={() => {
+                          try {
+                            update({
+                              body: {
+                                ...body!,
+                                raw: JSON.stringify(JSON.parse(body?.raw || ''), null, 2),
+                              },
+                            })
+                          } catch {
+                            alert('This body is not valid JSON.')
+                          }
+                        }}
+                      >
+                        <AlignLeft aria-hidden />
+                        Beautify
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
               {auto && (

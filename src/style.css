@@ -741,7 +741,7 @@ aside {
 main {
   flex: 1;
   min-width: 0;
-  container-type: inline-size;
+  container: workspace / inline-size;
 }
 .tabstrip {
   position: relative;
@@ -1609,33 +1609,50 @@ textarea:focus {
 .toolbar {
   padding-inline: var(--gap);
 }
-.vertical:has(.responseContent > .toolbar) .modes {
-  margin-top: max(0px, var(--response-header, 0px) - var(--tab-height));
+.payloadActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: inherit;
+}
+.toolbar .payloadActions {
+  margin-left: auto;
 }
 .payloadToolbar .select,
-.payloadToolbar > button {
+.payloadActions > button {
   height: 28px;
   gap: 6px;
 }
 .payloadToolbar .select,
-.modes > button {
+.modes button {
   color: var(--blue);
 }
 .payloadToolbar .segmented :is(label, button) {
   height: 24px;
 }
+/* Use the same column for both format menus, even when only one pane
+   crosses a container breakpoint due to the request's inline padding. */
+.horizontal .payloadToolbar .segmented {
+  width: 350px;
+}
+.horizontal .payloadToolbar .segmented > * {
+  flex-grow: 1;
+}
 .vertical .payloadToolbar .segmented :is(label, button) {
   padding-inline: 6px;
 }
-@container (width >= 760px) {
+@container workspace (width < 710px) {
   .horizontal .payloadToolbar .segmented {
-    width: 350px;
+    width: 234px;
   }
-  .horizontal .payloadToolbar .segmented > * {
-    flex-grow: 1;
+  .horizontal .payloadToolbar .segmented :is(label, button) {
+    padding-inline: 6px;
+  }
+  .horizontal .encodingPrefix {
+    display: none;
   }
 }
-.bodyModes {
+.payloadToolbar .segmented {
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1749,6 +1766,28 @@ textarea:focus {
 }
 .vertical .metrics {
   min-height: 34px;
+}
+/* Keep the two mode selectors directly below the tab rows. Put the
+   response details beside Content-Type when the header is too narrow. */
+.vertical .responseContent:has(> .toolbar) .responseHeader {
+  flex-wrap: nowrap;
+}
+@container (width < 600px) {
+  .vertical .responseContent:has(> .toolbar) .responseHeader {
+    display: contents;
+  }
+  .vertical .responseContent:has(> .toolbar) .responsebar {
+    flex: none;
+    padding-inline: var(--gap) 42px;
+  }
+  .vertical .responseContent:has(> .toolbar) .metrics {
+    order: 1;
+    margin-inline: var(--gap);
+    padding-bottom: 8px;
+  }
+  .vertical .responseContent > :is(.code, iframe) {
+    order: 2;
+  }
 }
 .collapse {
   position: absolute;
@@ -2655,7 +2694,23 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   }
 }
 
+@container workspace (width < 520px) {
+  .horizontal .payloadToolbar {
+    gap: 2px;
+  }
+  .horizontal .payloadToolbar .select,
+  .horizontal .payloadActions > button {
+    padding: 4px;
+  }
+}
 @container (width < 520px) {
+  .vertical .payloadToolbar {
+    gap: 2px;
+  }
+  .vertical .payloadToolbar .select,
+  .vertical .payloadActions > button {
+    padding: 4px;
+  }
   .horizontal .responseHeader:has(.tabs) {
     padding: 4px 10px 0;
   }
@@ -2671,13 +2726,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   }
   .horizontal .metrics {
     padding-right: 36px;
-  }
-  .payloadToolbar {
-    gap: 2px;
-  }
-  .payloadToolbar .select,
-  .payloadToolbar > button {
-    padding: 4px;
   }
   .segmented :is(button, label) {
     padding: 3px 6px;
@@ -2720,9 +2768,16 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     width: 100%;
     margin-right: 0;
   }
-  .bodyModes label {
+  .vertical .payloadToolbar .segmented :is(label, button) {
     font-size: 11px;
     padding-inline: 3px;
+  }
+  .toolbar .segmented {
+    flex-wrap: wrap;
+    margin-right: 0;
+  }
+  .toolbar .segmented button {
+    flex-grow: 1;
   }
 }
 @container (width < 145px) {
@@ -2746,10 +2801,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   .metrics .bad {
     padding: 2px 4px;
     font-size: 11px;
-  }
-  .toolbar {
-    overflow: auto hidden;
-    flex-wrap: nowrap;
   }
   .payloadToolbar .select {
     gap: 3px;

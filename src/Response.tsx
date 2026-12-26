@@ -1,5 +1,5 @@
 import { mod } from './ControlTooltip'
-import { useState, useMemo, useRef, useLayoutEffect } from 'react'
+import { useState, useMemo } from 'react'
 import {
   Copy,
   Download,
@@ -46,21 +46,6 @@ export function Response({
   busy?: 'request' | 'download'
   capture: (pick: PickSource) => void
 }) {
-  const header = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const element = header.current!
-    const panes = element.closest<HTMLElement>('.panes')
-    if (!panes) return
-    // In side-by-side view the status and timing may wrap below the tabs.
-    const observer = new ResizeObserver(([entry]) => {
-      panes.style.setProperty('--response-header', entry.borderBoxSize[0].blockSize + 'px')
-    })
-    observer.observe(element, { box: 'border-box' })
-    return () => {
-      observer.disconnect()
-      panes.style.removeProperty('--response-header')
-    }
-  }, [])
   const [tab, setTab] = useState('Body')
   const [mode, setMode] = useState('Pretty')
   const [copied, setCopied] = useState(false)
@@ -83,7 +68,7 @@ export function Response({
     tab === 'Cookies' ? headers.filter((r) => r.key.toLowerCase() === 'set-cookie') : headers
   return (
     <>
-      <div className="responseHeader" ref={header}>
+      <div className="responseHeader">
         <div className="responsebar">
           {result && !busy ? (
             <PaneTabs>
@@ -200,53 +185,54 @@ export function Response({
                 options={['JSON', 'Text', 'JavaScript']}
               />
             )}
-            <div className="spacer" />
-            <button
-              className="captureButton"
-              data-tip=""
-              aria-label="Save as variable"
-              onClick={() => capture({})}
-            >
-              <Variable size={16} />
-              <span>Save as variable</span>
-            </button>
-            {mode !== 'Preview' && (
+            <div className="payloadActions">
+              <button
+                className="captureButton"
+                data-tip=""
+                aria-label="Save as variable"
+                onClick={() => capture({})}
+              >
+                <Variable size={16} />
+                <span>Save as variable</span>
+              </button>
+              {mode !== 'Preview' && (
+                <button
+                  data-tip=""
+                  aria-label="Wrap lines"
+                  aria-pressed={wrap}
+                  aria-description={
+                    wrap
+                      ? 'Long lines wrap to fit the response pane.'
+                      : 'Scroll horizontally to read long lines.'
+                  }
+                  className={wrap ? 'blue' : ''}
+                  onClick={() => setWrap(!wrap)}
+                >
+                  <WrapText />
+                </button>
+              )}
               <button
                 data-tip=""
-                aria-label="Wrap lines"
-                aria-pressed={wrap}
-                aria-description={
-                  wrap
-                    ? 'Long lines wrap to fit the response pane.'
-                    : 'Scroll horizontally to read long lines.'
-                }
-                className={wrap ? 'blue' : ''}
-                onClick={() => setWrap(!wrap)}
+                aria-label="Copy response"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(body)
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 1600)
+                }}
               >
-                <WrapText />
+                {copied ? <Check /> : <Copy />}
               </button>
-            )}
-            <button
-              data-tip=""
-              aria-label="Copy response"
-              onClick={async () => {
-                await navigator.clipboard.writeText(body)
-                setCopied(true)
-                setTimeout(() => setCopied(false), 1600)
-              }}
-            >
-              {copied ? <Check /> : <Copy />}
-            </button>
-            {mode !== 'Preview' && (
-              <button
-                data-tip=""
-                aria-label="Search response"
-                aria-keyshortcuts={mod + '+F'}
-                onClick={() => setSearch((v) => v + 1)}
-              >
-                <Search />
-              </button>
-            )}
+              {mode !== 'Preview' && (
+                <button
+                  data-tip=""
+                  aria-label="Search response"
+                  aria-keyshortcuts={mod + '+F'}
+                  onClick={() => setSearch((v) => v + 1)}
+                >
+                  <Search />
+                </button>
+              )}
+            </div>
           </div>
           {mode === 'Preview' ? (
             <iframe

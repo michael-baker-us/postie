@@ -36,7 +36,39 @@ test('payload numbers and text align in both stacked and side-by-side editors', 
       )
       .toBe(true)
   }
+  const checkSelectors = async (stacked) => {
+    const [request, response] = await page.locator('.payloadToolbar').evaluateAll((bars) =>
+      bars.map((bar) => {
+        const { x, y, width, height } = bar.querySelector('.segmented').getBoundingClientRect()
+        const first = bar.querySelector('.segmented > *').getBoundingClientRect()
+        const format = bar.querySelector('.select')?.getBoundingClientRect()
+        const line = bar.parentElement.querySelector('.cm-line').getBoundingClientRect()
+        return {
+          x,
+          y,
+          width,
+          height,
+          first: first.y,
+          button: first.height,
+          format: format?.x,
+          line: line.y,
+        }
+      }),
+    )
+    expect(request.button).toBe(response.button)
+    if (stacked) {
+      expect(request.x).toBe(response.x)
+      expect(request.width).toBe(response.width)
+      expect(request.height).toBe(response.height)
+      if (response.format != null) expect(request.format).toBe(response.format)
+    } else {
+      expect(request.y).toBe(response.y)
+      expect(request.first).toBe(response.first)
+      expect(request.line).toBe(response.line)
+    }
+  }
   const checkStacked = async () => {
+    await checkSelectors(true)
     await check(false)
     // Compare the right edge of the digits and the start of the payload text.
     const positions = await page.locator('.panes .cm-editor').evaluateAll((editors) => {
@@ -55,7 +87,7 @@ test('payload numbers and text align in both stacked and side-by-side editors', 
     expect(positions[0]).toEqual(positions[1])
   }
   await page.locator('.panes').screenshot({ path: 'test-results/payload-stacked.png' })
-  for (const width of [1440, 1120, 900]) {
+  for (const width of [1440, 1120, 990, 900, 800, 760]) {
     await page.setViewportSize({ width, height: 900 })
     await checkStacked()
   }
@@ -67,9 +99,15 @@ test('payload numbers and text align in both stacked and side-by-side editors', 
   const y = handle.y + 100
   await page.mouse.move(handle.x + handle.width / 2, y)
   await page.mouse.down()
-  for (const width of [750, 560, 310, 475]) {
+  for (const width of [750, 560, 310, 935, 475]) {
     await page.mouse.move(host.x + width, y)
-    await check()
+    // At the narrowest response width, wrapping changes subsequent line positions.
+    await check(width !== 935)
+    await checkSelectors(false)
+    const selectors = page.locator('.payloadToolbar .segmented')
+    expect(
+      await selectors.evaluateAll((els) => els.every((el) => el.scrollWidth <= el.clientWidth)),
+    ).toBe(true)
   }
   await page.mouse.up()
   await page.locator('.panes').screenshot({ path: 'test-results/payload-alignment.png' })
