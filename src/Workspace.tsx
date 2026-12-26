@@ -1,3 +1,4 @@
+import { isPopover, Popover, type Trigger } from './Popover'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AppWindow,
@@ -58,6 +59,7 @@ export function Sidebar({
   unsaved,
   open,
   action,
+  more,
   move,
   env,
   history,
@@ -78,6 +80,7 @@ export function Sidebar({
   unsaved: ReadonlySet<string>
   open: (id: string, browse?: boolean) => void
   action: Action
+  more: Trigger
   move: (drop: TreeDrop) => void
   env: string
   history: RecordLine[]
@@ -307,7 +310,7 @@ export function Sidebar({
               >
                 <Plus size={18} />
               </button>
-              <button data-tip="" aria-label="More actions" onClick={() => action('more')}>
+              <button data-tip="" aria-label="More actions" {...more}>
                 <MoreHorizontal size={18} />
               </button>
             </>
@@ -487,16 +490,24 @@ export function Sidebar({
 }
 
 export function Modal({
+  name,
   title,
   close,
   children,
   wide = false,
 }: {
+  name: string
   title: string
   close: () => void
   children: ReactNode
   wide?: boolean
 }) {
+  if (isPopover(name))
+    return (
+      <Popover key={name} name={name} title={title} close={close}>
+        {children}
+      </Popover>
+    )
   return (
     <div
       className="backdrop"
@@ -567,31 +578,67 @@ export function Importer({ importFiles }: { importFiles: (files: unknown[]) => P
 
 export function SearchBox({ items, open }: { items: Info[]; open: (id: string) => void }) {
   const [query, setQuery] = useState('')
+  const [index, setIndex] = useState(0)
+  const results = useRef<HTMLDivElement>(null)
+  const term = query.trim().toLowerCase()
   const matches = items.filter(({ node }) =>
-    (node.name + ' ' + (node.request?.url || '')).toLowerCase().includes(query.toLowerCase()),
+    (node.name + ' ' + (node.request?.url || '')).toLowerCase().includes(term),
   )
+  useLayoutEffect(() => {
+    results.current?.children[index]?.scrollIntoView({ block: 'nearest' })
+  }, [index, query])
   return (
-    <div className="form">
-      <input
-        autoFocus
-        placeholder="Search requests, folders and environments"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && matches.length) open(matches[0].node.id)
-        }}
-      />
-      <div className="scroll">
-        {matches.map(({ node, parents }) => (
-          <button className="found" key={node.id} onClick={() => open(node.id)}>
+    <>
+      <div className="searchInput">
+        <Search size={16} />
+        <input
+          type="search"
+          role="combobox"
+          aria-label="Search Postie"
+          aria-expanded="true"
+          aria-controls="postie-results"
+          aria-activedescendant={matches[index] ? 'result-' + index : undefined}
+          placeholder="Search requests, folders and environments"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setIndex(0)
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || !matches.length) return
+            if (event.key === 'Enter') open(matches[index].node.id)
+            else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault()
+              setIndex((index + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length)
+            }
+          }}
+        />
+        <kbd>Esc</kbd>
+      </div>
+      <div
+        className="scroll"
+        ref={results}
+        id="postie-results"
+        role="listbox"
+        aria-label="Search results"
+      >
+        {matches.map(({ node, parents }, i) => (
+          <button
+            className="found"
+            key={node.id}
+            id={'result-' + i}
+            role="option"
+            aria-selected={index === i}
+            tabIndex={-1}
+            onClick={() => open(node.id)}
+          >
             <Method entry={node} collection={!parents.length} />
-            {node.name}
-            <span className="spacer" />
+            <span>{node.name}</span>
             <small>{parents.map((p) => p.name).join(' / ')}</small>
           </button>
         ))}
-        {!matches.length && <p>No results found.</p>}
+        {!matches.length && <p role="status">No results found.</p>}
       </div>
-    </div>
+    </>
   )
 }

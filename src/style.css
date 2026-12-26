@@ -1943,7 +1943,148 @@ iframe {
   box-shadow: 0 15px 60px #0003;
   overflow: hidden;
 }
-.modal:has(> .snippet) {
+.popover {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  z-index: 30;
+  outline: none;
+  width: 380px;
+  max-width: calc(100vw - 16px);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  box-shadow:
+    0 6px 22px #0002,
+    0 2px 5px #0001;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.popover .modalTitle {
+  font-size: 13px;
+  padding: 0 8px 0 15px;
+  height: 40px;
+}
+.popover .form:not(.shortcutList) {
+  padding: 15px;
+  gap: 13px;
+}
+.popover .shortcutList {
+  padding: 10px 16px;
+}
+.popover-local,
+.popover-workspace,
+.popover-settings,
+.popover-requestSettings {
+  width: 330px;
+}
+.popover-new,
+.popover-more {
+  width: 190px;
+}
+.popover-env {
+  width: 255px;
+}
+.popover .choices {
+  padding: 5px;
+  max-height: 390px;
+}
+.popover .choices button {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  gap: 9px;
+}
+.popover-env .choices button:last-child {
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 4px 4px;
+  margin-top: 4px;
+  color: var(--blue);
+}
+.popover-env button[aria-current='true'] {
+  background: var(--surface);
+}
+.popover-env .choices button span,
+.popover .found span,
+.popover .found small,
+.environment > button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.popover-env .choices button span,
+.popover .found span {
+  flex: 1;
+}
+.environment > button > span {
+  max-width: min(200px, 16vw);
+}
+button[aria-haspopup='dialog'][aria-expanded='true'] {
+  background: var(--selected);
+  color: var(--text);
+}
+.popover-peek .form > strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.popover-peek .scroll {
+  max-height: 340px;
+}
+.popover-peek .shortcut {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 12px;
+}
+.popover-peek .shortcut.disabled {
+  opacity: 0.55;
+}
+.popover-peek .shortcut code {
+  background: none;
+  padding: 0;
+  color: var(--mid);
+}
+.popover-search {
+  width: 480px;
+}
+.searchInput {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.searchInput input {
+  flex: 1;
+  color: var(--text);
+}
+.popover-search .scroll {
+  max-height: min(420px, 55vh);
+  padding: 5px;
+}
+.popover-search .scroll p {
+  padding: 16px;
+  text-align: center;
+}
+.popover .found {
+  gap: 10px;
+  color: var(--text);
+}
+.popover .found[aria-selected='true'] {
+  background: var(--selected);
+}
+.popover .found .method {
+  width: 46px;
+  text-align: left;
+}
+.popover .found small {
+  max-width: 48%;
+  color: var(--muted);
+}
+.popover-code {
   width: min(580px, 92vw);
 }
 .snippetHeading {

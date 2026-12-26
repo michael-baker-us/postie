@@ -27,7 +27,8 @@ export function ControlTooltip() {
       document.addEventListener(name, handler, options)
     }
     function target(node: EventTarget | null) {
-      return node instanceof Element ? node.closest<HTMLElement>('[data-tip]') : null
+      const control = node instanceof Element ? node.closest<HTMLElement>('[data-tip]') : null
+      return control?.matches('[aria-haspopup="dialog"][aria-expanded="true"]') ? null : control
     }
 
     let timer: number | undefined

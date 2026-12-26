@@ -45,6 +45,10 @@ History includes request and environment edits, discarded drafts, imports, moves
 
 ## Request and response layout
 
+Click **Search Postie** or press **Cmd+K** or **Ctrl+K** to search by name or URL. Use the arrow keys to highlight a result and Enter to open it. Press Escape to close the panel and return to your previous field.
+
+Select the environment name to switch environments. The eye button beside it opens a quick look at the active variables with secrets masked. Click the same button again or click outside to dismiss the panel.
+
 Use **Cmd+Option** on Mac or **Ctrl+Alt** on Windows and Linux with the number keys **1–9** to activate footer buttons in order. Press **Cmd+Option+9** or **Ctrl+Alt+9** for the full shortcut list. Hover over any footer button to see its shortcut. Hidden and disabled buttons keep their numbers and their shortcuts are inactive.
 
 By default, browsing Collections reuses one preview tab with an italic title. Sending or editing a request keeps its tab open, even after you save. You can also double-click a request or its tab, choose **Keep this tab open** from the tab menu, pin it, or add it to a group.

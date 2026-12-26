@@ -1,3 +1,4 @@
+import type { Trigger } from './Popover'
 import { useEffect, useState, type ReactNode } from 'react'
 import { AppWindow, Box, Check, ChevronsDownUp, Folder, FolderTree, Group, ListTree } from 'lucide-react'
 import type { TabGrouping } from './tabGroups'
@@ -14,18 +15,18 @@ export function FooterButton({
   label,
   expanded,
   active,
-  opensDialog,
   onClick,
   children,
-}: {
+  ...popupProps
+}: Partial<Trigger> & {
   shortcut: FooterAction
   label: string
   expanded?: boolean
   active?: boolean
-  opensDialog?: boolean
   onClick: () => void
   children: ReactNode
 }) {
+  const opensDialog = !!popupProps['aria-haspopup']
   const [show, setShow] = useState(false)
   useEffect(() => {
     if (!show) return
@@ -42,7 +43,7 @@ export function FooterButton({
         aria-label={label}
         aria-keyshortcuts={footerShortcuts[shortcut].aria}
         aria-expanded={expanded}
-        aria-haspopup={opensDialog ? 'dialog' : undefined}
+        {...popupProps}
         onPointerEnter={() => setShow(true)}
         onPointerLeave={() => setShow(false)}
         onFocus={() => setShow(true)}
@@ -54,7 +55,7 @@ export function FooterButton({
       >
         {children}
       </button>
-      {show && (
+      {show && !popupProps['aria-expanded'] && (
         <div className="splitTip" role="tooltip">
           <strong>{label}</strong>
           <ShortcutKey action={shortcut} />

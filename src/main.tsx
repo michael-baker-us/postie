@@ -1,4 +1,5 @@
 import { ControlTooltip, mod } from './ControlTooltip'
+import { popoverTrigger, type PopoverName } from './Popover'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -94,10 +95,12 @@ const labels: Record<string, string> = {
   search: 'Search Postie',
   run: 'Collection Runner',
   settings: 'Settings',
+  requestSettings: 'Settings',
   shortcuts: 'Keyboard shortcuts',
   code: 'Code snippet',
   more: 'Workspace actions',
   workspace: 'Local workspace',
+  local: 'Local workspace',
   env: 'Select environment',
   peek: 'Environment variables',
   close: 'Unsaved changes',
@@ -309,6 +312,9 @@ function App({ initial }: { initial: Workspace }) {
     message,
   )
   const historyBlocked = busy || running || !!dialog
+  function popup(name: PopoverName) {
+    return popoverTrigger(name, dialog, dialogSet)
+  }
   function close() {
     if (!running) dialogSet('')
   }
@@ -803,13 +809,13 @@ function App({ initial }: { initial: Workspace }) {
           Postie
         </div>
         <div className="vr" />
-        <button className="workspace" onClick={() => action('workspace')}>
+        <button className="workspace" {...popup('workspace')}>
           <FolderOpen size={16} />
           Local Workspace
           <ChevronDown size={14} />
         </button>
         <ChangeButtons changes={changes} disabled={historyBlocked} />
-        <button className="soft" onClick={() => action('new')}>
+        <button className="soft" {...popup('new')}>
           <Plus />
           New
         </button>
@@ -823,7 +829,7 @@ function App({ initial }: { initial: Workspace }) {
           Import
         </button>
         <div className="spacer" />
-        <button className="search" onClick={() => action('search')}>
+        <button className="search" {...popup('search')}>
           <Search />
           Search Postie
           <div className="spacer" />
@@ -846,12 +852,7 @@ function App({ initial }: { initial: Workspace }) {
         >
           {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
         </button>
-        <button
-          data-tip=""
-          aria-label="Settings"
-          aria-keyshortcuts={mod + '+,'}
-          onClick={() => action('settings')}
-        >
+        <button data-tip="" aria-label="Settings" aria-keyshortcuts={mod + '+,'} {...popup('settings')}>
           <Settings size={16} />
         </button>
       </header>
@@ -875,6 +876,7 @@ function App({ initial }: { initial: Workspace }) {
             open(id, { browse })
           }}
           action={action}
+          more={popup('more')}
           move={moveInTree}
           env={env}
           history={history}
@@ -940,12 +942,12 @@ function App({ initial }: { initial: Workspace }) {
             </button>
             <div className="spacer" />
             <div className="environment">
-              <button onClick={() => action('env')}>
+              <button {...popup('env')}>
                 <Layers size={16} />
-                {environment?.name || 'No environment'}
+                <span>{environment?.name || 'No environment'}</span>
                 <ChevronDown size={14} />
               </button>
-              <button data-tip="" aria-label="Environment quick look" onClick={() => action('peek')}>
+              <button data-tip="" aria-label="Environment quick look" {...popup('peek')}>
                 <Eye size={17} />
               </button>
             </div>
@@ -981,9 +983,9 @@ function App({ initial }: { initial: Workspace }) {
                 save={save}
                 send={send}
                 busy={busy}
-                code={() => action('code')}
+                code={popup('code')}
                 runner={() => action('run', entry.item ? entry : parents[0])}
-                settings={() => action('settings')}
+                settings={popup('requestSettings')}
                 capture={
                   results[active]?.code && !results[active]?.filename && !busy
                     ? (rule) => capture({ rule })
@@ -1058,26 +1060,16 @@ function App({ initial }: { initial: Workspace }) {
         <div className="spacer" />
         <SplitControls layout={layout} manual={split.manual} toggleLayout={toggleLayout} />
         <div className="vr" />
-        <FooterButton
-          shortcut="workspace"
-          label="Local only"
-          opensDialog
-          onClick={() => action('workspace')}
-        >
+        <FooterButton shortcut="workspace" label="Local only" {...popup('local')}>
           <HardDrive size={16} className="localStatus" />
         </FooterButton>
         <div className="vr" />
-        <FooterButton
-          shortcut="shortcuts"
-          label="Keyboard shortcuts"
-          opensDialog
-          onClick={() => action('shortcuts')}
-        >
+        <FooterButton shortcut="shortcuts" label="Keyboard shortcuts" {...popup('shortcuts')}>
           <Keyboard size={16} />
         </FooterButton>
       </footer>
       {dialog && dialog !== 'capture' && (
-        <Modal title={labels[dialog]} close={close} wide={dialog === 'run'}>
+        <Modal name={dialog} title={labels[dialog]} close={close} wide={dialog === 'run'}>
           {dialog === 'import' ? (
             <Importer importFiles={importFiles} />
           ) : dialog === 'search' ? (
@@ -1153,10 +1145,10 @@ function App({ initial }: { initial: Workspace }) {
           ) : dialog === 'env' ? (
             <div className="choices">
               {[{ id: '', name: 'No environment' }, ...ws.environments].map((n) => (
-                <button key={n.id} onClick={() => action('activate', n)}>
+                <button key={n.id} aria-current={env === n.id} onClick={() => action('activate', n)}>
                   <Layers />
-                  {n.name}
-                  {env === n.id && <Check />}
+                  <span>{n.name}</span>
+                  {env === n.id && <Check className="blue" />}
                 </button>
               ))}
               <button onClick={() => action('environment')}>
@@ -1166,13 +1158,19 @@ function App({ initial }: { initial: Workspace }) {
             </div>
           ) : dialog === 'peek' ? (
             <div className="form">
-              <strong>{environment?.name || 'No environment'}</strong>
-              {environment?.values?.map((r, i) => (
-                <div className="shortcut" key={i}>
-                  {r.key}
-                  <code>{r.type === 'secret' || r.secret ? '••••••' : r.value}</code>
-                </div>
-              ))}
+              <strong>
+                <Layers size={15} />
+                {environment?.name || 'No environment'}
+              </strong>
+              {!!environment && !environment.values?.length && <p>No variables in this environment.</p>}
+              <div className="scroll">
+                {environment?.values?.map((r, i) => (
+                  <div className={'shortcut' + (r.disabled ? ' disabled' : '')} key={i}>
+                    <span>{r.key}</span>
+                    <code>{r.type === 'secret' || r.secret ? '••••••' : r.value}</code>
+                  </div>
+                ))}
+              </div>
               {environment ? (
                 <button className="soft" onClick={() => open(environment.id)}>
                   Edit environment
@@ -1181,7 +1179,7 @@ function App({ initial }: { initial: Workspace }) {
                 <button onClick={() => action('env')}>Select environment</button>
               )}
             </div>
-          ) : dialog === 'workspace' ? (
+          ) : dialog === 'workspace' || dialog === 'local' ? (
             <div className="form">
               <strong>Local files</strong>
               <code>{ws.root}</code>
@@ -1198,7 +1196,7 @@ function App({ initial }: { initial: Workspace }) {
                 Reload from disk
               </button>
             </div>
-          ) : dialog === 'settings' ? (
+          ) : dialog === 'settings' || dialog === 'requestSettings' ? (
             <div className="form">
               <label>
                 Request timeout (ms)
@@ -1251,7 +1249,7 @@ function App({ initial }: { initial: Workspace }) {
               >
                 Clear session cookies
               </button>
-              <button className="soft" onClick={() => action('workspace')}>
+              <button className="soft" onClick={() => action('local')}>
                 Workspace details
               </button>
             </div>

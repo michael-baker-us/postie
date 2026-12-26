@@ -1,3 +1,4 @@
+import type { Trigger } from './Popover'
 import { mod } from './ControlTooltip'
 import { useState, useRef, type ReactNode } from 'react'
 import {
@@ -423,9 +424,9 @@ export function Editor({
   save: (as: boolean) => void
   send: (download?: boolean) => void
   busy: boolean
-  code: () => void
+  code: Trigger
   runner: () => void
-  settings: () => void
+  settings: Trigger
   open: (id: string) => void
   children?: ReactNode
   requestView: readonly [RequestView, (view: RequestView) => void]
@@ -543,7 +544,7 @@ export function Editor({
           {req ? (
             <>
               <div className="vr" />
-              <button data-tip="" aria-label="Generate code" onClick={code}>
+              <button data-tip="" aria-label="Generate code" {...code}>
                 <CodeXml size={19} />
               </button>
             </>
@@ -722,7 +723,7 @@ export function Editor({
           )}
           {tab === 'Settings' && (
             <div className="inner">
-              <button className="soft" onClick={settings}>
+              <button className="soft" {...settings}>
                 Request timeout and redirects
               </button>
             </div>
