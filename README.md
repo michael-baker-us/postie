@@ -22,20 +22,46 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 
 1. Open **Storefront API → Products → Get all products** with **Development** selected. The unmodified starter example displays a live response from a built-in loopback endpoint on first load. Workspace scripts only run when you send a request or start a run.
 2. Change the limit in **Params** and press **Send**. Inspect the response under **Body**, **Headers**, and **Test Results**. The sample API handles writes without retaining changes.
-3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Open **Console** in the footer for logs. Save with Cmd+S or Ctrl+S.
+3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click the terminal icon in the footer to view console logs. Save with Cmd+S or Ctrl+S.
 4. Open **Runner** to run a collection or folder. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
 
 ## Request and response layout
 
-Drag an open tab left or right to reorder it. Hold it near either edge to scroll through a long row of tabs. Press Escape or release outside the row to cancel. Postie remembers the tab order in this browser and keeps the collection order unchanged.
+By default, browsing Collections reuses one preview tab with an italic title. Sending or editing a request keeps its tab open, even after you save. You can also double-click a request or its tab, choose **Keep this tab open** from the tab menu, pin it, or add it to a group.
 
-Right-click a tab or press Shift+F10 on a focused tab and choose **Add tab to new group**. Choose a name and color, then drag other tabs onto the group label or use **Add to** in their menus. Drag a tab onto an ungrouped tab to take it out of a group, or choose **Remove from group**.
+Turn on **Keep tabs open** to give each request its own tab and keep the current preview open. The **Keep tabs open** button in the bottom-left footer turns blue when enabled. You can also change this preference from the tab menu, **Collections → More actions**, or **Settings**. Postie remembers your choice in this browser.
+
+In **Collections**, a blue tab icon marks each collection, folder, or request with an open tab. Pinned tabs show a pin, and preview names appear in italics. Click the icon to jump to that tab, even inside a collapsed tab group. Clicking a folder's name still expands or collapses its branch.
+
+A solid orange dot in the sidebar marks unsaved changes to that item. A hollow orange dot on a collection or folder means it contains hidden items with unsaved changes. Expand the branch to find them. Saving or discarding the edits clears the marker.
+
+Click **Filter by tab status** beside the Collections search field to narrow the tree to **Open**, **Pinned**, **Unsaved**, **Grouped**, or **Preview** items. Select multiple filters to match all of them. For example, **Pinned** and **Unsaved** together show pinned items with edits. You can also search by name or URL. Press Escape to close the panel and use the × on each tag to remove a filter. Clearing the filters restores the previous tree view.
+
+With **Collections** visible, use the tree view button immediately to the right of **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
+
+Postie remembers the selected request tab across requests and reloads in this browser. For example, if you select **Scripts → Post-response** and switch requests, you'll see the next request's post-response script. Opening a collection, folder, or environment leaves that selection unchanged.
+
+Use the grouping button beside **Keep tabs open** in the footer to cycle from **Custom** (the default) to **By collection**, **By folder**, and back to **Custom**. The tooltip shows the current mode and the next action. Postie remembers your choice locally.
+
+Automatic groups follow open requests, including the preview tab. **By folder** uses the nearest folder and falls back to the collection for top-level requests. Unsaved new requests stay separate until you save them. Pinned requests group separately. You can collapse, pin, or close automatic groups. Return to **Custom** to restore your manual layout, drag tabs, or edit groups.
+
+Drag a tab to the blue insertion line to reorder it. Hold **Shift** to reorder without grouping, even when you pause over another tab or a group label. Keep the pointer near either end of a long row to scroll. Press Escape or drag away from the row and release to cancel. Postie remembers the tab order in this browser and keeps the collection order unchanged.
+
+To group two tabs, pause over the middle of the destination tab. A short progress bar fills, then the tab gets a blue outline and the preview says **Drop to group**. Release to name and color the new group. Drop directly on an existing group label to join it, or pause over one of its tabs. Move to the edge of the tab to return to reordering.
+
+You can also right-click a tab or press Shift+F10 on a focused tab and choose **Add tab to new group**, **Add to** an existing group, or **Remove from group**. Click outside the menu or press Escape to dismiss it.
 
 Click a group label to collapse or expand it. Drag the label to move the entire group. Right-click it to change its name or color, open a new request in the group, ungroup its tabs, or close them together. **Ungroup** keeps every tab open. Postie saves groups and their collapsed state in this browser. Save new requests before reloading to keep them in the group.
 
+Right-click a tab and choose **Pin tab** to keep it on the left while you scroll. Pinning moves the tab out of its group. You can drag pinned tabs to reorder them. Click the blue pin or choose **Unpin tab** to return a tab to the regular row. Postie remembers pins for saved requests in this browser.
+
+Right-click a group label and choose **Pin group** to keep the whole group on the left. Its name, color, tab order, and collapsed state stay intact. New tabs in that group are pinned too. Choose **Unpin group** to move the group back together, or **Ungroup** to keep its tabs as individual pins.
+
+Right-click any tab or group label and choose **Close unpinned tabs** to keep your pins open, or **Close all tabs** to clear the entire row, including collapsed groups. Postie asks for confirmation before a bulk close that includes pins or unsaved changes. Saved requests stay in their collections.
+
 Click the outlined split icon in the footer to switch between stacked and side-by-side views. The icon shows the current layout, and the tooltip names the view you can switch to. Drag the divider to either edge to collapse a pane into a labeled **Request** or **Response** strip. Drag the strip back out to resize, or click it to restore the previous size. Switching layouts keeps the same request and response percentages, including any collapsed pane. Postie remembers the layout across requests and reloads in this browser.
 
-The filled icon beside it alternates between **Split evenly (50/50)** and your last manual split, shared across both layouts. Its icon mirrors the current panes. A tooltip above the button shows the request and response percentages as you drag. Hover over the button or focus it with the keyboard to see the current split and the next action. After a click, the tooltip briefly shows the new percentages. Double-click the divider to restore the default size. With the divider focused, use the arrow keys to resize, Home or End to collapse a pane, and Enter to reset.
+The filled icon beside it alternates between **Split evenly (50/50)** and your last manual split, including **100/0** and **0/100**. Restoring a collapsed split brings back the labeled strip. Click the strip to reopen the pane at its previous size. Its icon mirrors the current panes. A tooltip above the button shows the request and response percentages as you drag. Hover over the button or focus it with the keyboard to see the current split and the next action. After a click, the tooltip briefly shows the new percentages. Double-click the divider to restore the default size. With the divider focused, use the arrow keys to resize, Home or End to collapse a pane, and Enter to reset.
 
 ## Body formats and headers
 

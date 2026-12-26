@@ -266,12 +266,12 @@ main,
 .split,
 .tabs,
 .rowtitle,
+.responseHeader,
 .responsebar,
 .metrics,
 .metrics span,
 .toolbar,
 .segmented,
-.gridrow,
 .gridrow > span,
 .modes,
 .modalTitle,
@@ -415,10 +415,16 @@ aside {
 .sideTitle button {
   padding: 5px;
 }
+.sidebarSearch {
+  display: flex;
+  gap: 6px;
+  margin: 0 13px 11px;
+}
 .filter {
+  flex: 1;
+  min-width: 0;
   border: 1px solid var(--line);
   background: var(--bg);
-  margin: 0 13px 11px;
   border-radius: 6px;
   height: 31px;
   gap: 5px;
@@ -433,6 +439,93 @@ aside {
 .filter input {
   flex: 1;
   color: var(--text);
+}
+.filter button {
+  padding: 2px;
+  margin-right: -4px;
+}
+.filterButton {
+  width: 31px;
+  height: 31px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.filterButton:is(.active, [aria-expanded='true']) {
+  color: var(--blue);
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, var(--bg));
+}
+.statusOptions,
+.activeFilters {
+  margin: -3px 13px 10px;
+  font-size: 12px;
+}
+.statusOptions {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  padding: 4px;
+  max-height: 36vh;
+  overflow: auto;
+}
+.statusOptions > div,
+.statusOptions label {
+  display: flex;
+  align-items: center;
+  padding: 0 7px;
+  gap: 8px;
+  height: 28px;
+}
+.statusOptions > div {
+  justify-content: space-between;
+  padding-right: 2px;
+  color: var(--mid);
+  font-size: 11px;
+}
+.statusOptions button {
+  padding: 3px 5px;
+  color: var(--blue);
+}
+.statusOptions label {
+  cursor: pointer;
+  border-radius: 4px;
+}
+.statusOptions label:hover {
+  background: var(--surface);
+}
+.statusOptions svg {
+  color: var(--mid);
+}
+.statusOptions .draftDot {
+  color: var(--orange);
+  fill: currentColor;
+  transform: scale(0.65);
+}
+.statusOptions small {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--mid);
+  font-variant-numeric: tabular-nums;
+}
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.activeFilters button {
+  padding: 3px 6px;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+}
+.noBranch {
+  visibility: hidden;
+}
+.treeview p button {
+  display: flex;
+  margin: 4px auto 0;
 }
 .treeview {
   overflow: auto;
@@ -480,6 +573,34 @@ aside {
   background: var(--selected);
   font-weight: 500;
 }
+.treeTab {
+  position: relative;
+  padding: 5px;
+  margin-right: -5px;
+  color: var(--blue);
+}
+.treeUnsaved {
+  width: 7px;
+  height: 7px;
+  background: var(--orange);
+}
+.treeUnsaved.inside {
+  background: transparent;
+  border: 1.5px solid var(--orange);
+}
+.treeTab .treeUnsaved {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  box-shadow: 0 0 0 1px var(--panel);
+}
+.tree > .treeUnsaved {
+  margin: 0 4px 0 8px;
+}
+.treeTab:hover:not(:disabled) {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+}
 .tree .method {
   min-width: 40px;
   text-align: right;
@@ -494,14 +615,19 @@ aside {
   opacity: 0;
 }
 .tree:hover .hoverOnly,
+.tree .hoverOnly[aria-expanded='true'],
 .gridrow:hover .hoverOnly,
 .hoverOnly:focus {
   opacity: 1;
 }
+.tree .hoverOnly[aria-expanded='true'] {
+  background: var(--selected);
+  color: var(--text);
+}
 .branch {
   position: relative;
 }
-.branch:before {
+.treeview.showLines .branch::before {
   content: '';
   position: absolute;
   left: var(--indent);
@@ -538,15 +664,29 @@ main {
   container-type: inline-size;
 }
 .tabstrip {
+  position: relative;
   height: 43px;
   border-bottom: 1px solid var(--line);
   flex: none;
   gap: 5px;
 }
+.tabRows {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+}
 .openTabs {
   height: 100%;
   overflow-x: auto;
   scrollbar-width: none;
+}
+.pinnedTabs {
+  flex: none;
+  max-width: 100%;
+  border-right: 1px solid var(--edge);
+}
+.tabRows:has(.openTabs:not(.pinnedTabs):not(:empty)) .pinnedTabs {
+  max-width: max(45%, calc(100% - 156px));
 }
 .filetab {
   height: 100%;
@@ -563,6 +703,10 @@ main {
   user-select: none;
   touch-action: pan-y;
 }
+.filetab.previewTab > span,
+.tree .previewName {
+  font-style: italic;
+}
 .openTabs.reordering .filetab {
   cursor: grabbing;
 }
@@ -572,22 +716,110 @@ main {
 .openTabs.reordering .filetab > button:not(.dirty) {
   opacity: 0;
 }
-.openTabs.reordering .filetab.moving {
+.openTabs.reordering .moving {
+  opacity: 0.42;
+  outline: none;
+}
+.openTabs .insertBefore::after,
+.openTabs .insertAfter::after {
+  content: '';
+  position: absolute;
+  inset-block: 3px;
+  width: 3px;
+  border-radius: 4px;
+  background: var(--blue);
   z-index: 1;
+}
+.openTabs .insertBefore::after {
+  left: 0;
+}
+.openTabs .insertAfter::after {
+  right: 0;
+}
+.openTabs .groupPending::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--blue);
+  transform-origin: left;
+  animation: tabHold var(--hold-time) linear;
+}
+@keyframes tabHold {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .openTabs .groupPending::before {
+    animation: none;
+  }
+}
+.openTabs .groupTarget,
+.openTabs .groupPending {
+  background: color-mix(in srgb, var(--blue) 9%, var(--bg));
+}
+.openTabs .groupTarget {
+  box-shadow: inset 0 0 0 2px var(--blue);
+  border-radius: 6px;
+}
+.tabDragPreview {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 6px);
+  left: 0;
+  pointer-events: none;
+}
+.tabDragPreview > div {
+  padding: 7px 12px;
+  max-width: 230px;
   background: var(--bg);
   color: var(--text);
-  box-shadow:
-    inset 0 2px var(--tab-accent, transparent),
-    0 1px 10px #0003;
+  border: 1px solid var(--edge);
+  box-shadow: 0 3px 14px #0002;
+  border-radius: 7px;
+  font-size: 12px;
+  white-space: nowrap;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .openTabs.reordering .filetab:not(.moving) {
-    transition: transform 120ms ease-out;
-  }
+.tabDragPreview :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabDragPreview small {
+  font-size: 11px;
+  color: var(--blue);
+}
+.tabDragPreview .ready {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--bg);
+}
+.tabDragPreview .ready small {
+  color: inherit;
 }
 .filetab > button {
   padding: 3px;
   opacity: 0;
+}
+.filetab.pinned {
+  gap: 5px;
+  padding: 0 7px 0 10px;
+  min-width: 98px;
+  max-width: min(156px, 100%);
+  background: var(--surface);
+}
+.filetab.pinned > button {
+  position: relative;
+  color: var(--blue);
+  opacity: 1;
+}
+.filetab.pinned > button.dirty:not(:hover) svg {
+  visibility: visible;
+}
+.filetab.pinned > button.dirty::after {
+  top: -1px;
+  right: -1px;
 }
 .filetab.current {
   --tab-accent: var(--orange);
@@ -644,9 +876,8 @@ footer button {
   padding: 4px 7px;
   font-weight: 450;
 }
-footer i {
-  width: 7px;
-  height: 7px;
+footer .localStatus {
+  color: var(--green);
 }
 /* Request */
 .editor,
@@ -668,11 +899,14 @@ footer i {
   flex: 1;
   --gap: 20px;
 }
+.sidebarControls,
 .layoutButtons {
   display: flex;
   gap: 2px;
 }
 .orientationToggle,
+.footerButton,
+.sidebarControls > div,
 .splitToggle {
   position: relative;
   display: flex;
@@ -737,9 +971,43 @@ footer i {
   margin-top: 7px;
   font-size: 11.5px;
 }
-.orientationToggle .splitTip {
+.orientationToggle .splitTip,
+.footerButton .splitTip {
   width: max-content;
   white-space: nowrap;
+}
+.tabGrouping button.auto,
+.previewToggle button[aria-pressed='true'] {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 11%, transparent);
+}
+.tabGrouping button.auto:hover,
+.previewToggle button[aria-pressed='true']:hover {
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+}
+.footerButton:first-child .splitTip,
+.sidebarControls .splitTip {
+  left: 0;
+  transform: none;
+  width: max-content;
+  max-width: 240px;
+  text-align: left;
+}
+.footerButton:first-child .splitTip::after,
+.sidebarControls .splitTip::after {
+  left: 14px;
+}
+.footerButton:last-child .splitTip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.footerButton:last-child .splitTip::after {
+  left: calc(100% - 14px);
+}
+.sidebarControls .splitTip strong {
+  display: block;
+  margin-bottom: 3px;
 }
 .requestHead,
 .request {
@@ -758,6 +1026,7 @@ footer i {
   position: relative;
   flex: 1;
   --strip: 34px;
+  --tab-height: 43px;
   --default-request: min(58%, clamp(222px, 36%, 383px));
 }
 .request {
@@ -1022,7 +1291,7 @@ mark {
 .reqTabs {
   overflow: auto hidden;
   scrollbar-width: thin;
-  height: 43px;
+  height: var(--tab-height);
   flex: none;
   border-bottom: 1px solid var(--line);
   padding-top: 3px;
@@ -1048,13 +1317,15 @@ mark {
   overflow: hidden;
 }
 .gridrow {
+  display: grid;
+  grid-template-columns: 39px 1fr 1fr 1.2fr 39px;
   height: 34px;
 }
 .gridrow + .gridrow {
   border-top: 1px solid var(--line);
 }
 .gridrow > * {
-  flex: 1;
+  min-width: 0;
   height: 100%;
   padding: 0 12px;
   font-size: 12.5px;
@@ -1064,7 +1335,6 @@ mark {
 }
 .gridrow > *:first-child,
 .gridrow > *:last-child {
-  flex: 0 0 39px;
   justify-content: center;
   padding: 0;
 }
@@ -1072,7 +1342,6 @@ mark {
   border-left: 0;
 }
 .gridrow > *:nth-child(4) {
-  flex: 1.2;
   color: var(--muted);
 }
 .gridrow input:focus {
@@ -1222,11 +1491,56 @@ textarea:focus {
   position: relative;
   overflow: hidden;
 }
-.responsebar {
+.responseHeader {
   height: 44px;
   flex: none;
   padding: 0 52px 0 var(--gap);
   border-bottom: 1px solid var(--line);
+}
+.responsebar {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+}
+/* Keep the tabs on the same baseline. Only the metrics wrap when the
+   combined width of the labels, counts and response details no longer fits. */
+.vertical .responseHeader {
+  position: relative;
+  height: auto;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  padding: 0 46px 0 var(--gap);
+  border-bottom: 0;
+}
+.vertical .responseHeader::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--tab-height);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.vertical .responsebar {
+  flex: 1 0 auto;
+  max-width: 100%;
+  height: var(--tab-height);
+  padding-bottom: 1px;
+  overflow: hidden;
+}
+.vertical .tabs,
+.vertical .metrics {
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.vertical .tabs button {
+  font-size: 12px;
+}
+.vertical .tabs button.active::after {
+  bottom: 0;
+}
+.vertical .metrics {
+  min-height: 34px;
 }
 .collapse {
   position: absolute;
@@ -1440,6 +1754,27 @@ iframe {
 .menu button.DELETE {
   color: var(--red);
 }
+.menu.treeMenu {
+  display: grid;
+  width: max-content;
+  min-width: 134px;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 4px;
+  font-size: 12.5px;
+}
+.treeMenu button {
+  height: 29px;
+  gap: 8px;
+  padding: 0 9px;
+}
+.treeMenu button .lucide {
+  width: 15px;
+  height: 15px;
+}
+.treeMenu hr {
+  margin: 3px 0;
+}
 .backdrop {
   display: grid;
   place-items: center;
@@ -1638,23 +1973,20 @@ iframe {
   }
 }
 @container (width < 665px) {
-  .responsebar:has(.tabs) {
+  .horizontal .responseHeader:has(.tabs) {
     height: 76px;
     flex-wrap: wrap-reverse;
     align-content: flex-end;
     padding-top: 5px;
   }
-  .responsebar .tabs {
+  .horizontal .responsebar:has(.tabs) {
     height: 36px;
+    flex: 0 0 100%;
+  }
+  .horizontal .metrics {
     width: 100%;
   }
-  .responsebar > .spacer {
-    display: none;
-  }
-  .metrics {
-    width: 100%;
-  }
-  .metrics b {
+  .horizontal .metrics b {
     margin-right: auto;
   }
 
@@ -1717,8 +2049,17 @@ iframe {
   .tree {
     gap: 4px;
   }
-  .tree:not(:hover) .hoverOnly {
+  .tree:not(:hover) .hoverOnly[aria-expanded='false']:not(:focus) {
     display: none;
+  }
+  /* Keep the tab shortcut under the pointer as the actions button appears. */
+  .treeTab {
+    order: 1;
+    margin-right: 2px;
+  }
+  .tree > .treeUnsaved {
+    order: 1;
+    margin-right: 10px;
   }
   .workspace {
     display: none;
@@ -1860,14 +2201,20 @@ iframe {
 }
 
 @container (width < 520px) {
-  .responsebar:has(.tabs) {
+  .horizontal .responseHeader:has(.tabs) {
     padding: 4px 10px 0;
+  }
+  .vertical .responseHeader {
+    padding-inline: 10px 40px;
+  }
+  .vertical .collapse {
+    right: 6px;
   }
   .responsebar .tabs {
     overflow: auto hidden;
     scrollbar-width: none;
   }
-  .responsebar .metrics {
+  .horizontal .metrics {
     padding-right: 36px;
   }
   .toolbar {
@@ -1886,9 +2233,8 @@ iframe {
     font-size: 11px;
     gap: 4px;
   }
-  .gridrow > *:first-child,
-  .gridrow > *:last-child {
-    flex-basis: 30px;
+  .gridrow {
+    grid-template-columns: 30px 1fr 1.25fr 1fr 30px;
   }
   .gridrow > * {
     font-size: 12px;
@@ -1987,9 +2333,6 @@ iframe {
     line-height: 1.25;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .gridrow.generated span:nth-child(3) {
-    flex: 1.5;
   }
 }
 .bodyType {
@@ -2717,10 +3060,6 @@ iframe {
 }
 .openTabs.reordering .tabGroup {
   cursor: grabbing;
-}
-.openTabs .tabGroup.moving {
-  z-index: 2;
-  background: var(--bg);
 }
 .menu.tabMenu {
   margin: 0;

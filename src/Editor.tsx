@@ -31,7 +31,7 @@ import {
 import { VariableInput } from './Variables'
 import { formats, contentType, isContentType } from './contentType'
 import { Code } from './Code'
-import { SplitView, type Layout } from './SplitView'
+import { PaneTabs, SplitView, type Layout } from './SplitView'
 import { describeConditions, sourceName } from './captureFields'
 
 export function Dropdown({
@@ -298,8 +298,20 @@ const snippets = {
     'Check JSON body': 'pm.test("Response is JSON", () => {\n  pm.response.to.be.json;\n});',
   },
 }
-function Scripts({ entry, change, capture }: EditProps & { capture?: (rule?: Capture) => void }) {
-  const [kind, setKind] = useState<'prerequest' | 'test'>('prerequest')
+type ScriptKind = keyof typeof snippets
+export type RequestView = { tab: string; script: ScriptKind }
+
+function Scripts({
+  entry,
+  change,
+  capture,
+  kind,
+  setKind,
+}: EditProps & {
+  capture?: (rule?: Capture) => void
+  kind: ScriptKind
+  setKind: (kind: ScriptKind) => void
+}) {
   const choices: Record<string, string> = snippets[kind]
   const events = entry.event || []
   const get = (key: string) =>
@@ -393,7 +405,7 @@ export function Editor({
   settings,
   open,
   children,
-  initialTab,
+  requestView,
   layout,
   capture,
 }: EditProps & {
@@ -406,14 +418,17 @@ export function Editor({
   settings: () => void
   open: (id: string) => void
   children?: ReactNode
-  initialTab?: string
+  requestView: readonly [RequestView, (view: RequestView) => void]
   capture?: (rule?: Capture) => void
   layout: Layout
 }) {
   const req = entry.request
-  const [tab, setTab] = useState(
-    initialTab || (req ? 'Params' : entry.values ? 'Variables' : 'Overview'),
-  )
+  const localView = useState<RequestView>({
+    tab: entry.values ? 'Variables' : 'Overview',
+    script: 'prerequest',
+  })
+  const [view, setView] = req ? requestView : localView
+  const setTab = (tab: string) => setView({ ...view, tab })
   const [menu, setMenu] = useState('')
   const update = (patch: Partial<NonNullable<Entry['request']>>) =>
     change({ ...entry, request: { ...req!, ...patch } })
@@ -460,6 +475,7 @@ export function Editor({
     : entry.values
       ? ['Variables']
       : ['Overview', 'Authorization', 'Scripts', ...(!parents.length ? ['Variables'] : [])]
+  const tab = tabs.includes(view.tab) ? view.tab : tabs[0]
   const auth = req ? req.auth : entry.auth
   return (
     <div className="editor">
@@ -580,7 +596,7 @@ export function Editor({
         {menu && <div className="dismiss" onClick={() => setMenu('')} />}
       </div>
       <SplitView layout={layout} response={req ? children : undefined}>
-        <div className="tabs reqTabs">
+        <PaneTabs request>
           {tabs.map((name) => (
             <button key={name} onClick={() => setTab(name)} className={tab === name ? 'active' : ''}>
               {name === 'Settings' ? (
@@ -598,7 +614,7 @@ export function Editor({
                 (name === 'Authorization' && auth && auth.type !== 'noauth')) && <i />}
             </button>
           ))}
-        </div>
+        </PaneTabs>
         <div className="request-content">
           {tab === 'Params' && req && (
             <>
@@ -664,7 +680,15 @@ export function Editor({
               change={(auth) => (req ? update({ auth }) : change({ ...entry, auth }))}
             />
           )}
-          {tab === 'Scripts' && <Scripts entry={entry} change={change} capture={capture} />}
+          {tab === 'Scripts' && (
+            <Scripts
+              entry={entry}
+              change={change}
+              capture={capture}
+              kind={view.script}
+              setKind={(script) => setView({ ...view, script })}
+            />
+          )}
           {tab === 'Settings' && (
             <div className="inner">
               <button className="soft" onClick={settings}>

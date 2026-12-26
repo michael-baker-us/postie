@@ -16,7 +16,10 @@ type Pane = 'request' | 'response'
 type Direction = 'horizontal' | 'vertical'
 type Position = { size?: number; hidden?: Pane }
 type SplitPreview = { drag?: Position; defaultSize?: number }
-export type SplitState = Position & { manual?: number }
+// Expanded splits use a percentage. A collapsed split also needs the size
+// to restore when the user clicks the labeled strip.
+type ManualSplit = number | { hidden: Pane; size?: number }
+export type SplitState = Position & { manual?: ManualSplit }
 // Older versions stored independent settings for the two orientations.
 export type LegacySplitSizes = Partial<Record<Direction, number>> & {
   hidden?: Partial<Record<Direction, Pane>>
@@ -34,6 +37,18 @@ function requestPercent({ hidden, size }: Position) {
   return hidden === 'request' ? 0 : hidden === 'response' ? 100 : size
 }
 
+export function updateSplit(previous: SplitState, position: Position): SplitState {
+  const { size, hidden, manual } = previous
+  if (position.hidden || position.size == null) return { ...position, manual }
+  if (Math.round(position.size) !== 50) return { ...position, manual: position.size }
+
+  // Going to 50/50 must remember which pane was hidden, even if the
+  // divider was already centered before the collapse.
+  if (hidden) return { ...position, manual: { hidden, size } }
+  const fallback = size != null && Math.round(size) !== 50 ? size : undefined
+  return { ...position, manual: manual ?? fallback }
+}
+
 type Control = 'orientation' | 'ratio'
 
 export function SplitControls({
@@ -42,7 +57,7 @@ export function SplitControls({
   toggleLayout,
 }: {
   layout: Layout
-  manual?: number
+  manual?: ManualSplit
   toggleLayout: () => void
 }) {
   const { direction, change } = layout
@@ -73,7 +88,8 @@ export function SplitControls({
   const orientationLabel = vertical ? 'Switch to stacked view' : 'Switch to side-by-side view'
   const even = !position.hidden && (position.size == null ? vertical : Math.round(position.size) === 50)
   const disabled = even && manual == null && vertical
-  const percent = Math.round(manual ?? 36)
+  const restore = typeof manual === 'number' ? { size: manual } : (manual ?? {})
+  const percent = Math.round(requestPercent(restore) ?? 36)
   const label = disabled
     ? 'Drag the divider to set a custom split'
     : !even
@@ -135,7 +151,7 @@ export function SplitControls({
           aria-describedby={tip === 'ratio' ? 'split-ratio' : undefined}
           disabled={disabled}
           onClick={() => {
-            change({ size: even ? manual : 50 })
+            change(even ? restore : { size: 50 })
             feedback('ratio')
           }}
         >
@@ -179,6 +195,31 @@ function positionAt(offset: number, length: number, size?: number): Position {
   if (offset >= length - snap) return { size, hidden: 'response' }
   const sizePercent = (100 * offset) / length
   return { size: Math.round(sizePercent) === 50 ? 50 : sizePercent }
+}
+
+export function PaneTabs({ request, children }: { request?: boolean; children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const tabs = row.current!
+    const observer = new ResizeObserver(() => {
+      const active = tabs.querySelector<HTMLElement>('.active')
+      if (!active || !tabs.clientWidth || tabs.scrollWidth <= tabs.clientWidth) return
+      active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+    observer.observe(tabs)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div
+      ref={row}
+      className={request ? 'tabs reqTabs' : 'tabs'}
+      onWheel={(event) => {
+        if (event.deltaY && !event.deltaX) event.currentTarget.scrollLeft += event.deltaY
+      }}
+    >
+      {children}
+    </div>
+  )
 }
 
 export function SplitView({
@@ -342,7 +383,7 @@ export function SplitView({
         className={'response' + (hidden === 'response' ? ' minimized' : '')}
         onDoubleClick={(e) => {
           const target = e.target as Element
-          if (target.closest('.responsebar') && !target.closest('button'))
+          if (target.closest('.responseHeader') && !target.closest('button'))
             change({ size, hidden: 'response' })
         }}
       >

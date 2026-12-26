@@ -16,6 +16,7 @@ import type { PickSource } from './Capture'
 import { displaySize, download, type Result } from './model'
 import { Code } from './Code'
 import { Dropdown } from './Editor'
+import { PaneTabs } from './SplitView'
 
 export function Assertions({ result }: { result: Result }) {
   return (
@@ -47,7 +48,7 @@ export function Response({
   const [tab, setTab] = useState('Body')
   const [mode, setMode] = useState('Pretty')
   const [copied, setCopied] = useState(false)
-  const [wrap, setWrap] = useState(false)
+  const [wrap, setWrap] = useState(true)
   const [search, setSearch] = useState(0)
   const [format, setFormat] = useState('')
   const pretty = useMemo(() => {
@@ -66,25 +67,26 @@ export function Response({
     tab === 'Cookies' ? headers.filter((r) => r.key.toLowerCase() === 'set-cookie') : headers
   return (
     <>
-      <div className="responsebar">
-        {result && !busy ? (
-          <div className="tabs">
-            {['Body', 'Cookies', 'Headers', 'Test Results'].map((n) => (
-              <button className={n === tab ? 'active' : ''} key={n} onClick={() => setTab(n)}>
-                {n}
-                {n === 'Headers' && <em>({headers.length})</em>}
-                {n === 'Test Results' && tests.length > 0 && (
-                  <span className={passed === tests.length ? 'good' : 'bad'}>
-                    {passed}/{tests.length}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <strong>Response</strong>
-        )}
-        <div className="spacer" />
+      <div className="responseHeader">
+        <div className="responsebar">
+          {result && !busy ? (
+            <PaneTabs>
+              {['Body', 'Cookies', 'Headers', 'Test Results'].map((n) => (
+                <button className={n === tab ? 'active' : ''} key={n} onClick={() => setTab(n)}>
+                  {n}
+                  {n === 'Headers' && <em>({headers.length})</em>}
+                  {n === 'Test Results' && tests.length > 0 && (
+                    <span className={passed === tests.length ? 'good' : 'bad'}>
+                      {passed}/{tests.length}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </PaneTabs>
+          ) : (
+            <strong>Response</strong>
+          )}
+        </div>
         {result?.code && !busy && (
           <div className="metrics">
             <b className={result.code < 400 ? 'good' : 'bad'}>
@@ -171,7 +173,12 @@ export function Response({
               <span>Save as variable</span>
             </button>
             {mode !== 'Preview' && (
-              <button title="Wrap lines" className={wrap ? 'blue' : ''} onClick={() => setWrap(!wrap)}>
+              <button
+                title="Wrap lines"
+                aria-pressed={wrap}
+                className={wrap ? 'blue' : ''}
+                onClick={() => setWrap(!wrap)}
+              >
                 <WrapText />
               </button>
             )}

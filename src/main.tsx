@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ChevronDown,
@@ -11,6 +11,7 @@ import {
   Sun,
   PanelLeft,
   Keyboard,
+  HardDrive,
   Layers,
   Eye,
   Box,
@@ -39,13 +40,39 @@ import {
 } from './model'
 import { VariableProvider } from './Variables'
 import { curlCommand } from './contentType'
-import { Editor } from './Editor'
-import { SplitControls, type Layout, type LegacySplitSizes, type SplitState } from './SplitView'
+import { Editor, type RequestView } from './Editor'
+import {
+  SplitControls,
+  updateSplit,
+  type Layout,
+  type LegacySplitSizes,
+  type SplitState,
+} from './SplitView'
 import { Response } from './Response'
 import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { OpenTabs } from './OpenTabs'
-import { filterTabs, openTab, tabIds, type TabItem } from './tabGroups'
+import type { TabStatus } from './CollectionFilters'
+import {
+  FooterButton,
+  SidebarControls,
+  KeepTabsOption,
+  type CollectionView,
+  type TabBehavior,
+} from './SidebarControls'
+import {
+  autoGroupFor,
+  filterTabs,
+  groupRequests,
+  openTab,
+  previewRequest,
+  retainPreview,
+  tabIds,
+  togglePin,
+  type TabGrouping,
+  type TabItem,
+  type TabState,
+} from './tabGroups'
 import { Modal, Sidebar, Importer, SearchBox, type RecordLine, type Action } from './Workspace'
 import './style.css'
 
@@ -111,18 +138,64 @@ function App({ initial }: { initial: Workspace }) {
   const [ws, setWs] = useState(initial)
   const currentWs = useRef(ws)
   const [section, setSection] = useState('Collections')
-  const groupList = flatten(ws.collections)
+  const [sidebarFilter, setSidebarFilter] = useState('')
+  const [statusFilters, setStatusFilters] = useState<TabStatus[]>([])
+  const filteringCollections = section === 'Collections' && (!!sidebarFilter || statusFilters.length > 0)
+  const groupList = useMemo(() => flatten(ws.collections), [ws.collections])
   const items = [...groupList, ...flatten(ws.environments)]
   const folders = groupList.filter((i) => i.node.item)
   const ids = items.map((i) => i.node.id)
   const defaults = ['list-products', 'create-product', 'list-orders'].filter((id) => ids.includes(id))
-  const [tabs, setTabs] = useStoredState<TabItem[]>('tabs', () =>
-    filterTabs(read<TabItem[]>('tabs', defaults), (id) => ids.includes(id)),
+  // The old previewTabs flag was saved as false even when the user never touched it.
+  const [tabMode, setTabMode] = useLocal<'preview' | 'keep'>('collectionTabMode', 'preview')
+  const keepTabsOpen = tabMode === 'keep'
+  const [tabState, setTabState] = useStoredState<TabState>('tabs', () => {
+    const saved = read<TabState | TabItem[]>('tabs', defaults)
+    // Older sessions stored the tab list directly.
+    const state: TabState = Array.isArray(saved) ? { pinned: [], tabs: saved } : saved
+    const pinned = filterTabs(state.pinned, (id) => ids.includes(id))
+    const pinnedIds = new Set(tabIds(pinned))
+    const tabs = filterTabs(state.tabs, (id) => ids.includes(id) && !pinnedIds.has(id))
+    return retainPreview({ pinned, tabs }, keepTabsOpen ? undefined : state.previewId)
+  })
+  const [grouping, setGrouping] = useLocal<TabGrouping>('tabGrouping', 'custom')
+  const [collapsedGroups, setCollapsedGroups] = useLocal<string[]>('collapsedTabGroups', [])
+  const shownTabs = useMemo(
+    () => groupRequests(tabState, groupList, grouping, collapsedGroups),
+    [tabState, groupList, grouping, collapsedGroups],
   )
   const [active, activate] = useLocal('active', defaults[0] || '')
+  const requestView = useLocal<RequestView>('requestView', { tab: 'Params', script: 'prerequest' })
   const [env, setEnv] = useLocal('environment', 'development')
   const environment = ws.environments.find((n) => n.id === env)
   const [expanded, expand] = useLocal('expanded', ['store', 'products', 'orders'])
+  const [collectionView, setCollectionView] = useLocal<CollectionView>('collectionView', 'manual')
+  const [showTreeLines, setShowTreeLines] = useLocal('showCollectionTreeLines', true)
+  function changeCollectionView(view: CollectionView) {
+    setSidebarFilter('')
+    setStatusFilters([])
+    setCollectionView(view)
+  }
+  // Presets are projections of the tree. Keep the last custom branches independent.
+  const visibleBranches = new Set(
+    collectionView === 'collections'
+      ? []
+      : collectionView === 'folders'
+        ? folders.filter(({ node }) => node.item?.some((child) => child.item)).map(({ node }) => node.id)
+        : expanded,
+  )
+  function toggleBranch(id: string) {
+    const next = new Set(visibleBranches)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    expand([...next])
+    setCollectionView('manual')
+  }
+  function reveal(path: Entry[]) {
+    if (!path.length) return
+    setCollectionView('manual')
+    expand((old) => [...new Set([...old, ...path.map((n) => n.id)])])
+  }
   const [theme, setTheme] = useLocal('theme', 'light')
   const [config, setConfig] = useLocal<Config>('config', { timeout: 30000, redirects: true })
   const [sideBySide, setSideBySide] = useLocal('sideBySide', false)
@@ -145,17 +218,7 @@ function App({ initial }: { initial: Workspace }) {
     preview: splitPreview,
     stackedDefault,
     position: split,
-    change: (position) =>
-      setSplit((previous) => ({
-        ...position,
-        // Resetting the divider shouldn't save a responsive default as a custom split.
-        manual:
-          position.size == null
-            ? previous.manual
-            : [position.size, previous.manual, previous.size].find(
-                (ratio) => ratio != null && Math.round(ratio) !== 50,
-              ),
-      })),
+    change: (position) => setSplit((previous) => updateSplit(previous, position)),
   }
   const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
   const [sidebar, setSidebar] = useState(true)
@@ -184,7 +247,7 @@ function App({ initial }: { initial: Workspace }) {
   const collection = parents[0] || entry
   const scopeId = parents[0]?.id || 'temp'
   const collectionRows = variables.current.get(scopeId) ?? (drafts[scopeId] || parents[0])?.variable
-  const tabNodes = tabIds(tabs)
+  const tabNodes = tabIds([...shownTabs.pinned, ...shownTabs.tabs])
     .map((id) => drafts[id] || items.find((i) => i.node.id === id)?.node)
     .filter(Boolean) as Entry[]
   const displayed = section === 'Collections' ? ws.collections : ws.environments
@@ -196,26 +259,50 @@ function App({ initial }: { initial: Workspace }) {
   function close() {
     if (!running) dialogSet('')
   }
-  function open(id: string, path?: Entry[], groupId?: string) {
+  function keepOpen(id: string) {
+    if (tabState.previewId === id)
+      setTabState((old) => (old.previewId === id ? { ...old, previewId: undefined } : old))
+  }
+  const tabBehavior: TabBehavior = {
+    keepTabsOpen,
+    toggle() {
+      if (tabState.previewId) keepOpen(tabState.previewId)
+      setTabMode(keepTabsOpen ? 'preview' : 'keep')
+    },
+    keep: keepOpen,
+  }
+  function open(id: string, options: { path?: Entry[]; groupId?: string; browse?: boolean } = {}) {
     const found = items.find((i) => i.node.id === id)
+    const preview = options.browse && !keepTabsOpen && found?.node.request && !drafts[id]
     activate(id)
-    setTabs((old) => openTab(old, id, groupId))
-    expand((old) => [...new Set([...old, ...(path || found?.parents || []).map((p) => p.id)])])
+    const path = options.path ?? (found?.node.request ? found.parents : [])
+    if (grouping !== 'custom' && path.length && path.at(-1)?.id !== id) {
+      const target = autoGroupFor(grouping, path, tabIds(tabState.pinned).includes(id))
+      if (target && collapsedGroups.includes(target.id))
+        setCollapsedGroups(collapsedGroups.filter((key) => key !== target.id))
+    }
+    // Selecting an existing tab in an automatic view leaves its custom group folded.
+    if (grouping === 'custom' || !tabNodes.some((node) => node.id === id))
+      setTabState((old) => (preview ? previewRequest(old, id) : openTab(old, id, options.groupId)))
+    if (options.path || (collectionView === 'manual' && !filteringCollections))
+      reveal(options.path ?? found?.parents ?? [])
     close()
   }
   function removeTabs(list: string[]) {
-    const rest = filterTabs(tabs, (id) => !list.includes(id))
-    setTabs(rest)
+    const keep = (id: string) => !list.includes(id)
+    const pinned = filterTabs(tabState.pinned, keep)
+    const tabs = filterTabs(tabState.tabs, keep)
+    setTabState(retainPreview({ pinned, tabs }, tabState.previewId))
     if (list.includes(active)) {
       close()
-      activate(tabIds(rest).at(-1) || '')
+      activate(tabNodes.findLast((node) => keep(node.id))?.id || '')
     }
     setDrafts((old) => without(old, list))
   }
   function newTab(groupId?: string) {
     const request = newRequest()
     setDrafts((old) => ({ ...old, [request.id]: request }))
-    open(request.id, undefined, groupId)
+    open(request.id, { groupId })
   }
   function closeTab(node: Entry) {
     if (drafts[node.id]) action('close', node)
@@ -294,6 +381,7 @@ function App({ initial }: { initial: Workspace }) {
       action('request', entry)
       return
     }
+    keepOpen(entry.id)
     try {
       const next = structuredClone(ws)
       const saved = pick(next, entry.id)!.node
@@ -334,6 +422,7 @@ function App({ initial }: { initial: Workspace }) {
       rule,
     ]
     const draft = !!drafts[active]
+    if (refresh) keepOpen(active)
     if ((local && value !== undefined) || (refresh && !draft)) {
       const next = structuredClone(ws)
       if (local && value !== undefined)
@@ -368,7 +457,7 @@ function App({ initial }: { initial: Workspace }) {
           list.splice(list.indexOf(found.node), 1)
           dest.item.push(found.node)
           await persist(next)
-          expand((old) => [...new Set([...old, ...pick(next, target!.id)!.parents.map((n) => n.id)])])
+          reveal(pick(next, target!.id)!.parents)
         }
       } else if (dialog === 'delete') {
         const found = pick(next, target!.id)!
@@ -379,6 +468,7 @@ function App({ initial }: { initial: Workspace }) {
         removeTabs(flatten([target!]).map((i) => i.node.id))
         if (target!.id === env) setEnv('')
       } else if (dialog === 'rename') {
+        keepOpen(target!.id)
         pick(next, target!.id)!.node.name = title
         await persist(next)
         if (drafts[target!.id])
@@ -404,9 +494,9 @@ function App({ initial }: { initial: Workspace }) {
           setEnv(n.id)
           setSection('Environments')
         } else setSection('Collections')
-        if (n.item) expand((old) => [...old, n.id])
         setDrafts((old) => without(old, [n.id]))
-        open(n.id, pick(next, n.id)?.parents)
+        const path = pick(next, n.id)!.parents
+        open(n.id, { path: n.item ? [...path, n] : path })
       }
       close()
     } catch (e) {
@@ -423,7 +513,7 @@ function App({ initial }: { initial: Workspace }) {
     const first = nodes.find((n) => n.item) || nodes[0]
     setSection(first.values ? 'Environments' : 'Collections')
     const firstRequest = flatten([first]).find((i) => i.node.request)
-    open(firstRequest?.node.id || first.id, firstRequest?.parents)
+    open(firstRequest?.node.id || first.id, { path: firstRequest?.parents })
     message('Imported ' + nodes.map((n) => n.name).join(', '))
   }
   const execute: Execute = async (input, report, controller) => {
@@ -482,6 +572,7 @@ function App({ initial }: { initial: Workspace }) {
       message('Enter a URL to send a request')
       return
     }
+    keepOpen(active)
     const source = parents[0] || { id: 'temp', name: 'Unsaved', item: [entry] }
     const controller = new AbortController()
     control.current = controller
@@ -609,18 +700,28 @@ function App({ initial }: { initial: Workspace }) {
           section={section}
           setSection={(s) => {
             setSection(s)
+            setStatusFilters([])
             setSidebar(s !== section || !sidebar)
           }}
           current={active}
+          tabs={shownTabs}
+          unsaved={new Set(Object.keys(drafts))}
           roots={displayed}
-          open={open}
+          open={(id, browse) => {
+            if (!browse) keepOpen(id)
+            open(id, { browse })
+          }}
           action={action}
           env={env}
           history={history}
-          expanded={expanded}
-          toggle={(id) =>
-            expand((old) => (old.includes(id) ? old.filter((s) => s !== id) : [...old, id]))
-          }
+          expanded={visibleBranches}
+          showTreeLines={showTreeLines}
+          toggle={toggleBranch}
+          foldersOnly={section === 'Collections' && collectionView === 'folders'}
+          filter={sidebarFilter}
+          setFilter={setSidebarFilter}
+          statusFilters={statusFilters}
+          setStatusFilters={setStatusFilters}
         />
         {sidebar && (
           <div
@@ -644,10 +745,24 @@ function App({ initial }: { initial: Workspace }) {
               drafts={drafts}
               open={open}
               close={closeTab}
-              tabs={tabs}
-              update={setTabs}
+              key={grouping}
+              state={shownTabs}
+              auto={
+                grouping === 'custom'
+                  ? undefined
+                  : {
+                      restore: () => setGrouping('custom'),
+                      toggle: (group) =>
+                        setCollapsedGroups((old) =>
+                          group.collapsed ? old.filter((key) => key !== group.id) : [...old, group.id],
+                        ),
+                    }
+              }
+              pin={(item) => setTabState((old) => retainPreview(togglePin(old, item), old.previewId))}
+              setState={(next) => setTabState(retainPreview(next, tabState.previewId))}
+              tabBehavior={tabBehavior}
               newTab={newTab}
-              closeGroup={removeTabs}
+              closeTabs={removeTabs}
             />
             <button title="New request" onClick={() => action('scratch')}>
               <Plus size={18} />
@@ -686,6 +801,7 @@ function App({ initial }: { initial: Workspace }) {
             >
               <Editor
                 key={active}
+                requestView={requestView}
                 layout={layout}
                 entry={entry}
                 parents={parents}
@@ -697,7 +813,10 @@ function App({ initial }: { initial: Workspace }) {
                 runner={() => action('run', entry.item ? entry : parents[0])}
                 settings={() => action('settings')}
                 capture={results[active]?.code && !busy ? (rule) => capture({ rule }) : undefined}
-                change={(n) => setDrafts((old) => ({ ...old, [active]: n }))}
+                change={(n) => {
+                  keepOpen(active)
+                  setDrafts((old) => ({ ...old, [active]: n }))
+                }}
               >
                 <Response result={results[active]} busy={busy} capture={capture} />
               </Editor>
@@ -736,25 +855,39 @@ function App({ initial }: { initial: Workspace }) {
         </div>
       )}
       <footer>
-        <button title="Toggle sidebar" onClick={() => setSidebar(!sidebar)}>
+        <FooterButton
+          label={sidebar ? 'Collapse sidebar' : 'Expand sidebar'}
+          expanded={sidebar}
+          onClick={() => setSidebar(!sidebar)}
+        >
           <PanelLeft size={15} />
-        </button>
+        </FooterButton>
+        <SidebarControls
+          tabs={sidebar ? tabBehavior : undefined}
+          grouping={grouping}
+          changeGrouping={setGrouping}
+          view={sidebar && section === 'Collections' ? collectionView : undefined}
+          filtered={filteringCollections}
+          change={changeCollectionView}
+        />
         <div className="vr" />
-        <button onClick={() => showConsole(!consoleOpen)}>
-          <SquareTerminal size={15} />
-          Console
-        </button>
+        <FooterButton
+          label={consoleOpen ? 'Hide console' : 'Show console'}
+          expanded={consoleOpen}
+          onClick={() => showConsole(!consoleOpen)}
+        >
+          <SquareTerminal size={16} />
+        </FooterButton>
         <div className="spacer" />
         <SplitControls layout={layout} manual={split.manual} toggleLayout={toggleLayout} />
         <div className="vr" />
-        <button onClick={() => action('workspace')}>
-          <i />
-          Local only
-        </button>
+        <FooterButton label="Local only" opensDialog onClick={() => action('workspace')}>
+          <HardDrive size={16} className="localStatus" />
+        </FooterButton>
         <div className="vr" />
-        <button title="Keyboard shortcuts" onClick={() => action('shortcuts')}>
+        <FooterButton label="Keyboard shortcuts" opensDialog onClick={() => action('shortcuts')}>
           <Keyboard size={16} />
-        </button>
+        </FooterButton>
       </footer>
       {dialog && dialog !== 'capture' && (
         <Modal title={labels[dialog]} close={close} wide={dialog === 'run'}>
@@ -774,6 +907,9 @@ function App({ initial }: { initial: Workspace }) {
             />
           ) : ['new', 'more'].includes(dialog) ? (
             <div className="choices">
+              {dialog === 'more' && section === 'Collections' && (
+                <KeepTabsOption mode={tabBehavior} dismiss={close} />
+              )}
               <button onClick={() => action('scratch')}>
                 <Globe />
                 HTTP request
@@ -796,7 +932,7 @@ function App({ initial }: { initial: Workspace }) {
               </button>
               <button
                 onClick={() => {
-                  expand([])
+                  changeCollectionView('collections')
                   close()
                 }}
               >
@@ -894,6 +1030,18 @@ function App({ initial }: { initial: Workspace }) {
               <label className="check">
                 <input type="checkbox" checked={sideBySide} onChange={toggleLayout} />
                 Two-pane view (side by side)
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={keepTabsOpen} onChange={tabBehavior.toggle} />
+                Keep tabs open when browsing Collections
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={showTreeLines}
+                  onChange={(event) => setShowTreeLines(event.target.checked)}
+                />
+                Show tree lines in Collections
               </label>
               <button
                 className="soft"

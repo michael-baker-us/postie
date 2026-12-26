@@ -1,5 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  AppWindow,
+  Pin,
   Plus,
   Folder,
   Box,
@@ -8,6 +10,7 @@ import {
   Layers,
   Clock3,
   Search,
+  ListFilter,
   X,
   FolderOpen,
   FolderPlus,
@@ -25,6 +28,8 @@ import {
   FolderInput,
 } from 'lucide-react'
 import { type Entry, type Info, type Result } from './model'
+import type { TabState } from './tabGroups'
+import { CollectionFilters, filterTree, tabStatuses, type TabStatus } from './CollectionFilters'
 
 export function Method({ entry }: { entry: Entry }) {
   const method = entry.request?.method
@@ -41,70 +46,188 @@ export type RecordLine = { snapshot: Entry } & Pick<
   Result,
   'method' | 'url' | 'id' | 'name' | 'code' | 'ms' | 'logs' | 'error'
 >
+
 export function Sidebar({
   section,
   setSection,
   roots,
   current,
+  tabs,
+  unsaved,
   open,
   action,
   env,
   history,
   expanded,
+  showTreeLines,
   toggle,
+  foldersOnly,
+  filter,
+  setFilter,
+  statusFilters,
+  setStatusFilters,
 }: {
   section: string
   setSection: (s: string) => void
   roots: Entry[]
   current: string
-  open: (id: string) => void
+  tabs: TabState
+  unsaved: ReadonlySet<string>
+  open: (id: string, browse?: boolean) => void
   action: Action
   env: string
   history: RecordLine[]
-  expanded: string[]
+  expanded: ReadonlySet<string>
+  showTreeLines: boolean
   toggle: (id: string) => void
+  foldersOnly: boolean
+  filter: string
+  setFilter: (value: string) => void
+  statusFilters: TabStatus[]
+  setStatusFilters: (value: TabStatus[]) => void
 }) {
-  const [filter, setFilter] = useState('')
-  const [menu, setMenu] = useState<{ x: number; y: number; node: Entry }>()
+  const [menu, setMenu] = useState<{
+    node: Entry
+    trigger: HTMLElement
+    point?: { x: number; y: number }
+  }>()
+  const menuRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!menu) return
+    const panel = menuRef.current!
+    const { trigger, point } = menu
+    function place() {
+      const anchor = trigger.getBoundingClientRect()
+      const { width, height } = panel.getBoundingClientRect()
+      const left = point?.x ?? anchor.right - width
+      const below = point?.y ?? anchor.bottom + 3
+      const above = (point?.y ?? anchor.top - 3) - height
+      const bottom = window.innerHeight - height - 8
+      const top = below > bottom && above >= 8 ? above : below
+      panel.style.left = Math.max(8, Math.min(left, window.innerWidth - width - 8)) + 'px'
+      panel.style.top = Math.max(8, Math.min(top, bottom)) + 'px'
+    }
+    place()
+    panel.querySelector('button')?.focus({ preventScroll: true })
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [menu])
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filterButton = useRef<HTMLButtonElement>(null)
+  const [folded, setFolded] = useState<string[]>([])
   const collections = section === 'Collections'
+  const statuses = tabStatuses(tabs, unsaved)
   const query = filter.toLowerCase()
-  function match(n: Entry): boolean {
-    return (n.name + ' ' + (n.request?.url || '')).toLowerCase().includes(query) || !!n.item?.some(match)
+  const active = collections && statusFilters.length > 0
+  const filtering = !!query || active
+  const results =
+    section !== 'History' && (filtering || (collections && filtersOpen))
+      ? filterTree(roots, query, collections ? statusFilters : [], statuses)
+      : undefined
+  function search(value: string) {
+    setFolded([])
+    setFilter(value)
   }
-  function tree(nodes: Entry[], depth = 0, all = false): ReactNode {
+  function selectFilters(value: TabStatus[]) {
+    setFolded([])
+    setStatusFilters(value)
+  }
+  function toggleRow(id: string) {
+    if (!filtering) toggle(id)
+    else setFolded((old) => (old.includes(id) ? old.filter((v) => v !== id) : [...old, id]))
+  }
+  function containsDraft(node: Entry): boolean {
+    if (filtering && !results?.visible.has(node.id)) return false
+    return unsaved.has(node.id) || !!node.item?.some(containsDraft)
+  }
+  function tree(nodes: Entry[], depth = 0): ReactNode {
     return nodes
-      .filter((node) => all || match(node))
+      .filter((node) => (filtering ? results?.visible.has(node.id) : !foldersOnly || node.item))
       .map((n) => {
-        const show = query || expanded.includes(n.id)
-        function context(e: React.MouseEvent) {
+        const hasBranch = n.item && (!active || n.item.some((child) => results?.visible.has(child.id)))
+        const show = hasBranch && (filtering ? !folded.includes(n.id) : expanded.has(n.id))
+        const pinned = statuses.Pinned.has(n.id)
+        const preview = tabs.previewId === n.id
+        const isOpen = collections && statuses.Open.has(n.id)
+        const tabLabel = pinned ? 'Pinned tab' : preview ? 'Preview tab' : 'Open tab'
+        const dirty = unsaved.has(n.id)
+        // Show hidden edits at the nearest visible branch, including direct
+        // requests under an expanded parent in the folders-only view.
+        const hiddenEdits =
+          unsaved.size > 0 &&
+          n.item &&
+          (!show
+            ? n.item.some(containsDraft)
+            : !filtering &&
+              foldersOnly &&
+              n.item.some((child) => child.request && unsaved.has(child.id)))
+        const changes = dirty ? 'Unsaved changes' : hiddenEdits ? 'Unsaved changes inside' : undefined
+        const status = [isOpen && tabLabel, changes].filter(Boolean).join(' · ')
+        const marker = changes && (
+          <i
+            className={dirty ? 'treeUnsaved' : 'treeUnsaved inside'}
+            title={changes}
+            aria-hidden="true"
+          />
+        )
+        function context(e: React.MouseEvent<HTMLElement>) {
           e.preventDefault()
           e.stopPropagation()
-          setMenu({ x: e.clientX, y: Math.min(e.clientY, window.innerHeight - 370), node: n })
+          setMenu({
+            node: n,
+            trigger: e.currentTarget,
+            point: e.type === 'contextmenu' ? { x: e.clientX, y: e.clientY } : undefined,
+          })
         }
         return (
           <div key={n.id}>
             <div
               role="button"
+              aria-current={current === n.id ? 'true' : undefined}
+              aria-expanded={hasBranch ? show : undefined}
+              aria-description={status || undefined}
               tabIndex={0}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') open(n.id)
+                if (e.key === 'Enter' && e.currentTarget === e.target) open(n.id, collections)
               }}
               onContextMenu={context}
-              onClick={() => (n.item ? toggle(n.id) : open(n.id))}
+              onClick={(e) => (hasBranch ? toggleRow(n.id) : open(n.id, collections && e.detail < 2))}
               style={{ paddingLeft: depth * 15 + 6 + 'px' }}
               className={'tree ' + (current === n.id ? 'selected ' : '') + (!depth ? 'top' : '')}
             >
               {n.item ? (
                 <>
-                  <ChevronRight size={14} className={show ? 'rotated' : ''} />
+                  <ChevronRight size={14} className={!hasBranch ? 'noBranch' : show ? 'rotated' : ''} />
                   {depth === 0 ? <Box size={16} /> : show ? <FolderOpen /> : <Folder />}
                 </>
               ) : (
                 <Method entry={n} />
               )}
-              <span>{n.name}</span>
+              <span className={preview ? 'previewName' : undefined}>{n.name}</span>
               {n.id === env && <Check className="GET" />}
-              <button title={'Actions for ' + n.name} className="hoverOnly" onClick={context}>
+              {isOpen ? (
+                <button
+                  className="treeTab"
+                  title={status + ' · Show ' + n.name}
+                  aria-label={'Show tab for ' + n.name}
+                  aria-description={changes}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    open(n.id, true)
+                  }}
+                >
+                  {pinned ? <Pin size={14} /> : <AppWindow size={14} />}
+                  {marker}
+                </button>
+              ) : (
+                marker
+              )}
+              <button
+                title={'Actions for ' + n.name}
+                className="hoverOnly"
+                aria-expanded={menu?.node.id === n.id}
+                onClick={context}
+              >
                 <MoreHorizontal />
               </button>
             </div>
@@ -113,7 +236,7 @@ export function Sidebar({
                 className="branch"
                 style={{ '--indent': depth * 15 + 13 + 'px' } as React.CSSProperties}
               >
-                {tree(n.item, depth + 1, all || n.name.toLowerCase().includes(query))}
+                {tree(n.item, depth + 1)}
                 {!n.item.length && (
                   <button className="add-empty" onClick={() => action('request', n)}>
                     Add request
@@ -137,7 +260,8 @@ export function Sidebar({
             key={name}
             className={section === name ? 'current' : ''}
             onClick={() => {
-              setFilter('')
+              search('')
+              setFiltersOpen(false)
               setSection(name)
             }}
           >
@@ -146,7 +270,14 @@ export function Sidebar({
           </button>
         ))}
       </nav>
-      <aside>
+      <aside
+        onKeyDown={(event) => {
+          if (collections && filtersOpen && event.key === 'Escape') {
+            setFiltersOpen(false)
+            filterButton.current?.focus()
+          }
+        }}
+      >
         <div className="sideTitle">
           <strong>{section}</strong>
           <div className="spacer" />
@@ -168,16 +299,38 @@ export function Sidebar({
             </>
           )}
         </div>
-        <label className="filter">
-          <Search size={15} />
-          <input placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          {filter && (
-            <button onClick={() => setFilter('')}>
-              <X />
+        <div className="sidebarSearch">
+          <label className="filter">
+            <Search size={15} />
+            <input placeholder="Filter" value={filter} onChange={(e) => search(e.target.value)} />
+            {filter && (
+              <button aria-label="Clear search" onClick={() => search('')}>
+                <X />
+              </button>
+            )}
+          </label>
+          {collections && (
+            <button
+              ref={filterButton}
+              className={'filterButton' + (active ? ' active' : '')}
+              title="Filter by tab status"
+              aria-expanded={filtersOpen}
+              aria-controls={filtersOpen ? 'collection-filters' : undefined}
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              <ListFilter size={16} />
             </button>
           )}
-        </label>
-        <div className="treeview">
+        </div>
+        {collections && results && (
+          <CollectionFilters
+            expanded={filtersOpen}
+            selected={statusFilters}
+            change={selectFilters}
+            counts={results.counts}
+          />
+        )}
+        <div className={collections && showTreeLines ? 'treeview showLines' : 'treeview'}>
           {section === 'History' ? (
             history.length ? (
               history.map(
@@ -196,8 +349,21 @@ export function Sidebar({
           ) : (
             tree(roots)
           )}
-          {section !== 'History' && !roots.some(match) && (
-            <p>{query ? 'No matches' : 'Use + to get started.'}</p>
+          {section !== 'History' && (filtering ? !results?.visible.size : !roots.length) && (
+            <p>
+              {filtering ? 'No matches' : 'Use + to get started.'}
+              {active && (
+                <button
+                  className="blue"
+                  onClick={() => {
+                    search('')
+                    selectFilters([])
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </p>
           )}
         </div>
       </aside>
@@ -205,8 +371,17 @@ export function Sidebar({
         <>
           <div className="dismiss" onClick={() => setMenu(undefined)} />
           <div
-            className="menu fixed"
-            style={{ left: menu.x, top: menu.y }}
+            ref={menuRef}
+            className="menu fixed treeMenu"
+            role="group"
+            aria-label={'Actions for ' + menu.node.name}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation()
+                setMenu(undefined)
+                menu.trigger.focus({ preventScroll: true })
+              }
+            }}
             onClick={() => setMenu(undefined)}
           >
             <button onClick={() => open(menu.node.id)}>
@@ -266,6 +441,7 @@ export function Sidebar({
                 </button>
               </>
             )}
+            <hr />
             <button className="DELETE" onClick={() => action('delete', menu.node)}>
               <Trash2 />
               Delete

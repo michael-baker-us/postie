@@ -1,3 +1,5 @@
+import type { Entry, Info } from './model'
+
 // Ungrouped tabs keep the original string format in local storage. A group
 // occupies one position, so reordering can never split its members apart.
 export const colors = {
@@ -17,7 +19,100 @@ export type TabGroup = {
   tabs: string[]
 }
 export type TabItem = string | TabGroup
+export type TabState = { pinned: TabItem[]; tabs: TabItem[]; previewId?: string }
+export type TabGrouping = 'custom' | 'collection' | 'folder'
+
+export function autoGroupFor(mode: TabGrouping, parents: Entry[], pinned: boolean) {
+  const owner = mode === 'collection' ? parents[0] : parents.at(-1)
+  if (mode !== 'custom' && owner)
+    return { id: mode + (pinned ? ':pinned:' : ':tabs:') + owner.id, owner }
+}
+
+// Derive both rows from the custom layout, including the reusable preview.
+// Generated groups never become part of the saved tab list.
+export function groupRequests(state: TabState, tree: Info[], mode: TabGrouping, collapsed: string[]) {
+  if (mode === 'custom') return state
+  const requests = new Map<string, Entry[]>()
+  const ownerColors = new Map<string, TabGroup['color']>()
+  const counts = new Map<string, number>()
+  for (const { node, parents } of tree) {
+    if (node.request) requests.set(node.id, parents)
+    if (!node.item || (mode === 'collection' && parents.length)) continue
+    counts.set(node.name, (counts.get(node.name) ?? 0) + 1)
+    ownerColors.set(node.id, palette[ownerColors.size % palette.length])
+  }
+  function row(items: TabItem[], pinned: boolean) {
+    const result: TabItem[] = []
+    const groups = new Map<string, TabGroup>()
+    for (const tab of tabIds(items)) {
+      const parents = requests.get(tab) ?? []
+      const target = autoGroupFor(mode, parents, pinned)
+      if (!target) {
+        result.push(tab)
+        continue
+      }
+      const { id, owner } = target
+      let group = groups.get(id)
+      if (!group) {
+        const duplicate = (counts.get(owner.name) ?? 0) > 1
+        group = {
+          id,
+          name:
+            duplicate && mode === 'folder' ? parents.map((node) => node.name).join(' / ') : owner.name,
+          color: ownerColors.get(owner.id) ?? palette[0],
+          collapsed: collapsed.includes(id),
+          tabs: [],
+        }
+        groups.set(id, group)
+        result.push(group)
+      }
+      group.tabs.push(tab)
+    }
+    return result
+  }
+  return { ...state, pinned: row(state.pinned, true), tabs: row(state.tabs, false) }
+}
+
+// Only a standalone, unpinned tab can be reused by the Collections tree.
+export function retainPreview(next: TabState, id?: string): TabState {
+  return { ...next, previewId: id && next.tabs.includes(id) ? id : undefined }
+}
+
+export function previewRequest(state: TabState, id: string): TabState {
+  if (tabIds([...state.pinned, ...state.tabs]).includes(id)) return openTab(state, id)
+  const index = state.previewId ? state.tabs.indexOf(state.previewId) : -1
+  const tabs = [...state.tabs]
+  tabs[index < 0 ? tabs.length : index] = id
+  return { ...state, tabs, previewId: id }
+}
+
+export function togglePin({ pinned, tabs }: TabState, item: TabItem): TabState {
+  const ids = new Set(typeof item === 'string' ? [item] : item.tabs)
+  const isPinned = tabIds(pinned).some((id) => ids.has(id))
+  const source = isPinned ? pinned : tabs
+  const remaining = filterTabs(source, (id) => !ids.has(id))
+  // A generated group can span several custom groups. Move intact groups
+  // together, and detach only the selected members of partial groups.
+  const moved = source.flatMap<TabItem>((entry) => {
+    if (typeof entry === 'string') return ids.has(entry) ? [entry] : []
+    const selected = entry.tabs.filter((id) => ids.has(id))
+    return typeof item !== 'string' && selected.length === entry.tabs.length ? [entry] : selected
+  })
+  return isPinned
+    ? { pinned: remaining, tabs: [...moved, ...tabs] }
+    : { pinned: [...pinned, ...moved], tabs: remaining }
+}
 export type Slot = { id: string; group?: TabGroup; header?: boolean }
+export const palette = Object.keys(colors) as Array<keyof typeof colors>
+
+export function groupDefaults(groups: TabGroup[]) {
+  let number = groups.length + 1
+  while (groups.some((group) => group.name === 'Group ' + number)) number++
+  return {
+    name: 'Group ' + number,
+    color: palette.find((color) => !groups.some((group) => group.color === color)) ?? palette[0],
+  }
+}
 
 export function tabIds(items: TabItem[]) {
   return items.flatMap((item) => (typeof item === 'string' ? [item] : item.tabs))
@@ -43,7 +138,25 @@ export function filterTabs(items: TabItem[], keep: (id: string) => boolean): Tab
   })
 }
 
-export function openTab(items: TabItem[], id: string, groupId?: string): TabItem[] {
+export function openTab(state: TabState, id: string, groupId?: string): TabState {
+  const row = state.pinned.some((item) =>
+    typeof item === 'string' ? item === id : item.id === groupId || item.tabs.includes(id),
+  )
+    ? 'pinned'
+    : 'tabs'
+  return { ...state, [row]: openInRow(state[row], id, groupId) }
+}
+
+export function addToGroup(state: TabState, id: string, group: TabGroup): TabState {
+  const keep = (tab: string) => tab !== id
+  return openTab(
+    { pinned: filterTabs(state.pinned, keep), tabs: filterTabs(state.tabs, keep) },
+    id,
+    group.id,
+  )
+}
+
+function openInRow(items: TabItem[], id: string, groupId?: string): TabItem[] {
   if (items.includes(id)) return items
   const group = items.find(
     (item): item is TabGroup =>
@@ -64,14 +177,16 @@ export function replaceTab(items: TabItem[], id: string, replacement: TabItem) {
   })
 }
 
-export function moveTab(items: TabItem[], from: Slot, target: Slot, after: boolean) {
+export function moveTab(items: TabItem[], from: Slot, target: Slot, after: boolean, join: boolean) {
   if (from === target || (from.header && from.group === target.group)) return items
-  if (target.header && target.group?.tabs[0] === from.id) return items
+  if (join && target.header && target.group?.tabs[0] === from.id) return items
+  if (!join && from.group && from.group === target.group && from.group.tabs.length === 1)
+    return replaceTab(items, from.id, from.id)
   const rest = from.header
     ? items.filter((item) => item !== from.group)
     : filterTabs(items, (id) => id !== from.id)
   const destination = target.group
-  if (!from.header && destination) {
+  if (join && destination) {
     return rest.map((item) => {
       if (typeof item === 'string' || item.id !== destination.id) return item
       const tabs = [...item.tabs]
