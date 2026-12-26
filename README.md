@@ -18,6 +18,12 @@ Open [Postie](http://127.0.0.1:3210). For development, use `npm run dev` and ref
 POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 ```
 
+## Color themes
+
+Use the arrow beside the sun or moon in the header, or open **Settings → Color theme**. Hover over a theme or move with the arrow keys to preview it across the app, including the request and response editors. Click or press Enter to apply it. Escape cancels the preview. The sun or moon switches between your last light and dark choices across workspaces.
+
+The editor-inspired palettes include GitHub Light and Dark, Solarized Light and Dark, Catppuccin Latte and Mocha, Nord, Dracula, Monokai, One Dark, Gruvbox Dark, and Tokyo Night. Postie also includes its original Light and Dark themes.
+
 ## Local workspaces
 
 Click the workspace name in the header (the folder icon on narrow screens) and choose **New workspace**. Each workspace starts empty with its own collections and environments. Use the same menu to switch workspaces or click the pencil next to the active workspace to rename it. Renaming keeps the folder path unchanged.

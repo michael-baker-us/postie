@@ -12,8 +12,6 @@ import {
   Search,
   Play,
   Settings,
-  Moon,
-  Sun,
   Keyboard,
   ALargeSmall,
   HardDrive,
@@ -57,6 +55,7 @@ import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { OpenTabs } from './OpenTabs'
 import { ConsolePanel } from './ConsolePanel'
+import { ThemeButtons, ThemePicker, useTheme } from './Themes'
 import { WorkspacePicker } from './WorkspacePicker'
 import {
   ChangeButtons,
@@ -106,6 +105,7 @@ const labels: Record<string, string> = {
   export: 'Export for Newman',
   search: 'Search Postie',
   run: 'Collection Runner',
+  themes: 'Color theme',
   settings: 'Settings',
   requestSettings: 'Settings',
   shortcuts: 'Keyboard shortcuts',
@@ -239,7 +239,7 @@ function App({
     setCollectionView('manual')
     expand((old) => [...new Set([...old, ...path.map((n) => n.id)])])
   }
-  const [theme, setTheme] = useLocal('theme', 'light')
+  const theme = useTheme()
   const [appSize, setAppSize] = useLocal<'Small' | 'Medium' | 'Large'>('appSize', 'Medium')
   const [config, setConfig] = useLocal<Config>('config', { timeout: 30000, redirects: true })
   const [sideBySide, setSideBySide] = useLocal('sideBySide', false)
@@ -880,7 +880,13 @@ function App({
     document.title = [entry?.name, workspaceName, 'Postie'].filter(Boolean).join(' • ')
   }, [entry?.name, workspaceName])
   return (
-    <div className="app" data-theme={theme} data-size={appSize} inert={changes.pending === 'restore'}>
+    <div
+      className="app"
+      data-theme={theme.displayed.id}
+      data-mode={theme.displayed.mode}
+      data-size={appSize}
+      inert={changes.pending === 'restore'}
+    >
       <ControlTooltip />
       <header>
         <div className="brand">
@@ -925,14 +931,7 @@ function App({
           Runner
         </button>
         <div className="vr" />
-        <button
-          data-tip=""
-          aria-label="Toggle theme"
-          aria-description={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-        >
-          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
-        </button>
+        <ThemeButtons theme={theme} trigger={popup('themes')} />
         <button data-tip="" aria-label="Settings" aria-keyshortcuts={mod + '+,'} {...popup('settings')}>
           <Settings size={16} />
         </button>
@@ -1296,8 +1295,17 @@ function App({
                 })
               }
             />
+          ) : dialog === 'themes' ? (
+            <ThemePicker theme={theme} close={close} />
           ) : dialog === 'settings' || dialog === 'requestSettings' ? (
             <div className="form">
+              {dialog === 'settings' && (
+                <button className="soft themeSetting" onClick={() => dialogSet('themes')}>
+                  Color theme
+                  <span>{theme.current.name}</span>
+                  <ChevronDown size={14} />
+                </button>
+              )}
               <TimeoutField
                 value={config.timeout}
                 save={(timeout) => setConfig({ ...config, timeout })}

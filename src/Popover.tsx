@@ -10,6 +10,7 @@ const placement = {
   workspace: 'left',
   local: 'right',
   shortcuts: 'right',
+  themes: 'right',
   settings: 'right',
   requestSettings: 'left',
   code: 'right',

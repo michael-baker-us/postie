@@ -1,0 +1,284 @@
+/* The picker samples use the same palette as the workspace. */
+[data-theme] {
+  color-scheme: light;
+  --action: #1464de;
+  --action-hover: #0e55c5;
+  --action-ink: white;
+  --function: var(--purple);
+  --keyword: var(--purple);
+  --bg: #fff;
+  --panel: #fafafa;
+  --surface: #f3f3f4;
+  --hover: #ededee;
+  --selected: #e9e9eb;
+  --line: #e3e3e6;
+  --edge: #d7d7dc;
+  --text: #242529;
+  --mid: #54565c;
+  --muted: #6c6f77;
+  --sub: #a4a5ad;
+  --orange: #ff602c;
+  --accent: #bd3d0f;
+  --tint: #fff0e9;
+  --blue: #1264e6;
+  --green: #067747;
+  --mint: #def7ea;
+  --red: #c5293f;
+  --rose: #fff0f2;
+  --yellow: #945e00;
+  --purple: #8648cb;
+  --string: #148044;
+  --property: #9b292d;
+  --number: #1255cc;
+}
+[data-mode='dark'] {
+  color-scheme: dark;
+  --bg: #202124;
+  --panel: #1b1c1f;
+  --surface: #2a2b30;
+  --hover: #33343a;
+  --selected: #3a3b41;
+  --line: #36373c;
+  --edge: #474850;
+  --text: #f0f0f3;
+  --mid: #c0c1c7;
+  --muted: #9a9ba4;
+  --sub: #74757d;
+  --tint: #452e25;
+  --blue: #6da4ff;
+  --accent: #ff8459;
+  --green: #63d79e;
+  --mint: #1f4336;
+  --red: #ff7d88;
+  --rose: #42272c;
+  --yellow: #f9c563;
+  --purple: #d79aff;
+  --string: #85d8a1;
+  --property: #ff9898;
+  --number: #8bb8ff;
+}
+
+/* Derive secondary surfaces and status backgrounds from each editor palette. */
+[data-theme]:not([data-theme='light'], [data-theme='dark']) {
+  --action: var(--blue);
+  --action-hover: color-mix(in srgb, var(--action) 86%, var(--text));
+  --action-ink: var(--bg);
+  --mid: color-mix(in srgb, var(--text) 90%, var(--bg));
+  --muted: color-mix(in srgb, var(--text) 81%, var(--bg));
+  --sub: color-mix(in srgb, var(--text) 55%, var(--bg));
+  --hover: color-mix(in srgb, var(--text) 8%, var(--panel));
+  --selected: color-mix(in srgb, var(--blue) 15%, var(--panel));
+  --line: color-mix(in srgb, var(--text) 15%, var(--bg));
+  --edge: color-mix(in srgb, var(--text) 25%, var(--bg));
+  --orange: var(--accent);
+  --tint: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  --mint: color-mix(in srgb, var(--green) 10%, var(--bg));
+  --rose: color-mix(in srgb, var(--red) 9%, var(--bg));
+}
+
+[data-theme='github-light'] {
+  --bg: #ffffff;
+  --panel: #f6f8fa;
+  --surface: #eaeef2;
+  --text: #1f2328;
+  --blue: #0550ae;
+  --accent: #b64121;
+  --green: #116329;
+  --red: #b42332;
+  --yellow: #895000;
+  --purple: #6639ba;
+  --property: #0550ae;
+  --string: #0a3069;
+  --number: #953800;
+  --keyword: #cf222e;
+}
+
+[data-theme='solarized-light'] {
+  --bg: #fdf6e3;
+  --panel: #f5efdc;
+  --surface: #eee8d5;
+  --text: #304e57;
+  --blue: #135f90;
+  --accent: #a3330c;
+  --green: #006b61;
+  --red: #b62329;
+  --yellow: #805600;
+  --purple: #6353a1;
+  --property: #166699;
+  --string: #087464;
+  --number: #b12560;
+  --keyword: #626b00;
+}
+
+[data-theme='latte'] {
+  --bg: #eff1f5;
+  --panel: #e6e9ef;
+  --surface: #dce0e8;
+  --text: #383b50;
+  --blue: #224abe;
+  --accent: #7824b6;
+  --green: #216329;
+  --red: #b10a3f;
+  --yellow: #87470c;
+  --purple: #7925bd;
+  --property: #244dc3;
+  --string: #276c18;
+  --number: #a73c00;
+  --function: #08687b;
+}
+
+[data-theme='github-dark'] {
+  --bg: #0d1117;
+  --panel: #010409;
+  --surface: #161b22;
+  --text: #e6edf3;
+  --blue: #58a6ff;
+  --accent: #ff9676;
+  --green: #56d364;
+  --red: #ff7b72;
+  --yellow: #e3b341;
+  --purple: #d2a8ff;
+  --property: #79c0ff;
+  --string: #a5d6ff;
+  --number: #ffa657;
+  --keyword: #ff7b72;
+}
+
+[data-theme='solarized-dark'] {
+  --bg: #002b36;
+  --panel: #00232d;
+  --surface: #073642;
+  --text: #d1dfde;
+  --blue: #62b9f4;
+  --accent: #f3b635;
+  --green: #a7ca43;
+  --red: #ff8178;
+  --yellow: #eabd54;
+  --purple: #b1a6ff;
+  --property: #65bdf0;
+  --string: #52c8b6;
+  --number: #f68cbb;
+  --keyword: #a7ca43;
+}
+
+[data-theme='mocha'] {
+  --bg: #1e1e2e;
+  --panel: #181825;
+  --surface: #313244;
+  --text: #cdd6f4;
+  --blue: #89b4fa;
+  --accent: #cba6f7;
+  --green: #a6e3a1;
+  --red: #f38ba8;
+  --yellow: #f9e2af;
+  --purple: #cba6f7;
+  --property: #89dceb;
+  --string: #a6e3a1;
+  --number: #fab387;
+  --function: #89b4fa;
+}
+
+[data-theme='nord'] {
+  --bg: #2e3440;
+  --panel: #272d38;
+  --surface: #3b4252;
+  --text: #eceff4;
+  --blue: #88c0d0;
+  --accent: #8fbcbb;
+  --green: #a3be8c;
+  --red: #f6949e;
+  --yellow: #ebcb8b;
+  --purple: #d6a7cb;
+  --property: #8fbcbb;
+  --string: #a3be8c;
+  --number: #d6a7cb;
+  --keyword: #98b9e1;
+  --function: #88c0d0;
+}
+
+[data-theme='dracula'] {
+  --bg: #282a36;
+  --panel: #21222c;
+  --surface: #343746;
+  --text: #f8f8f2;
+  --blue: #bd93f9;
+  --accent: #ff79c6;
+  --green: #50fa7b;
+  --red: #ff8080;
+  --yellow: #f1fa8c;
+  --purple: #ff79c6;
+  --property: #8be9fd;
+  --string: #f1fa8c;
+  --number: #bd93f9;
+  --function: #50fa7b;
+}
+
+[data-theme='monokai'] {
+  --bg: #272822;
+  --panel: #1e1f1b;
+  --surface: #36372f;
+  --text: #f8f8f2;
+  --blue: #66d9ef;
+  --accent: #ff709f;
+  --green: #a6e22e;
+  --red: #ff7493;
+  --yellow: #fdad45;
+  --purple: #bf9bff;
+  --property: #66d9ef;
+  --string: #e6db74;
+  --number: #b497ff;
+  --keyword: #ff659d;
+  --function: #a6e22e;
+}
+
+[data-theme='one-dark'] {
+  --bg: #282c34;
+  --panel: #21252b;
+  --surface: #333842;
+  --text: #d6dae3;
+  --blue: #61afef;
+  --accent: #d097ee;
+  --green: #98c379;
+  --red: #f08790;
+  --yellow: #e5c07b;
+  --purple: #d097ee;
+  --property: #ee8089;
+  --string: #98c379;
+  --number: #e3a36f;
+  --function: #61afef;
+}
+
+[data-theme='gruvbox'] {
+  --bg: #282828;
+  --panel: #1d2021;
+  --surface: #3c3836;
+  --text: #ebdbb2;
+  --blue: #83a598;
+  --accent: #fe9b42;
+  --green: #b8bb26;
+  --red: #ff8071;
+  --yellow: #fabd2f;
+  --purple: #d3869b;
+  --property: #fabd2f;
+  --string: #b8bb26;
+  --number: #d3869b;
+  --keyword: #ff8071;
+  --function: #8ec07c;
+}
+
+[data-theme='tokyo-night'] {
+  --bg: #1a1b26;
+  --panel: #16161e;
+  --surface: #24283b;
+  --text: #c0caf5;
+  --blue: #7aa2f7;
+  --accent: #bb9af7;
+  --green: #9ece6a;
+  --red: #f7768e;
+  --yellow: #e0af68;
+  --purple: #bb9af7;
+  --property: #7dcfff;
+  --string: #9ece6a;
+  --number: #ff9e64;
+  --function: #7aa2f7;
+}
