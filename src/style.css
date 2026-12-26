@@ -279,7 +279,7 @@ main,
 .shortcut,
 .pair,
 .runStatus,
-.console > div:first-child {
+.consoleTitle {
   display: flex;
   align-items: center;
 }
@@ -863,6 +863,7 @@ main {
   margin-left: auto;
 }
 footer {
+  flex: none;
   height: 29px;
   border-top: 1px solid var(--line);
   padding: 0 9px;
@@ -1911,10 +1912,34 @@ iframe {
 .runResults {
   min-height: 340px;
 }
+.layout:has(+ .console) {
+  overflow: clip;
+}
 .console {
-  height: 28vh;
+  position: relative;
+  flex: 0 1 auto;
   border-top: 1px solid var(--edge);
-  padding: 8px 16px;
+  padding: 0 16px;
+}
+.console .handle {
+  position: absolute;
+  inset: -6px 0 auto;
+  height: 10px;
+  margin: 0;
+  z-index: 5;
+}
+.consoleTitle {
+  flex: 0 0 33px;
+}
+.consoleTitle span {
+  font-size: 12px;
+  color: var(--mid);
+}
+.console .scroll {
+  flex: 1;
+}
+.console .scroll > :last-child {
+  margin-bottom: 8px;
 }
 .console pre {
   margin: 3px 0;

@@ -16,7 +16,6 @@ import {
   Eye,
   Box,
   Folder,
-  X,
   Check,
   ChevronsDownUp,
   FolderOpen,
@@ -52,6 +51,7 @@ import { Response } from './Response'
 import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { OpenTabs } from './OpenTabs'
+import { ConsolePanel } from './ConsolePanel'
 import type { TabStatus } from './CollectionFilters'
 import {
   FooterButton,
@@ -226,6 +226,8 @@ function App({ initial }: { initial: Workspace }) {
   const [results, setResults] = useState<Record<string, Result>>({})
   const [history, setHistory] = useState<RecordLine[]>([])
   const [consoleOpen, showConsole] = useState(false)
+  const [consoleHeight, setConsoleHeight] = useLocal<number | null>('consoleHeight', null)
+  const tabStrip = useRef<HTMLDivElement>(null)
   const [dialog, dialogSet] = useState('')
   const [captureSource, setCaptureSource] = useState<PickSource>({})
   const [target, setTarget] = useState<Entry>()
@@ -738,7 +740,7 @@ function App({ initial }: { initial: Workspace }) {
           />
         )}
         <main>
-          <div className="tabstrip">
+          <div className="tabstrip" ref={tabStrip}>
             <OpenTabs
               entries={tabNodes}
               active={active}
@@ -834,25 +836,21 @@ function App({ initial }: { initial: Workspace }) {
         </main>
       </div>
       {consoleOpen && (
-        <div className="console">
-          <div>
-            <strong>Postie Console</strong>
-            <div className="spacer" />
-            <button onClick={() => setHistory([])}>Clear</button>
-            <button onClick={() => showConsole(false)}>
-              <X />
-            </button>
-          </div>
-          <div className="scroll">
-            {history.map((r, i) => (
-              <pre key={i}>
-                {r.method} {r.url} · {r.code} {r.ms} ms{'\n'}
-                {[...r.logs, r.error].filter(Boolean).join('\n')}
-              </pre>
-            ))}
-            {!history.length && <p>Send a request to view logs.</p>}
-          </div>
-        </div>
+        <ConsolePanel
+          tabStrip={tabStrip}
+          height={consoleHeight}
+          resize={setConsoleHeight}
+          close={() => showConsole(false)}
+          clear={() => setHistory([])}
+        >
+          {history.map((r, i) => (
+            <pre key={i}>
+              {r.method} {r.url} · {r.code} {r.ms} ms{'\n'}
+              {[...r.logs, r.error].filter(Boolean).join('\n')}
+            </pre>
+          ))}
+          {!history.length && <p>Send a request to view logs.</p>}
+        </ConsolePanel>
       )}
       <footer>
         <FooterButton

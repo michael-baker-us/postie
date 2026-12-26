@@ -63,6 +63,8 @@ Click the outlined split icon in the footer to switch between stacked and side-b
 
 The filled icon beside it alternates between **Split evenly (50/50)** and your last manual split, including **100/0** and **0/100**. Restoring a collapsed split brings back the labeled strip. Click the strip to reopen the pane at its previous size. Its icon mirrors the current panes. A tooltip above the button shows the request and response percentages as you drag. Hover over the button or focus it with the keyboard to see the current split and the next action. After a click, the tooltip briefly shows the new percentages. Double-click the divider to restore the default size. With the divider focused, use the arrow keys to resize, Home or End to collapse a pane, and Enter to reset.
 
+Drag the top edge of **Postie Console** to resize it. Drag down until **Release to close** appears, then release. The terminal button in the footer reopens the console at your last height. Double-click the divider to restore the default height. With the divider focused, use the up and down arrows to resize, End to maximize, Home to close, and Enter to reset.
+
 ## Body formats and headers
 
 Choose a raw format (JSON, text, CSV, JavaScript, XML, or HTML) or a form type in **Body**. Postie shows the corresponding media type in **Body** and **Headers**. The runtime generates the header when sending a nonempty body, including a fresh boundary for multipart forms. **Body → raw → CSV** sends your CSV text with `Content-Type: text/csv`. With **none**, there is no generated header.
