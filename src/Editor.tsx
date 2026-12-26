@@ -1,3 +1,4 @@
+import { Dropdown } from './Dropdown'
 import type { Trigger } from './Popover'
 import { mod } from './ControlTooltip'
 import { useState, useRef, type ReactNode } from 'react'
@@ -36,32 +37,6 @@ import { formats, contentType } from './contentType'
 import { Code } from './Code'
 import { PaneTabs, SplitView, type Layout } from './SplitView'
 import { describeConditions, sourceName } from './captureFields'
-
-export function Dropdown({
-  value,
-  options,
-  change,
-  children,
-  label,
-}: {
-  value: string
-  options: string[]
-  change: (s: string) => void
-  children?: ReactNode
-  label: string
-}) {
-  return (
-    <label className="select">
-      {children || value}
-      <ChevronDown size={14} />
-      <select aria-label={label} value={value} onChange={(e) => change(e.target.value)}>
-        {options.map((x) => (
-          <option key={x}>{x}</option>
-        ))}
-      </select>
-    </label>
-  )
-}
 
 export function Rows({
   rows = [],
@@ -234,24 +209,18 @@ function Authorization({ auth, change }: { auth?: Auth; change: (a?: Auth) => vo
     <div className="auth">
       <label>
         Auth Type
-        <select
+        <Dropdown
+          label="Auth Type"
+          options={Object.entries(types[type] ? types : { [type]: type, ...types })}
           value={type}
-          onChange={(e) => {
-            const type = e.target.value
+          change={(type) => {
             change(
               type === 'inherit'
                 ? undefined
                 : { type, [type]: type === 'apikey' ? [{ key: 'in', value: 'header' }] : [] },
             )
           }}
-        >
-          {!types[type] && <option>{type}</option>}
-          {Object.entries(types).map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+        />
       </label>
       <div>
         {!fields[type] && (
@@ -269,10 +238,15 @@ function Authorization({ auth, change }: { auth?: Auth; change: (a?: Auth) => vo
             <label key={key}>
               {key === 'in' ? 'Add to' : key}
               {key === 'in' ? (
-                <select value={value} onChange={(e) => set(key, e.target.value)}>
-                  <option value="header">Header</option>
-                  <option value="query">Query Params</option>
-                </select>
+                <Dropdown
+                  label="Add to"
+                  value={value || 'header'}
+                  change={(v) => set(key, v)}
+                  options={[
+                    ['header', 'Header'],
+                    ['query', 'Query Params'],
+                  ]}
+                />
               ) : (
                 <VariableInput
                   type={['token', 'password', 'value'].includes(key) ? 'password' : 'text'}
@@ -342,9 +316,9 @@ function Scripts({
           </button>
         ))}
         <Dropdown
-          value="Add snippet"
+          value=""
           label="Add snippet"
-          options={['Add snippet', ...Object.keys(choices)]}
+          options={Object.keys(choices)}
           change={(name) => {
             if (choices[name]) update([get(kind), choices[name]].filter(Boolean).join('\n'))
           }}
@@ -771,7 +745,7 @@ export function Editor({
                   <div className="payloadActions">
                     <Dropdown
                       label="Body format"
-                      options={Object.keys(formats)}
+                      options={Object.keys(formats).map((key) => [key, key.toUpperCase()])}
                       value={language}
                       change={(language) =>
                         update({

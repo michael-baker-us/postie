@@ -1,3 +1,4 @@
+import { choose } from './dropdown'
 import { expect, test } from '@playwright/test'
 
 test('sidebar section, visibility and console layout survive reloads in both directions', async ({
@@ -53,8 +54,8 @@ test('response display preferences survive reloads and switching requests', asyn
   const format = response.getByLabel('Response format')
   const raw = response.getByRole('button', { name: 'Raw', exact: true })
   await expect(wrap).toHaveAttribute('aria-pressed', 'true')
-  await expect(format).toHaveValue('Auto')
-  await format.selectOption('Text')
+  await expect(format).toHaveAttribute('value', 'Auto')
+  await choose(format, 'Text')
   await wrap.click()
   await raw.click()
   await response.getByRole('button', { name: /Headers/ }).click()
@@ -67,7 +68,7 @@ test('response display preferences survive reloads and switching requests', asyn
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(raw).toHaveClass(/chosen/)
   await response.getByRole('button', { name: 'Pretty', exact: true }).click()
-  await expect(format).toHaveValue('Text')
-  await format.selectOption('Auto')
+  await expect(format).toHaveAttribute('value', 'Text')
+  await choose(format, 'Auto')
   await expect(response.locator('.toolbar .select')).toHaveText(/^JSON/)
 })

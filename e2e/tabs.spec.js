@@ -1,3 +1,4 @@
+import { choose } from './dropdown'
 import { test, expect } from '@playwright/test'
 
 const products = 'Get all products'
@@ -710,7 +711,7 @@ test('collection, folder and environment drafts have sidebar markers', async ({ 
     await page.locator('.tree').getByText(name, { exact: true }).click(rightClick)
     await page.locator('.menu').getByText('Open', { exact: true }).click()
     await page.locator('.reqTabs').getByText('Scripts').click()
-    await page.getByLabel('Add snippet').selectOption('Set timestamp')
+    await choose(page.getByLabel('Add snippet'), 'Set timestamp')
     await expect(indicator(page, name).locator('[data-tip="Unsaved changes"]')).toBeVisible()
   }
   await page.locator('nav').getByText('Environments').click()

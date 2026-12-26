@@ -1,3 +1,4 @@
+import { Dropdown } from './Dropdown'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Check, Copy, Info, RefreshCw, Variable, X } from 'lucide-react'
 import { resolveCapture } from '../server/resolveCapture.js'
@@ -148,6 +149,9 @@ export function CaptureForm({
     scope === 'collection' && environment?.values?.some((v) => v.key === key && !v.disabled)
   const invalid = !key || /[{}\r\n]/.test(key)
   const noEnv = scope === 'environment' && !environment
+  const scopes: [string, string][] = [['collection', 'Collection · session only']]
+  if (environment || noEnv)
+    scopes.unshift(['environment', 'Environment · ' + (environment?.name || 'None selected')])
   const failed = !!match && !(result.code && result.code >= 200 && result.code < 300)
   const unavailable = preview.value == null || noEnv || failed
   const value = unavailable || pending ? undefined : serialize(preview.value)
@@ -222,35 +226,33 @@ export function CaptureForm({
         <div className="variableTarget">
           <label>
             Variable name
-            <input
-              ref={nameInput}
-              autoFocus
-              required
-              aria-invalid={invalid}
-              aria-describedby={invalid ? 'captureNameError' : undefined}
+            <Dropdown
+              label="Variable name"
               value={name}
-              list="captureNames"
-              placeholder="e.g. productId"
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => {
+              options={[...new Set(options?.map((v) => v.key).filter(Boolean))]}
+              input={{
+                ref: nameInput,
+                autoFocus: true,
+                required: true,
+                'aria-invalid': invalid,
+                'aria-describedby': invalid ? 'captureNameError' : undefined,
+                placeholder: 'e.g. productId',
+                onFocus: (e) => e.target.select(),
+              }}
+              change={(value) => {
                 setCustomName(true)
-                rename(e.target.value)
+                rename(value)
               }}
             />
           </label>
-          <datalist id="captureNames">
-            {options?.map((v, i) => (
-              <option key={i} value={v.key} />
-            ))}
-          </datalist>
           <label>
             Save to
-            <select value={scope} onChange={(e) => setScope(e.target.value as Capture['scope'])}>
-              {(environment || noEnv) && (
-                <option value="environment">Environment · {environment?.name || 'None selected'}</option>
-              )}
-              <option value="collection">Collection · session only</option>
-            </select>
+            <Dropdown
+              label="Save to"
+              value={scope}
+              change={(key) => setScope(key as Capture['scope'])}
+              options={scopes}
+            />
           </label>
         </div>
         {invalid ? (

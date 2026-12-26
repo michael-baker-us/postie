@@ -1,3 +1,4 @@
+import { Dropdown } from './Dropdown'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -181,18 +182,19 @@ export function FieldPicker({
               </button>
             )}
           </div>
-          <select
-            aria-label="Filter by type"
+          <Dropdown
+            label="Filter by type"
             value={filter}
-            onChange={(e) => reset(query, e.target.value)}
-          >
-            <option value="all">All types</option>
-            <option value="string">Text</option>
-            <option value="number">Numbers</option>
-            <option value="boolean">Booleans</option>
-            <option value="array">Arrays</option>
-            <option value="object">Objects</option>
-          </select>
+            change={(type) => reset(query, type)}
+            options={[
+              ['all', 'All types'],
+              ['string', 'Text'],
+              ['number', 'Numbers'],
+              ['boolean', 'Booleans'],
+              ['array', 'Arrays'],
+              ['object', 'Objects'],
+            ]}
+          />
         </div>
         <div className="fieldHead">
           <span>Response field</span>

@@ -1,3 +1,4 @@
+import { choose } from './dropdown'
 import { test, expect } from '@playwright/test'
 import { json } from 'node:stream/consumers'
 test('open workspace, run tests and inspect results', async ({ page }) => {
@@ -84,7 +85,7 @@ test('create a collection, folder and POST request, move it and reload', async (
   await page.getByLabel('Actions for Shopping').click()
   await page.locator('.menu').getByText('Add request', { exact: true }).click()
   await create('Send order')
-  await page.getByLabel('HTTP method').selectOption('POST')
+  await choose(page.getByLabel('HTTP method'), 'POST')
   await page.getByLabel('Request URL').fill('{{postieOrigin}}/demo/orders')
   await page.getByText('Body', { exact: true }).first().click()
   await page.getByText('raw', { exact: true }).first().click()
@@ -94,7 +95,7 @@ test('create a collection, folder and POST request, move it and reload', async (
   await expect(page.getByText('Saved to local files')).toBeVisible()
   await page.getByLabel('Actions for Send order').click()
   await page.getByText('Move to…').click()
-  await page.getByRole('dialog').locator('select').selectOption({ label: 'Local tests' })
+  await choose(page.getByRole('dialog').getByRole('combobox'), 'Local tests')
   await page.getByRole('dialog').getByText('Save', { exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()

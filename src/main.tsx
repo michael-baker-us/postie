@@ -1,3 +1,4 @@
+import { Dropdown, folderOption } from './Dropdown'
 import { read, useLocal, useStoredState } from './preferences'
 import { ControlTooltip, mod } from './ControlTooltip'
 import { popoverTrigger, type PopoverName } from './Popover'
@@ -1310,16 +1311,17 @@ function App({ initial }: { initial: Workspace }) {
               {dialog === 'move' ? (
                 <label>
                   Move {target?.name} to
-                  <select value={parent} onChange={(e) => setParent(e.target.value)}>
-                    {target?.item && <option value="">Top level</option>}
-                    {folders
-                      .filter((i) => ![...i.parents, i.node].some((n) => n.id === target?.id))
-                      .map((i) => (
-                        <option key={i.node.id} value={i.node.id}>
-                          {[...i.parents, i.node].map((n) => n.name).join(' / ')}
-                        </option>
-                      ))}
-                  </select>
+                  <Dropdown
+                    label={'Move ' + target?.name + ' to'}
+                    value={parent}
+                    change={setParent}
+                    options={[
+                      ...(target?.item ? [['', 'Top level'] as [string, string]] : []),
+                      ...folders
+                        .filter((i) => ![...i.parents, i.node].some((n) => n.id === target?.id))
+                        .map(folderOption),
+                    ]}
+                  />
                   {target?.item && (
                     <small>
                       {parent
@@ -1349,13 +1351,12 @@ function App({ initial }: { initial: Workspace }) {
                   {['folder', 'request'].includes(dialog) && (
                     <label>
                       Save to
-                      <select value={parent} onChange={(e) => setParent(e.target.value)}>
-                        {folders.map((i) => (
-                          <option key={i.node.id} value={i.node.id}>
-                            {[...i.parents, i.node].map((n) => n.name).join(' / ')}
-                          </option>
-                        ))}
-                      </select>
+                      <Dropdown
+                        label="Save to"
+                        value={parent}
+                        change={setParent}
+                        options={folders.map(folderOption)}
+                      />
                     </label>
                   )}
                 </>

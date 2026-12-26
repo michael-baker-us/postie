@@ -1,3 +1,4 @@
+import { Dropdown } from './Dropdown'
 import { useMemo, useState } from 'react'
 import { ListFilter, Plus, X } from 'lucide-react'
 import { readPath } from '../server/resolveCapture.js'
@@ -112,60 +113,51 @@ export function Conditions({
         <div className="conditionBox">
           <div className="conditionTop">
             Match
-            <select
-              aria-label="Match conditions"
+            <Dropdown
+              label="Match conditions"
               value={match.mode}
-              onChange={(e) => change({ ...match, mode: e.target.value as Match['mode'] })}
-            >
-              <option value="all">all</option>
-              <option value="any">any</option>
-            </select>
+              options={['all', 'any']}
+              change={(key) => change({ ...match, mode: key as Match['mode'] })}
+            />
             of the following
             {arrays.length > 1 && (
               <>
                 <div className="spacer" /> In
-                <select
-                  aria-label="Array to search"
-                  value={at}
-                  onChange={(e) => start(Number(e.target.value))}
-                >
-                  {arrays.map((i) => (
-                    <option key={i} value={i}>
-                      {pathName(path.slice(0, i)) || 'Root array'}
-                    </option>
-                  ))}
-                </select>
+                <Dropdown
+                  label="Array to search"
+                  value={String(at)}
+                  change={(key) => start(Number(key))}
+                  options={arrays.map((i) => [String(i), pathName(path.slice(0, i)) || 'Root array'])}
+                />
               </>
             )}
           </div>
           {match.conditions.map(({ path, op, value }, i) => {
             const choice = options.get(JSON.stringify(path))!
-            const id = 'conditionValues' + i
             return (
               <div className="conditionRow" key={i}>
-                <select
-                  aria-label={'Condition field ' + (i + 1)}
+                <Dropdown
+                  label={'Condition field ' + (i + 1)}
                   value={JSON.stringify(path)}
-                  onChange={(e) => {
-                    const selected = options.get(e.target.value)!
+                  options={[...options].map(([key, c]) => [
+                    key,
+                    pathName(c.path) || (array ? 'Item' : 'Response'),
+                  ])}
+                  change={(key) => {
+                    const selected = options.get(key)!
                     update(i, {
                       path: selected.path,
                       op: selected.bool || selected.values.size ? 'eq' : 'exists',
                       value: selected.bool ? 'true' : '',
                     })
                   }}
-                >
-                  {[...options].map(([key, c]) => (
-                    <option value={key} key={key}>
-                      {pathName(c.path) || (array ? 'Item' : 'Response')}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  aria-label={'Comparison ' + (i + 1)}
+                />
+                <Dropdown
+                  label={'Comparison ' + (i + 1)}
                   value={op}
-                  onChange={(e) => {
-                    const op = e.target.value as Condition['op']
+                  options={Object.entries(operators)}
+                  change={(key) => {
+                    const op = key as Condition['op']
                     const boolean = choice.bool && (op === 'eq' || op === 'ne')
                     update(i, {
                       op,
@@ -178,38 +170,25 @@ export function Conditions({
                           : '',
                     })
                   }}
-                >
-                  {Object.entries(operators).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                />
                 {!needsValue(op) ? (
                   <span />
                 ) : choice.bool && (op === 'eq' || op === 'ne') ? (
-                  <select
-                    aria-label={'Condition value ' + (i + 1)}
+                  <Dropdown
+                    label={'Condition value ' + (i + 1)}
                     value={value}
-                    onChange={(e) => update(i, { value: e.target.value })}
-                  >
-                    <option value="true">true</option>
-                    <option value="false">false</option>
-                  </select>
+                    change={(value) => update(i, { value })}
+                    options={['true', 'false']}
+                  />
                 ) : (
-                  <input
-                    aria-label={'Condition value ' + (i + 1)}
-                    placeholder={numeric(op) ? 'Number' : 'Value'}
-                    list={id}
+                  <Dropdown
+                    label={'Condition value ' + (i + 1)}
+                    input={{ placeholder: numeric(op) ? 'Number' : 'Value' }}
+                    options={[...choice.values].filter(Boolean)}
                     value={value}
-                    onChange={(e) => update(i, { value: e.target.value })}
+                    change={(value) => update(i, { value })}
                   />
                 )}
-                <datalist id={id}>
-                  {[...choice.values].map((v) => (
-                    <option key={v} value={v} />
-                  ))}
-                </datalist>
                 <button
                   type="button"
                   data-tip=""
@@ -242,15 +221,16 @@ export function Conditions({
             {array && (
               <>
                 <div className="spacer" /> If several match
-                <select
-                  aria-label="If several match"
+                <Dropdown
+                  label="If several match"
                   value={match.pick}
-                  onChange={(e) => change({ ...match, pick: e.target.value as Match['pick'] })}
-                >
-                  <option value="unique">Keep previous value</option>
-                  <option value="first">Use first match</option>
-                  <option value="last">Use last match</option>
-                </select>
+                  change={(key) => change({ ...match, pick: key as Match['pick'] })}
+                  options={[
+                    ['unique', 'Keep previous value'],
+                    ['first', 'Use first match'],
+                    ['last', 'Use last match'],
+                  ]}
+                />
               </>
             )}
           </div>

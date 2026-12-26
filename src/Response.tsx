@@ -17,7 +17,7 @@ import {
 import type { PickSource } from './Capture'
 import { displaySize, download, type Result } from './model'
 import { Code } from './Code'
-import { Dropdown } from './Editor'
+import { Dropdown } from './Dropdown'
 import { PaneTabs } from './SplitView'
 
 export function Assertions({ result }: { result: Result }) {

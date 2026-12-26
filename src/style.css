@@ -84,8 +84,7 @@ body {
 }
 button,
 input,
-textarea,
-select {
+textarea {
   font: inherit;
   letter-spacing: inherit;
   color: inherit;
@@ -95,7 +94,6 @@ select {
   min-width: 0;
 }
 button,
-.select,
 .check,
 .modes label {
   display: inline-flex;
@@ -113,8 +111,7 @@ button {
   font-weight: 500;
   flex: none;
 }
-button:hover:not(:disabled),
-.select:hover {
+button:hover:not(:disabled) {
   background: var(--hover);
   color: var(--text);
 }
@@ -1309,22 +1306,80 @@ footer .localStatus {
   background: var(--line);
   width: 1px;
 }
+.dropdown {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  text-transform: none;
+}
 .select {
   gap: 8px;
-  position: relative;
   padding: 5px 8px;
-  border-radius: 4px;
+  color: inherit;
+  font-weight: inherit;
 }
-.select select {
+.select > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.select[aria-expanded='true'] {
+  background: var(--hover);
+}
+.dropdown svg {
+  flex: none;
+}
+.dropdown > input + svg {
+  pointer-events: none;
   position: absolute;
-  inset: 0;
-  cursor: pointer;
-  opacity: 0;
-  width: 100%;
+  right: 9px;
+  top: calc(50% - 7px);
+  color: var(--mid);
 }
-.select option {
+.capture .dropdown > input:not([type='checkbox']):has(+ svg) {
+  padding-right: 28px;
+}
+.dropdownList {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(520px, 100vw - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
   color: var(--text);
   background: var(--bg);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 5px 20px #0002;
+  font:
+    450 13px/1.45 Inter,
+    sans-serif;
+  text-align: left;
+  white-space: normal;
+}
+.dropdownList [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 116px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  user-select: none;
+  cursor: pointer;
+}
+.dropdownList [aria-selected='true'] {
+  color: var(--blue);
+  font-weight: 550;
+}
+.dropdownList [data-active='true'] {
+  background: var(--hover);
+}
+.verb .dropdown {
+  height: 100%;
 }
 .verb .select {
   height: 100%;
@@ -1332,7 +1387,7 @@ footer .localStatus {
   justify-content: space-between;
   padding: 0 15px;
 }
-.verb .select:hover {
+.verb .select:hover:not(:disabled) {
   color: inherit;
 }
 .verb .select svg {
@@ -1546,9 +1601,9 @@ mark {
   text-transform: capitalize;
 }
 .auth input,
-.auth select,
+.auth .select,
 .form input:not([type='checkbox']),
-.form select,
+.form .select,
 textarea {
   border: 1px solid var(--edge);
   padding: 8px 10px;
@@ -1575,7 +1630,7 @@ textarea:focus {
   width: 141px;
   flex: none;
 }
-.scripts > div:first-child :is(button, .select) {
+.scripts > div:first-child button {
   display: flex;
   justify-content: flex-start;
   padding: 8px 12px;
@@ -1673,8 +1728,7 @@ textarea:focus {
   height: 100%;
   opacity: 0;
 }
-.bodyModes label:has(:focus-visible),
-.payloadToolbar .select:has(:focus-visible) {
+.bodyModes label:has(:focus-visible) {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
@@ -2342,7 +2396,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   border-right: 1px solid var(--line);
 }
 .runSetup input,
-.runSetup select {
+.runSetup .select {
   max-width: 100%;
 }
 .pair {
@@ -2514,7 +2568,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   .gridrow > * {
     padding: 0 7px;
   }
-  .modes button {
+  .modes button:not(.select) {
     font-size: 0;
     gap: 0;
   }
@@ -2747,7 +2801,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     width: auto;
     overflow-x: auto;
   }
-  .scripts > div:first-child :is(button, .select) {
+  .scripts > div:first-child button {
     width: auto;
     padding: 5px 8px;
   }
@@ -3039,7 +3093,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   min-height: 0;
 }
 .capture input:not([type='checkbox']),
-.capture select,
+.capture .select,
 .pickerSearch {
   background: var(--bg);
   border: 1px solid var(--edge);
@@ -3049,12 +3103,19 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   font-size: 13px;
   font-weight: 400;
 }
-.capture select {
-  cursor: pointer;
-  padding-right: 5px;
+.capture .select,
+.form .select,
+.auth .select {
+  justify-content: space-between;
+  color: var(--text);
+  padding-right: 8px;
+}
+:is(.capture, .form, .auth) .select:is(:hover:not(:disabled), [aria-expanded='true']) {
+  border-color: var(--blue);
+  background: var(--bg);
 }
 .capture input:focus,
-.capture select:focus,
+.capture .select:focus,
 .pickerSearch:focus-within {
   border-color: var(--blue);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 12%, transparent);
@@ -3215,14 +3276,14 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     sans-serif;
 }
 .fieldPicker .pickerSearch,
-.fieldPicker .pickerTools select {
+.fieldPicker .pickerTools .select {
   height: 34px;
 }
 .fieldPicker .pickerSearch input[aria-label],
-.fieldPicker .pickerTools select {
+.fieldPicker .pickerTools .select {
   font-size: 13px;
 }
-.fieldPicker .pickerTools select {
+.fieldPicker .pickerTools .select {
   min-width: 130px;
 }
 @container (width < 760px) {
@@ -3246,7 +3307,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   .pickerTools {
     padding-inline: 14px;
   }
-  .fieldPicker .pickerTools select {
+  .fieldPicker .pickerTools .select {
     min-width: 96px;
   }
 }
@@ -3360,12 +3421,12 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   gap: 7px;
 }
 .capture .conditionBox input:not([type='checkbox']),
-.capture .conditionBox select {
+.capture .conditionBox .select {
   height: 32px;
   font-size: 12px;
   padding-left: 7px;
 }
-.conditionBox :is(.conditionTop, .conditionBottom) select {
+.conditionBox :is(.conditionTop, .conditionBottom) .select {
   color: var(--blue);
   font-weight: 550;
   height: 26px;
@@ -3374,13 +3435,10 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   background: transparent;
   max-width: 190px;
 }
-.conditionBottom button {
+.conditionBottom > button {
   padding: 3px 0;
 }
-.conditionBox option {
-  color: var(--text);
-  background: var(--bg);
-}
+
 .capturePreview {
   padding: 11px 13px;
   border-radius: 7px;

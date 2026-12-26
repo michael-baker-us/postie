@@ -1,3 +1,4 @@
+import { choose } from './dropdown'
 import { expect, test } from '@playwright/test'
 
 const row = (page, name) => page.locator('.tree').filter({ has: page.getByText(name, { exact: true }) })
@@ -148,9 +149,7 @@ test('a collection becomes a folder in the runner and export, then converts back
   expect(nested.id).toBe('payments')
   expect(nested.item.map((n) => n.name)).toEqual(['List payments', 'Get payment'])
   await page.getByText('Runner', { exact: true }).click()
-  await expect(page.locator('option[value="payments"]')).toHaveText(
-    'Storefront API / Authentication / Payments API',
-  )
+  await choose(page.getByLabel('Collection or folder'), 'Storefront API / Authentication / Payments API')
   await expect(
     page.getByRole('dialog').getByRole('checkbox', { name: 'GET List payments' }),
   ).toBeChecked()
@@ -184,8 +183,9 @@ test('drop near the edge of a folder label to nest, then use Move to for another
   await row(page, 'Orders').click({ button: 'right' })
   await page.getByText('Move to…', { exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.locator('option[value="products"]')).toHaveCount(0)
-  await dialog.locator('select').selectOption('customers')
+  await dialog.getByRole('combobox').click()
+  await expect(dialog.getByRole('option', { name: /Products/ })).toHaveCount(0)
+  await dialog.getByRole('option', { name: 'Storefront API / Customers', exact: true }).click()
   await dialog.getByText('Save', { exact: true }).click()
   await expect(children(page, 'Customers').last()).toHaveText('Orders')
   await page.reload()
@@ -200,7 +200,7 @@ test('convert a folder and collection in both directions from Move to', async ({
   async function moveTo(label) {
     await orders.click({ button: 'right' })
     await page.getByText('Move to…', { exact: true }).click()
-    await dialog.locator('select').selectOption({ label })
+    await choose(dialog.getByRole('combobox'), label)
     await dialog.getByText('Save', { exact: true }).click()
     await expect(dialog).toBeHidden()
   }
@@ -213,7 +213,8 @@ test('convert a folder and collection in both directions from Move to', async ({
   await expect(children(page, 'Orders').first()).toHaveText('Get all orders')
   await row(page, 'Get all orders').click({ button: 'right' })
   await page.getByText('Move to…', { exact: true }).click()
-  await expect(dialog.locator('option[value=""]')).toHaveCount(0)
+  await dialog.getByRole('combobox').click()
+  await expect(dialog.getByRole('option', { name: 'Top level' })).toHaveCount(0)
 })
 
 test('open editor follows a collection into a folder and back via empty tree space', async ({

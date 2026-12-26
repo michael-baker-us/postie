@@ -1,3 +1,4 @@
+import { Dropdown, folderOption } from './Dropdown'
 import { useState } from 'react'
 import { Play, CheckCircle2, XCircle, ChevronRight, Square } from 'lucide-react'
 import {
@@ -137,30 +138,27 @@ export function Runner({
       <div className="form">
         <label>
           Collection or folder
-          <select
-            value={folder}
-            onChange={(e) => {
-              setFolder(e.target.value)
+          <Dropdown
+            label="Collection or folder"
+            value={folder ?? ''}
+            options={folders.map(folderOption)}
+            change={(id) => {
+              setFolder(id)
               exclude([])
             }}
-          >
-            {folders.map(({ node, parents }) => (
-              <option key={node.id} value={node.id}>
-                {[...parents, node].map((n) => n.name).join(' / ')}
-              </option>
-            ))}
-          </select>
+          />
         </label>
         <label>
           Environment
-          <select value={envId} onChange={(e) => setEnv(e.target.value)}>
-            <option value="">No environment</option>
-            {ws.environments.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.name}
-              </option>
-            ))}
-          </select>
+          <Dropdown
+            label="Environment"
+            value={envId}
+            change={setEnv}
+            options={[
+              ['', 'No environment'],
+              ...ws.environments.map((n): [string, string] => [n.id, n.name]),
+            ]}
+          />
         </label>
         <div className="pair">
           <label>

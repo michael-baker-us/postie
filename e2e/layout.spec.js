@@ -1,3 +1,4 @@
+import { choose } from './dropdown'
 import { test, expect } from '@playwright/test'
 
 test('compact navigation fits at narrow widths and resizing the sidebar follows the pointer', async ({
@@ -177,7 +178,7 @@ test('Headers follows the body format and preserves manual Content-Type override
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.getByText('201 Created')).toBeVisible()
   await page.screenshot({ path: 'test-results/body-side.png' })
-  await page.getByLabel('Body format').selectOption('csv')
+  await choose(page.getByLabel('Body format'), 'CSV')
   const editor = request.locator('.bodyeditor .cm-content')
   await editor.click()
   await page.keyboard.press('ControlOrMeta+a')
@@ -189,7 +190,7 @@ test('Headers follows the body format and preserves manual Content-Type override
   await expect(page.locator('.response .cm-content')).toContainText('text/csv')
   await expect(page.locator('.response .cm-content')).toContainText('1,Jo')
   await body()
-  await page.getByLabel('Body format').selectOption('xml')
+  await choose(page.getByLabel('Body format'), 'XML')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.locator('.response .cm-content')).toContainText('application/xml')
   await page.getByLabel('Generate code').click()
@@ -201,7 +202,7 @@ test('Headers follows the body format and preserves manual Content-Type override
   await request.getByLabel('Key 2', { exact: true }).fill('content-type')
   await request.getByLabel('Value 2', { exact: true }).fill('application/custom')
   await body()
-  await page.getByLabel('Body format').selectOption('html')
+  await choose(page.getByLabel('Body format'), 'HTML')
   await expect(request.locator('.bodyeditor')).not.toContainText('Content-Type')
   await headers()
   await expect(request.locator('.generated')).toHaveCount(0)
