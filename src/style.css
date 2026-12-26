@@ -1596,12 +1596,40 @@ textarea:focus {
 .modes {
   flex: none;
   min-height: 42px;
-  gap: 16px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  gap: 6px;
   font-size: 12px;
 }
 .modes .select,
 .modes button {
   color: var(--blue);
+}
+.bodyModes {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bodyModes label {
+  position: relative;
+  gap: 0;
+  color: var(--mid);
+}
+.bodyModes label:hover:not(.chosen) {
+  color: var(--text);
+  background: var(--hover);
+}
+.bodyModes input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.bodyModes label:has(:focus-visible),
+.modes .select:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
 }
 .center {
   text-align: center;
@@ -1751,17 +1779,18 @@ textarea:focus {
   gap: 2px;
   margin-right: 4px;
 }
-.segmented button {
+.segmented :is(button, label) {
   font-size: 12px;
   font-weight: 450;
   padding: 3px 11px;
   border-radius: 4px;
 }
-.segmented button.chosen {
+.segmented :is(button, label).chosen {
   box-shadow:
     0 1px 3px #0002,
     0 0 0 1px #00000006;
   background: var(--bg);
+  color: var(--text);
   font-weight: 530;
 }
 .toolbar .select {
@@ -2382,9 +2411,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   .tabs button {
     font-size: 12px;
   }
-  .modes {
-    gap: 8px;
-  }
 }
 @container (width < 665px) {
   .horizontal .responseHeader:has(.tabs) {
@@ -2425,11 +2451,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   }
   .gridrow > * {
     padding: 0 7px;
-  }
-  .modes {
-    flex-wrap: wrap;
-    padding: 6px 0;
-    gap: 6px 10px;
   }
   .modes button {
     font-size: 0;
@@ -2640,12 +2661,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   .toolbar > button {
     padding: 4px;
   }
-  .segmented button {
+  .segmented :is(button, label) {
     padding: 3px 6px;
-  }
-  .modes label {
-    font-size: 11px;
-    gap: 4px;
   }
   .gridrow {
     grid-template-columns: 30px 1fr 1.25fr 1fr 30px;
@@ -2671,6 +2688,28 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   }
   .headerlist b {
     width: 35%;
+  }
+}
+@container (width < 420px) {
+  .encodingPrefix {
+    display: none;
+  }
+}
+@container (width < 238px) {
+  .segmented.bodyModes {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    margin-right: 0;
+  }
+  .bodyModes label {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+}
+@container (width < 145px) {
+  .segmented.bodyModes {
+    grid-template-columns: 1fr;
   }
 }
 @container (width < 380px) {

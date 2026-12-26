@@ -755,12 +755,22 @@ export function Editor({
           {tab === 'Body' && (
             <div className="bodyeditor">
               <div className="modes">
-                {['none', 'formdata', 'urlencoded', 'raw'].map((m) => (
-                  <label key={m}>
-                    <input type="radio" checked={mode === m} onChange={() => selectBody(m)} />
-                    {m === 'formdata' ? 'form-data' : m === 'urlencoded' ? 'x-www-form-urlencoded' : m}
-                  </label>
-                ))}
+                <div className="segmented bodyModes" role="radiogroup" aria-label="Body type">
+                  {['none', 'formdata', 'urlencoded', 'raw'].map((m) => (
+                    <label key={m} className={mode === m ? 'chosen' : undefined}>
+                      <input
+                        type="radio"
+                        name="bodyMode"
+                        aria-label={m === 'urlencoded' ? 'x-www-form-urlencoded' : undefined}
+                        value={m}
+                        checked={mode === m}
+                        onChange={() => selectBody(m)}
+                      />
+                      {m === 'urlencoded' && <span className="encodingPrefix">x-www-form-</span>}
+                      {m === 'formdata' ? 'form-data' : m}
+                    </label>
+                  ))}
+                </div>
                 {mode === 'raw' && (
                   <Dropdown
                     label="Body format"
@@ -781,6 +791,7 @@ export function Editor({
                 {mode === 'raw' && language === 'json' && (
                   <button
                     data-tip="Beautify JSON"
+                    aria-label="Beautify"
                     onClick={() => {
                       try {
                         update({
