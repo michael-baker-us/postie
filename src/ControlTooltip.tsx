@@ -22,6 +22,8 @@ export function useTooltipDismiss(active: boolean, dismiss: () => void) {
 }
 
 function keycap(keys: string) {
+  if (keys === 'ArrowUp') return '↑'
+  if (keys === 'ArrowDown') return '↓'
   const primary = keys.split(' ')[0]
   return mac
     ? primary.replace('Meta+Shift+', '⇧⌘').replace('Meta+', '⌘').replace('Shift+', '⇧')

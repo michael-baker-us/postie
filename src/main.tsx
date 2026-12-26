@@ -1,3 +1,4 @@
+import { TimeoutField } from './NumberField'
 import { Dropdown, folderOption } from './Dropdown'
 import { read, useLocal, useStoredState } from './preferences'
 import { ControlTooltip, mod } from './ControlTooltip'
@@ -232,6 +233,7 @@ function App({ initial }: { initial: Workspace }) {
   const [captureSource, setCaptureSource] = useState<PickSource>({})
   const [target, setTarget] = useState<Entry>()
   const [name, setName] = useState('')
+  const [missingName, setMissingName] = useState(false)
   const [parent, setParent] = useState('')
   const [toast, notify] = useState('')
   const timer = useRef<number>(0)
@@ -412,6 +414,7 @@ function App({ initial }: { initial: Workspace }) {
           ? node
           : parents.at(-1) || (info?.node.item ? info.node : folders[0]?.node)
     setParent(group?.id || '')
+    setMissingName(false)
     setName(
       action === 'rename'
         ? node!.name
@@ -786,7 +789,7 @@ function App({ initial }: { initial: Workspace }) {
       if (!(field instanceof Element)) return
       // Leave temporary form/search fields and unapplied bulk text to their own editors.
       if (
-        field.closest('.bulk, .cm-panels, .tabMenu') ||
+        field.closest('.bulk, .cm-panels, .tabMenu, .crumbs input, .clearRows') ||
         (field.matches('input,textarea,[contenteditable=true]') &&
           !field.closest('.request, .requestHead'))
       )
@@ -1000,6 +1003,7 @@ function App({ initial }: { initial: Workspace }) {
                 send={send}
                 busy={busy}
                 code={popup('code')}
+                message={message}
                 runner={() => action('run', entry.item ? entry : parents[0])}
                 settings={popup('requestSettings')}
                 capture={
@@ -1214,16 +1218,10 @@ function App({ initial }: { initial: Workspace }) {
             </div>
           ) : dialog === 'settings' || dialog === 'requestSettings' ? (
             <div className="form">
-              <label>
-                Request timeout (ms)
-                <input
-                  type="number"
-                  min={1}
-                  max={300000}
-                  value={config.timeout}
-                  onChange={(e) => setConfig({ ...config, timeout: +e.target.value })}
-                />
-              </label>
+              <TimeoutField
+                value={config.timeout}
+                save={(timeout) => setConfig({ ...config, timeout })}
+              />
               <label className="check">
                 <input
                   type="checkbox"
@@ -1302,9 +1300,16 @@ function App({ initial }: { initial: Workspace }) {
             <CodeSnippet entry={entry} environment={environment} origin={initial.origin} />
           ) : (
             <form
+              noValidate
+              autoComplete="off"
               className="form"
               onSubmit={(e) => {
                 e.preventDefault()
+                if (!['close', 'delete', 'move'].includes(dialog) && !name.trim()) {
+                  setMissingName(true)
+                  e.currentTarget.querySelector('input')?.focus()
+                  return
+                }
                 submit()
               }}
             >
@@ -1342,11 +1347,22 @@ function App({ initial }: { initial: Workspace }) {
                     Name
                     <input
                       autoFocus
+                      aria-label="Name"
                       required
+                      aria-invalid={missingName}
+                      aria-describedby={missingName ? 'name-error' : undefined}
                       value={name}
                       onFocus={(e) => e.target.select()}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value)
+                        setMissingName(false)
+                      }}
                     />
+                    {missingName && (
+                      <small className="fieldError" id="name-error" role="alert">
+                        Enter a name.
+                      </small>
+                    )}
                   </label>
                   {['folder', 'request'].includes(dialog) && (
                     <label>
@@ -1380,7 +1396,7 @@ function App({ initial }: { initial: Workspace }) {
         </Modal>
       )}
       {toast && (
-        <div className="toast" onClick={() => notify('')}>
+        <div className="toast" role="status" onClick={() => notify('')}>
           {toast}
         </div>
       )}

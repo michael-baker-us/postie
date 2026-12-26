@@ -241,7 +241,7 @@ export function Response({
           </div>
           {mode === 'Preview' ? (
             <iframe
-              title="Preview"
+              aria-label="Preview"
               sandbox=""
               srcDoc={
                 '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:;">' +

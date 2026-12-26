@@ -1,6 +1,7 @@
 import { Dropdown, folderOption } from './Dropdown'
-import { useState } from 'react'
-import { Play, CheckCircle2, XCircle, ChevronRight, Square } from 'lucide-react'
+import { NumberField, useNumberField } from './NumberField'
+import { useState, useRef } from 'react'
+import { Play, CheckCircle2, XCircle, ChevronRight, Square, Upload, X } from 'lucide-react'
 import {
   flatten,
   selected,
@@ -42,10 +43,34 @@ export function Runner({
   const requests = flatten(info?.node.item || []).filter((i) => i.node.request)
   const [excluded, exclude] = useState<string[]>([])
   const ids = new Set(requests.map((i) => i.node.id).filter((id) => !excluded.includes(id)))
-  const [iterations, setIterations] = useState(1)
-  const [delay, setDelay] = useState(0)
+  const iterations = useNumberField(1, 1, 1000)
+  const delay = useNumberField(0, 0, 60000)
   const [stop, setStop] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File>()
+  const [fileError, setFileError] = useState('')
   const [data, setData] = useState<object[]>()
+  async function loadFile(next?: File) {
+    setFile(next)
+    setData(undefined)
+    setFileError('')
+    if (!next) return
+    try {
+      const parsed = JSON.parse(await next.text())
+      if (
+        !Array.isArray(parsed) ||
+        !parsed.length ||
+        !parsed.every((r) => r && typeof r === 'object' && !Array.isArray(r))
+      )
+        throw Error()
+      if (fileInput.current?.files?.[0] !== next) return
+      setData(parsed)
+      iterations.edit(String(parsed.length))
+    } catch {
+      if (fileInput.current?.files?.[0] === next)
+        setFileError('Choose a JSON file with a nonempty array of objects.')
+    }
+  }
   const [results, setResults] = useState<Result[]>([])
   const [status, setStatus] = useState('')
   const [controller, setController] = useState<AbortController>()
@@ -64,8 +89,8 @@ export function Runner({
         {
           collection,
           environment: ws.environments.find((n) => n.id === envId),
-          iterations,
-          delay,
+          iterations: iterations.value,
+          delay: delay.value,
           stop,
           data,
           ...config,
@@ -161,60 +186,57 @@ export function Runner({
           />
         </label>
         <div className="pair">
-          <label>
-            Iterations
-            <input
-              type="number"
-              min={1}
-              max={1000}
-              value={iterations}
-              onChange={(e) => setIterations(+e.target.value)}
-            />
-          </label>
-          <label>
-            Delay (ms)
-            <input
-              type="number"
-              min={0}
-              max={60000}
-              value={delay}
-              onChange={(e) => setDelay(+e.target.value)}
-            />
-          </label>
+          <NumberField label="Iterations" field={iterations} />
+          <NumberField label="Delay (ms)" field={delay} />
         </div>
-        <label>
-          Data file (JSON array)
+        <div className="runnerFile">
+          <span>Data file (JSON array)</span>
           <input
+            ref={fileInput}
+            hidden
             type="file"
             accept=".json"
-            onChange={async (e) => {
-              const input = e.target
-              setData(undefined)
-              if (!input.files?.[0]) return
-              try {
-                const parsed = JSON.parse(await input.files[0].text())
-                if (
-                  !Array.isArray(parsed) ||
-                  !parsed.length ||
-                  !parsed.every((r) => r && typeof r === 'object' && !Array.isArray(r))
-                )
-                  throw Error()
-                setData(parsed)
-                setIterations(parsed.length)
-              } catch {
-                input.value = ''
-                alert('Select a JSON array of objects.')
-              }
-            }}
+            aria-label="Data file (JSON array)"
+            onChange={(e) => loadFile(e.target.files?.[0])}
           />
-        </label>
+          <div>
+            <button
+              type="button"
+              className="fileButton"
+              data-tip={file?.name}
+              aria-label={file ? 'Replace data file' : 'Choose data file'}
+              onClick={() => fileInput.current?.click()}
+            >
+              <Upload size={15} />
+              <span>{file?.name || 'Choose file'}</span>
+            </button>
+            {file && (
+              <button
+                type="button"
+                aria-label="Remove data file"
+                data-tip=""
+                onClick={() => {
+                  fileInput.current!.value = ''
+                  loadFile()
+                }}
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+          {fileError && (
+            <small className="fieldError" role="alert">
+              {fileError}
+            </small>
+          )}
+        </div>
         <label className="check">
           <input type="checkbox" checked={stop} onChange={() => setStop(!stop)} />
           Stop on error or test failure
         </label>
         <button
           className="solid"
-          disabled={!ids.size || iterations < 1 || iterations > 1000 || delay < 0 || delay > 60000}
+          disabled={!ids.size || !iterations.valid || !delay.valid || (!!file && !data)}
           onClick={start}
         >
           <Play /> Run {info?.node.name}

@@ -51,6 +51,7 @@ export function Rows({
   variables?: boolean
   generated?: ReactNode
 }) {
+  const clearDialog = useRef<HTMLDialogElement>(null)
   const [bulk, setBulk] = useState<string | null>(null)
   const [reveal, setReveal] = useState(false)
   const list = [...rows, { key: '', value: '' }]
@@ -77,6 +78,32 @@ export function Rows({
   }
   return (
     <div className="rows">
+      <dialog
+        className="clearRows"
+        ref={clearDialog}
+        aria-label={'Clear ' + label.toLowerCase()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <strong>Clear {label.toLowerCase()}?</strong>
+        <p>
+          This will remove {rows.length === 1 ? '1 row' : 'all ' + rows.length + ' rows'} from this tab.
+        </p>
+        <div className="buttons">
+          <button type="button" onClick={() => clearDialog.current?.close()}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="removeRows"
+            onClick={() => {
+              clearDialog.current?.close()
+              change([])
+            }}
+          >
+            Clear all
+          </button>
+        </div>
+      </dialog>
       <div className="rowtitle">
         <b>{label}</b>
         <span className="spacer" />
@@ -103,9 +130,7 @@ export function Rows({
                 data-tip=""
                 aria-label="Clear all rows"
                 disabled={!rows.length}
-                onClick={() => {
-                  if (confirm('Clear ' + label.toLowerCase() + '?')) change([])
-                }}
+                onClick={() => clearDialog.current?.showModal()}
               >
                 <MoreHorizontal />
               </button>
@@ -386,6 +411,7 @@ export function Editor({
   busy,
   code,
   runner,
+  message,
   settings,
   open,
   children,
@@ -400,6 +426,7 @@ export function Editor({
   busy: boolean
   code: Trigger
   runner: () => void
+  message: (text: string) => void
   settings: Trigger
   open: (id: string) => void
   children?: ReactNode
@@ -414,6 +441,7 @@ export function Editor({
   })
   const [view, setView] = req ? requestView : localView
   const setTab = (tab: string) => setView({ ...view, tab })
+  const [renaming, setRenaming] = useState(false)
   const [menu, setMenu] = useState('')
   const update = (patch: Partial<NonNullable<Entry['request']>>) =>
     change({ ...entry, request: { ...req!, ...patch } })
@@ -478,14 +506,31 @@ export function Editor({
                 <ChevronRight size={13} />
               </button>
             ))}
-            <strong
-              onDoubleClick={() => {
-                const name = prompt('Rename', entry.name)?.trim()
-                if (name) change({ ...entry, name })
-              }}
-            >
-              {entry.name}
-            </strong>
+            {renaming ? (
+              <input
+                autoFocus
+                aria-label="Rename tab"
+                autoComplete="off"
+                defaultValue={entry.name}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return
+                  if (e.key === 'Escape') e.currentTarget.value = entry.name
+                  else if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  e.currentTarget.blur()
+                }}
+                onBlur={(e) => {
+                  const name = e.target.value.trim()
+                  setRenaming(false)
+                  if (name && name !== entry.name) change({ ...entry, name })
+                }}
+              />
+            ) : (
+              <strong data-tip="Double-click to rename" onDoubleClick={() => setRenaming(true)}>
+                {entry.name}
+              </strong>
+            )}
           </div>
           <span className="spacer" />
           <div className="split">
@@ -771,7 +816,7 @@ export function Editor({
                               },
                             })
                           } catch {
-                            alert('This body is not valid JSON.')
+                            message('Cannot beautify this body. Check the JSON syntax.')
                           }
                         }}
                       >

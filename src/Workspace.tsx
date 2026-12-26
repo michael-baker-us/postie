@@ -545,6 +545,14 @@ export function Importer({ importFiles }: { importFiles: (files: unknown[]) => P
     <div className="form">
       <label
         className="drop"
+        tabIndex={0}
+        role="button"
+        onKeyDown={(e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault()
+            e.currentTarget.click()
+          }
+        }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
@@ -579,6 +587,7 @@ export function Importer({ importFiles }: { importFiles: (files: unknown[]) => P
 export function SearchBox({ items, open }: { items: Info[]; open: (id: string) => void }) {
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
+  const input = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLDivElement>(null)
   const term = query.trim().toLowerCase()
   const matches = items.filter(({ node }) =>
@@ -592,6 +601,8 @@ export function SearchBox({ items, open }: { items: Info[]; open: (id: string) =
       <div className="searchInput">
         <Search size={16} />
         <input
+          ref={input}
+          autoComplete="off"
           type="search"
           role="combobox"
           aria-label="Search Postie"
@@ -613,6 +624,20 @@ export function SearchBox({ items, open }: { items: Info[]; open: (id: string) =
             }
           }}
         />
+        {query && (
+          <button
+            type="button"
+            data-tip=""
+            aria-label="Clear search"
+            onClick={() => {
+              setQuery('')
+              setIndex(0)
+              input.current?.focus()
+            }}
+          >
+            <X size={15} />
+          </button>
+        )}
         <kbd>Esc</kbd>
       </div>
       <div

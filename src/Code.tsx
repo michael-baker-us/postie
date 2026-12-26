@@ -19,6 +19,7 @@ import {
   syntaxHighlighting,
   HighlightStyle,
   foldGutter,
+  codeFolding,
   foldKeymap,
   bracketMatching,
 } from '@codemirror/language'
@@ -119,9 +120,21 @@ export function Code({
         lineNumbers(),
         isResponse ? [responseSearch(setPanel), EditorState.allowMultipleSelections.of(true)] : [],
         tokens.current.of([]),
+        codeFolding({
+          placeholderDOM(_view, unfold) {
+            const node = document.createElement('span')
+            node.className = 'cm-foldPlaceholder'
+            node.textContent = '…'
+            node.dataset.tip = 'Unfold line'
+            node.setAttribute('aria-label', 'Unfold line')
+            node.onclick = unfold
+            return node
+          },
+        }),
         foldGutter({
           markerDOM(open) {
             const node = document.createElement('span')
+            node.dataset.tip = open ? 'Fold line' : 'Unfold line'
             node.className = 'fold ' + (open ? '' : 'closed')
             return node
           },

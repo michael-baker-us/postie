@@ -133,8 +133,42 @@ input:is([type='checkbox'], [type='radio']) {
   cursor: pointer;
   width: 14px;
   height: 14px;
-  accent-color: #1668db;
   flex: none;
+}
+input[type='checkbox']:not([role='switch']) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  padding: 0;
+  background: var(--bg);
+  border: 1px solid var(--sub);
+  border-radius: 4px;
+  vertical-align: middle;
+}
+input[type='checkbox']:not([role='switch']):hover {
+  border-color: var(--blue);
+}
+input[type='checkbox']:not([role='switch']):checked {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+input[type='checkbox']:not([role='switch']):checked::before {
+  content: '';
+  width: 3px;
+  height: 7px;
+  border: solid var(--bg);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+input[type='search'] {
+  appearance: none;
+}
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
 }
 svg.lucide {
   stroke-width: 1.75;
@@ -1254,6 +1288,15 @@ footer .localStatus {
   min-width: 0;
   overflow: hidden;
 }
+.crumbs strong {
+  cursor: text;
+}
+.crumbs input {
+  border: 1px solid var(--blue);
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-weight: 600;
+}
 .crumbs button {
   padding: 4px 0;
   gap: 8px;
@@ -1548,7 +1591,7 @@ mark {
 .gridrow > *:nth-child(4) {
   color: var(--muted);
 }
-.gridrow input:focus {
+.gridrow input:not([type='checkbox']):focus {
   box-shadow: inset 0 0 0 1px var(--blue);
 }
 .gridrow.disabled {
@@ -1590,7 +1633,8 @@ mark {
 }
 .auth label,
 .form > label:not(.check, .drop),
-.pair label {
+.numberField,
+.runnerFile {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1953,6 +1997,11 @@ textarea:focus {
   border-bottom: 1px solid currentColor;
   margin-bottom: 3px;
 }
+.fold::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
 .fold.closed {
   transform: rotate(-45deg);
 }
@@ -1966,12 +2015,48 @@ textarea:focus {
   background: var(--surface);
   color: var(--text);
 }
-.code .cm-button {
+.code .cm-editor .cm-foldPlaceholder {
+  background: var(--surface);
+  color: var(--mid);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.code .cm-editor .cm-foldPlaceholder:hover {
+  background: var(--hover);
+  color: var(--blue);
+}
+.code .cm-editor .cm-panel.cm-search {
+  font:
+    12px Inter,
+    sans-serif;
+  padding: 6px 26px 6px 10px;
+  background: var(--panel);
+}
+.code .cm-editor .cm-search label {
+  font-size: 12px;
+  cursor: pointer;
+}
+.code .cm-editor .cm-search .cm-button,
+.code .cm-editor .cm-search .cm-textfield {
   background: var(--bg);
   color: var(--text);
+  border: 1px solid var(--edge);
+  font: inherit;
+  border-radius: 5px;
+  padding: 5px 8px;
 }
-.code .cm-search input {
-  background: var(--bg);
+.code .cm-editor .cm-search .cm-button:hover {
+  background: var(--hover);
+}
+.code .cm-editor .cm-search .cm-textfield:focus {
+  border-color: var(--blue);
+}
+.code .cm-editor .cm-search button[name='close'] {
+  font-size: 18px;
+  width: 24px;
+  height: 24px;
+  top: 8px;
 }
 .code .cm-selectionBackground,
 .code .cm-focused .cm-selectionBackground {
@@ -2077,6 +2162,36 @@ iframe {
   place-items: center;
   background: #14182053;
   z-index: 30;
+}
+.clearRows {
+  width: min(370px, 92vw);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 15px 60px #0003;
+}
+.clearRows::backdrop {
+  background: #14182053;
+}
+.clearRows strong {
+  font-size: 15px;
+}
+.clearRows p {
+  margin: 8px 0 18px;
+  color: var(--mid);
+}
+.clearRows button {
+  padding: 7px 12px;
+}
+.clearRows .removeRows {
+  color: var(--red);
+  background: var(--rose);
+}
+.clearRows .removeRows:hover:not(:disabled) {
+  background: var(--red);
+  color: var(--bg);
 }
 .modal {
   width: min(460px, 92vw);
@@ -2401,9 +2516,63 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 }
 .pair {
   gap: 12px;
+  align-items: flex-start;
 }
-.pair label {
+.numberField {
+  flex: 1;
   min-width: 0;
+}
+.stepper,
+.runnerFile > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.stepper,
+.fileButton {
+  height: 37px;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+}
+.stepper:focus-within,
+.fileButton:hover:not(:disabled) {
+  border-color: var(--blue);
+}
+.form .stepper input[role='spinbutton'] {
+  flex: 1;
+  height: 100%;
+  font-variant-numeric: tabular-nums;
+  border: 0;
+  padding: 0 5px;
+}
+.stepper button {
+  padding: 6px 5px;
+  border-radius: 4px;
+}
+.stepper button:disabled {
+  opacity: 0.35;
+}
+.form .stepper:has([aria-invalid='true']),
+.form input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+.fieldError {
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 450;
+}
+.fileButton {
+  flex: 1;
+  justify-content: flex-start;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.fileButton span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .check {
   justify-content: flex-start;

@@ -142,8 +142,8 @@ export function CaptureForm({
   }
   if (!source || !preview) return workspace()
   const key = name.trim()
-  const options = scope === 'environment' ? environment?.values : collection
-  const existing = options?.some((v) => v.key === key)
+  const variables = scope === 'environment' ? environment?.values : collection
+  const existing = variables?.some((v) => v.key === key)
   const replacing = rules?.some((r) => r !== pick.rule && r.key === key && r.scope === scope)
   const shadowed =
     scope === 'collection' && environment?.values?.some((v) => v.key === key && !v.disabled)
@@ -169,6 +169,8 @@ export function CaptureForm({
   }
   return workspace(
     <form
+      noValidate
+      autoComplete="off"
       className="capture captureForm"
       onSubmit={async (e) => {
         e.preventDefault()
@@ -226,22 +228,21 @@ export function CaptureForm({
         <div className="variableTarget">
           <label>
             Variable name
-            <Dropdown
-              label="Variable name"
+            <input
+              type="text"
+              ref={nameInput}
+              autoFocus
+              autoComplete="off"
+              spellCheck={false}
+              required
+              aria-invalid={invalid}
+              aria-describedby={invalid ? 'captureNameError' : undefined}
+              placeholder="e.g. productId"
               value={name}
-              options={[...new Set(options?.map((v) => v.key).filter(Boolean))]}
-              input={{
-                ref: nameInput,
-                autoFocus: true,
-                required: true,
-                'aria-invalid': invalid,
-                'aria-describedby': invalid ? 'captureNameError' : undefined,
-                placeholder: 'e.g. productId',
-                onFocus: (e) => e.target.select(),
-              }}
-              change={(value) => {
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
                 setCustomName(true)
-                rename(value)
+                rename(e.target.value)
               }}
             />
           </label>

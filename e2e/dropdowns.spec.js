@@ -63,19 +63,25 @@ test('runner lists fit a small viewport and Escape only dismisses the innermost 
   await expect(dialog).toHaveCount(0)
 })
 
-test('editable suggestions accept both existing and new variable names', async ({ page }) => {
+test('variable names are plain text and warn about overwrites without opening a list', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Save as variable' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Find response field').fill('data[0].id')
   await dialog.getByRole('button', { name: /data\[0\].id/ }).click()
-  const name = dialog.getByRole('combobox', { name: 'Variable name' })
+  const name = dialog.getByRole('textbox', { name: 'Variable name' })
+  await expect(name).toHaveValue('id')
+  await name.click()
+  await expect(dialog.getByRole('listbox')).toHaveCount(0)
   await name.fill('base')
-  await expect(dialog.getByRole('option', { name: 'baseUrl' })).toBeVisible()
   await name.press('ArrowDown')
-  await name.press('Enter')
-  await expect(name).toHaveValue('baseUrl')
+  await expect(dialog.getByRole('listbox')).toHaveCount(0)
+  await name.fill('baseUrl')
+  await expect(dialog.getByText('This will overwrite the current value of {{baseUrl}}.')).toBeVisible()
   await name.fill('customVariableName')
+  await expect(dialog.getByText(/overwrite the current value/)).toHaveCount(0)
   await expect(name).toHaveValue('customVariableName')
   await expect(dialog.getByRole('listbox')).toHaveCount(0)
   await expect(dialog.locator('select, datalist')).toHaveCount(0)
