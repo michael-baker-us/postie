@@ -212,7 +212,8 @@ export function Conditions({
                 </datalist>
                 <button
                   type="button"
-                  title={'Remove condition ' + (i + 1)}
+                  data-tip=""
+                  aria-label={'Remove condition ' + (i + 1)}
                   onClick={() =>
                     match.conditions.length === 1
                       ? disable()

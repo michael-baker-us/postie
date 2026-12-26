@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { storage } from './storage.js'
-import { importFile } from './postman.js'
+import { importFile } from './collectionFormat.js'
 import { exportFile } from './export.js'
 import { demo, firstRequest, development } from './demo.js'
 

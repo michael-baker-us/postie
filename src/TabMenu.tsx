@@ -240,7 +240,8 @@ export function TabMenu({
                   <button
                     key={c}
                     type="button"
-                    title={c}
+                    data-tip=""
+                    aria-label={c}
                     aria-pressed={color === c}
                     style={{ background: colors[c] }}
                     onClick={() => setColor(c)}

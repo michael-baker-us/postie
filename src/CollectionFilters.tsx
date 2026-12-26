@@ -97,7 +97,12 @@ export function CollectionFilters({
         selected.length > 0 && (
           <div className="activeFilters">
             {selected.map((name) => (
-              <button key={name} aria-label={'Remove ' + name + ' filter'} onClick={() => remove(name)}>
+              <button
+                key={name}
+                data-tip=""
+                aria-label={'Remove ' + name + ' filter'}
+                onClick={() => remove(name)}
+              >
                 {name} <X size={12} />
               </button>
             ))}

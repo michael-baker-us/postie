@@ -10,7 +10,7 @@ import {
   highlightActiveLine,
   drawSelection,
 } from '@codemirror/view'
-import { Compartment, EditorState } from '@codemirror/state'
+import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { html } from '@codemirror/lang-html'
 import { xml } from '@codemirror/lang-xml'
 import { json } from '@codemirror/lang-json'
@@ -44,6 +44,7 @@ type Props = {
   search?: number
   variables?: boolean
   autoFocus?: boolean
+  localHistory?: boolean
   onLineMenu?: (line: number) => void
 }
 export function Code({
@@ -54,6 +55,7 @@ export function Code({
   search,
   variables,
   autoFocus,
+  localHistory,
   onLineMenu,
 }: Props) {
   const picker = useVariablePicker()
@@ -127,7 +129,8 @@ export function Code({
         syntaxHighlighting(colors),
         drawSelection(),
         bracketMatching(),
-        keymap.of([...searchKeymap, ...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
+        keymap.of([...searchKeymap, ...defaultKeymap, ...foldKeymap, indentWithTab]),
+        localHistory ? [history(), keymap.of(historyKeymap)] : [],
         language === 'json'
           ? json()
           : language === 'javascript'
@@ -140,10 +143,10 @@ export function Code({
         wrap ? EditorView.lineWrapping : [],
         change
           ? [
-              history(),
               highlightActiveLine(),
               EditorView.updateListener.of((u) => {
-                if (u.docChanged) update.current?.(u.state.doc.toString())
+                if (u.docChanged && !u.transactions.some((tr) => tr.isUserEvent('postie.sync')))
+                  update.current?.(u.state.doc.toString())
                 if (
                   variables &&
                   u.docChanged &&
@@ -169,7 +172,7 @@ export function Code({
       editor.current = null
       view.destroy()
     }
-  }, [language, wrap, !!change, variables, autoFocus, isResponse])
+  }, [language, wrap, !!change, variables, autoFocus, isResponse, localHistory])
   useLayoutEffect(() => {
     if (!variables) return
     const matcher = new MatchDecorator({
@@ -197,7 +200,11 @@ export function Code({
   useLayoutEffect(() => {
     const view = editor.current!
     if (view.state.doc.toString() !== value)
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: value },
+        annotations: Transaction.addToHistory.of(false),
+        userEvent: 'postie.sync',
+      })
   }, [value])
   useLayoutEffect(() => {
     if (search) openSearchPanel(editor.current!)

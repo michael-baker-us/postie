@@ -2,7 +2,7 @@
   "id": "payments",
   "name": "Payments API",
   "order": [
-    "get-payment",
-    "list-payments"
+    "list-payments",
+    "get-payment"
   ]
 }

@@ -8,7 +8,7 @@ test('Settings hides collection tree lines without changing indentation or expan
   page,
 }) => {
   await page.goto('/')
-  const settings = page.getByTitle('Settings', { exact: true })
+  const settings = page.locator('header').getByLabel('Settings', { exact: true })
   const toggle = page.getByLabel('Show tree lines in Collections')
   const lines = () =>
     page
@@ -110,7 +110,7 @@ test('manual branch changes replace the custom view and Collapse all preserves i
   await expect(branch(page, 'Log in')).toBeVisible()
   await expect(branch(page, 'Products')).toHaveCount(0)
   const previous = await rows(page).allTextContents()
-  await page.getByTitle('More actions').click()
+  await page.getByLabel('More actions').click()
   await page.getByRole('button', { name: 'Collapse all', exact: true }).click()
   await expect(branch(page, 'Log in')).toHaveCount(0)
   await button.click()
@@ -135,7 +135,7 @@ test('filtering reveals requests temporarily and the view control fits the narro
   const button = cycle(page)
   await button.click()
   await button.click()
-  await page.getByTitle('Toggle theme').click()
+  await page.getByLabel('Toggle theme').click()
   const filter = page.getByPlaceholder('Filter', { exact: true })
   await filter.fill('Get all orders')
   await branch(page, 'Get all orders').click()
@@ -171,7 +171,7 @@ test('sidebar action menus fit their labels and stay near the selected row', asy
   await page.evaluate(() => document.fonts.ready)
   const menu = page.locator('.menu.fixed')
   for (const name of ['Storefront API', 'Products', 'Get all products']) {
-    const trigger = page.getByTitle('Actions for ' + name, { exact: true })
+    const trigger = page.getByRole('button', { name: 'Actions for ' + name, exact: true })
     await trigger.click()
     const anchor = await trigger.boundingBox()
     const bounds = await menu.boundingBox()

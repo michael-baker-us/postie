@@ -1,3 +1,4 @@
+import { ControlTooltip, mod } from './ControlTooltip'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -52,6 +53,7 @@ import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { OpenTabs } from './OpenTabs'
 import { ConsolePanel } from './ConsolePanel'
+import { ChangeButtons, restoredTabs, useChangeHistory, type Change } from './changeHistory'
 import { moveTreeItem, type TreeDrop } from './treeDrag'
 import { footerShortcuts, runFooterShortcut } from './footerShortcuts'
 import type { TabStatus } from './CollectionFilters'
@@ -101,6 +103,8 @@ const labels: Record<string, string> = {
   close: 'Unsaved changes',
 }
 const shortcuts = [
+  ['Undo', 'Z'],
+  ['Redo', 'Shift + Z'],
   ['New request', 'N'],
   ['Save', 'S'],
   ['Send', 'Enter'],
@@ -108,7 +112,7 @@ const shortcuts = [
   ['Import', 'I'],
   ['Open settings', ','],
 ]
-const cmd = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl'
+const cmd = mod === 'Meta' ? '⌘' : 'Ctrl'
 const pick = (ws: Workspace, id: string) =>
   flatten([...ws.collections, ...ws.environments]).find((i) => i.node.id === id)
 const without = (obj: Record<string, Entry>, ids: string[]) =>
@@ -262,6 +266,48 @@ function App({ initial }: { initial: Workspace }) {
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => notify(''), 3500)
   }
+  const snapshot = {
+    ws,
+    drafts,
+    variables: variables.current,
+    tabs: tabState,
+    active,
+    env,
+    view: requestView[0],
+  }
+  const changes = useChangeHistory(
+    snapshot,
+    (next, change) => {
+      const focus = change.edit ?? change.save
+      const restored = restoredTabs(snapshot, next, change)
+      currentWs.current = next.ws
+      setWs(next.ws)
+      setDrafts(next.drafts)
+      setTabState(restored.tabs)
+      activate(restored.active)
+      if (focus && focus === restored.active && next.active === focus) requestView[1](next.view)
+      if (change.scope) {
+        const rows = next.variables.get(change.scope)
+        if (rows) variables.current.set(change.scope, rows)
+        else variables.current.delete(change.scope)
+      }
+      if (
+        (env && !next.ws.environments.some((n) => n.id === env)) ||
+        (next.env && !ws.environments.some((n) => n.id === next.env))
+      )
+        setEnv(next.env)
+      if (restored.active && restored.active !== active) {
+        const found = pick(next.ws, restored.active)
+        if (found?.node.values) setSection('Environments')
+        else if (found) {
+          setSection('Collections')
+          if (!filteringCollections && collectionView === 'manual') reveal(found.parents)
+        }
+      }
+    },
+    message,
+  )
+  const historyBlocked = busy || running || !!dialog
   function close() {
     if (!running) dialogSet('')
   }
@@ -294,7 +340,9 @@ function App({ initial }: { initial: Workspace }) {
       reveal(options.path ?? found?.parents ?? [])
     close()
   }
-  function removeTabs(list: string[]) {
+  function removeTabs(list: string[], deleting = false) {
+    if (!deleting && list.some((id) => drafts[id]))
+      changes.record({ label: 'discard changes', discarded: list })
     const keep = (id: string) => !list.includes(id)
     const pinned = filterTabs(tabState.pinned, keep)
     const tabs = filterTabs(tabState.tabs, keep)
@@ -307,6 +355,7 @@ function App({ initial }: { initial: Workspace }) {
   }
   function newTab(groupId?: string) {
     const request = newRequest()
+    changes.record({ label: 'new request' })
     setDrafts((old) => ({ ...old, [request.id]: request }))
     open(request.id, { groupId })
   }
@@ -316,7 +365,10 @@ function App({ initial }: { initial: Workspace }) {
   }
   const action: Action = (action, node) => {
     if (action === 'history' && node) {
-      if (!ids.includes(node.id) && !drafts[node.id]) setDrafts((old) => ({ ...old, [node.id]: node }))
+      if (!ids.includes(node.id) && !drafts[node.id]) {
+        changes.record({ label: 'open request from history' })
+        setDrafts((old) => ({ ...old, [node.id]: node }))
+      }
       open(node.id)
       return
     }
@@ -354,9 +406,10 @@ function App({ initial }: { initial: Workspace }) {
     setCopied(false)
     dialogSet(action)
   }
-  async function persist(next: Workspace) {
-    const { revision } = await api('save', next)
-    const updated = { ...next, revision }
+  async function persist(next: Workspace, change: Change) {
+    const updated = await changes.write(next)
+    if (updated.revision !== currentWs.current.revision || (change.save && drafts[change.save]))
+      changes.record(change, true)
     currentWs.current = updated
     setWs(updated)
   }
@@ -372,7 +425,7 @@ function App({ initial }: { initial: Workspace }) {
       const next = structuredClone(currentWs.current)
       const path = moveTreeItem(next.collections, drop)
       if (!path) return
-      await persist(next)
+      await persist(next, { label: 'move ' + pick(ws, drop.source)!.node.name })
       moved.current = drop.source
       if (path.length && !filteringCollections && collectionView !== 'folders') reveal(path)
     } catch (error) {
@@ -395,7 +448,7 @@ function App({ initial }: { initial: Workspace }) {
         list.splice(idx, 1)
         list.splice(dest, 0, found.node)
       }
-      await persist(next)
+      await persist(next, { label: (kind === 'duplicate' ? 'duplicate ' : 'move ') + node.name })
     } catch (e) {
       message(String(e))
     }
@@ -411,9 +464,9 @@ function App({ initial }: { initial: Workspace }) {
       const next = structuredClone(ws)
       const saved = pick(next, entry.id)!.node
       Object.assign(saved, { ...entry, item: saved.item })
-      await persist(next)
+      await persist(next, { label: 'save ' + entry.name, save: entry.id, scope: entry.id })
       variables.current.delete(entry.id)
-      setDrafts((old) => without(old, [entry.id]))
+      setDrafts((old) => (old[entry.id] === draft ? without(old, [entry.id]) : old))
       message('Saved to local files')
     } catch (e) {
       message(String(e))
@@ -448,13 +501,14 @@ function App({ initial }: { initial: Workspace }) {
     ]
     const draft = !!drafts[active]
     if (refresh) keepOpen(active)
+    const captureChange = { label: 'capture variable ' + key, scope: local ? undefined : scopeId }
     if ((local && value !== undefined) || (refresh && !draft)) {
       const next = structuredClone(ws)
       if (local && value !== undefined)
         next.environments.find((n) => n.id === environment!.id)!.values = rows
       if (refresh && !draft) pick(next, active)!.node.captures = captures
-      await persist(next)
-    }
+      await persist(next, captureChange)
+    } else changes.record(captureChange)
     if (!local && value !== undefined) variables.current.set(scopeId, rows)
     if (refresh && draft) setDrafts((old) => ({ ...old, [active]: { ...entry, captures } }))
     message(
@@ -482,7 +536,7 @@ function App({ initial }: { initial: Workspace }) {
             parent ? { source, target: parent, position: 'inside' } : { source, position: 'root' },
           )
           if (!path) throw Error('Choose a different destination')
-          await persist(next)
+          await persist(next, { label: 'move ' + target!.name })
           moved.current = source
           reveal(path)
         }
@@ -491,15 +545,19 @@ function App({ initial }: { initial: Workspace }) {
         const list =
           found.parents.at(-1)?.item || (target!.values ? next.environments : next.collections)
         list.splice(list.indexOf(found.node), 1)
-        await persist(next)
-        removeTabs(flatten([target!]).map((i) => i.node.id))
+        await persist(next, { label: 'delete ' + target!.name })
+        removeTabs(
+          flatten([target!]).map((i) => i.node.id),
+          true,
+        )
         if (target!.id === env) setEnv('')
       } else if (dialog === 'rename') {
         keepOpen(target!.id)
         pick(next, target!.id)!.node.name = title
-        await persist(next)
-        if (drafts[target!.id])
-          setDrafts({ ...drafts, [target!.id]: { ...drafts[target!.id], name: title } })
+        await persist(next, { label: 'rename ' + target!.name })
+        setDrafts((old) =>
+          old[target!.id] ? { ...old, [target!.id]: { ...old[target!.id], name: title } } : old,
+        )
       } else {
         let n: Entry = { name: title, id: crypto.randomUUID() }
         if (dialog === 'environment') {
@@ -516,7 +574,7 @@ function App({ initial }: { initial: Workspace }) {
           else n = newRequest(title)
           dest.item.push(n)
         }
-        await persist(next)
+        await persist(next, { label: 'create ' + n.name })
         if (n.values) {
           setEnv(n.id)
           setSection('Environments')
@@ -534,7 +592,7 @@ function App({ initial }: { initial: Workspace }) {
     const nodes: Entry[] = await api('import', { files, ids })
     const next = structuredClone(ws)
     for (const n of nodes) (n.values ? next.environments : next.collections).push(n)
-    await persist(next)
+    await persist(next, { label: 'import ' + nodes.map((n) => n.name).join(', ') })
     const environment = nodes.find((n) => n.values)
     if (environment) setEnv(environment.id)
     const first = nodes.find((n) => n.item) || nodes[0]
@@ -570,10 +628,20 @@ function App({ initial }: { initial: Workspace }) {
     const secretKeys = new Set(
       collection.variable?.filter((v) => v.type === 'secret' || v.secret).map((v) => v.key),
     )
-    variables.current.set(
-      collection.id,
-      done.variables.map((v) => (secretKeys.has(v.key) ? { ...v, type: 'secret' } : v)),
-    )
+    const previous = vars ?? collection.variable ?? []
+    const variableChange =
+      previous.length !== done.variables.length ||
+      previous.some(
+        (row, i) =>
+          row.key !== done.variables[i].key ||
+          row.value !== done.variables[i].value ||
+          !!row.disabled !== !!done.variables[i].disabled,
+      )
+    const update: Change = {
+      label: 'update variables from run',
+      scope: variableChange ? collection.id : undefined,
+    }
+    let saved = false
     if (environment) {
       const next = structuredClone(currentWs.current)
       const dest = next.environments.find((n) => n.id === environment.id)
@@ -586,8 +654,16 @@ function App({ initial }: { initial: Workspace }) {
         if (JSON.stringify(dest.values) !== JSON.stringify(environment.values))
           throw Error('Environment changed during run. Script updates could not be saved.')
         dest.values = normalized
-        await persist(next)
+        await persist(next, update)
+        saved = true
       }
+    }
+    if (variableChange) {
+      if (!saved) changes.record(update)
+      variables.current.set(
+        collection.id,
+        done.variables.map((v) => (secretKeys.has(v.key) ? { ...v, type: 'secret' } : v)),
+      )
     }
   }
   async function send() {
@@ -630,7 +706,7 @@ function App({ initial }: { initial: Workspace }) {
   }, [])
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (e.defaultPrevented || e.isComposing) return
+      if (e.defaultPrevented || e.isComposing || changes.pending === 'restore') return
       if (e.key === 'Escape') {
         if (dialog) {
           e.preventDefault()
@@ -667,10 +743,31 @@ function App({ initial }: { initial: Workspace }) {
       }
       e.preventDefault()
     }
+    function undoKeys(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.altKey || e.metaKey === e.ctrlKey || dialog) return
+      const key = e.key.toLowerCase()
+      if (key !== 'z' && !(key === 'y' && e.ctrlKey && !e.shiftKey)) return
+      const field = e.target
+      if (!(field instanceof Element)) return
+      // Leave temporary form/search fields and unapplied bulk text to their own editors.
+      if (
+        field.closest('.bulk, .cm-panels, .tabMenu') ||
+        (field.matches('input,textarea,[contenteditable=true]') &&
+          !field.closest('.request, .requestHead'))
+      )
+        return
+      e.preventDefault()
+      e.stopPropagation()
+      if (!historyBlocked && !changes.pending) changes.step(key === 'z' && !e.shiftKey ? 'undo' : 'redo')
+    }
+    document.addEventListener('keydown', undoKeys, true)
     // Let editors handle keys first, then claim Postie shortcuts before
     // VS Code's integrated browser forwards unhandled events from window.
     document.addEventListener('keydown', keys)
-    return () => document.removeEventListener('keydown', keys)
+    return () => {
+      document.removeEventListener('keydown', keys)
+      document.removeEventListener('keydown', undoKeys, true)
+    }
   })
   useEffect(() => {
     if (!Object.keys(drafts).length) return
@@ -686,7 +783,8 @@ function App({ initial }: { initial: Workspace }) {
   }, [entry?.name])
   const curl = dialog === 'code' && entry?.request ? curlCommand(entry) : ''
   return (
-    <div className="app" data-theme={theme}>
+    <div className="app" data-theme={theme} inert={changes.pending === 'restore'}>
+      <ControlTooltip />
       <header>
         <div className="brand">
           <img src="/postie.svg" />
@@ -698,11 +796,17 @@ function App({ initial }: { initial: Workspace }) {
           Local Workspace
           <ChevronDown size={14} />
         </button>
+        <ChangeButtons changes={changes} disabled={historyBlocked} />
         <button className="soft" onClick={() => action('new')}>
           <Plus />
           New
         </button>
-        <button className="soft" onClick={() => action('import')}>
+        <button
+          data-tip="Import"
+          aria-keyshortcuts={mod + '+I'}
+          className="soft"
+          onClick={() => action('import')}
+        >
           <ArrowDownToLine />
           Import
         </button>
@@ -722,10 +826,20 @@ function App({ initial }: { initial: Workspace }) {
           Runner
         </button>
         <div className="vr" />
-        <button title="Toggle theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
+        <button
+          data-tip=""
+          aria-label="Toggle theme"
+          aria-description={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+        >
           {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
         </button>
-        <button title="Settings" onClick={() => action('settings')}>
+        <button
+          data-tip=""
+          aria-label="Settings"
+          aria-keyshortcuts={mod + '+,'}
+          onClick={() => action('settings')}
+        >
           <Settings size={16} />
         </button>
       </header>
@@ -764,6 +878,7 @@ function App({ initial }: { initial: Workspace }) {
         {sidebar && (
           <div
             className="sideHandle"
+            data-tip="Drag to resize the sidebar"
             onPointerDown={(e) => {
               const panel = e.currentTarget.parentElement!.querySelector('aside')!
               sidebarOffset.current = e.clientX - panel.offsetWidth
@@ -803,7 +918,12 @@ function App({ initial }: { initial: Workspace }) {
               newTab={newTab}
               closeTabs={removeTabs}
             />
-            <button title="New request" onClick={() => action('scratch')}>
+            <button
+              data-tip=""
+              aria-label="New request"
+              aria-keyshortcuts={mod + '+N'}
+              onClick={() => action('scratch')}
+            >
               <Plus size={18} />
             </button>
             <div className="spacer" />
@@ -813,7 +933,7 @@ function App({ initial }: { initial: Workspace }) {
                 {environment?.name || 'No environment'}
                 <ChevronDown size={14} />
               </button>
-              <button title="Environment quick look" onClick={() => action('peek')}>
+              <button data-tip="" aria-label="Environment quick look" onClick={() => action('peek')}>
                 <Eye size={17} />
               </button>
             </div>
@@ -853,6 +973,7 @@ function App({ initial }: { initial: Workspace }) {
                 settings={() => action('settings')}
                 capture={results[active]?.code && !busy ? (rule) => capture({ rule }) : undefined}
                 change={(n) => {
+                  changes.record({ label: 'edit ' + entry.name, edit: active })
                   keepOpen(active)
                   setDrafts((old) => ({ ...old, [active]: n }))
                 }}
@@ -1118,7 +1239,7 @@ function App({ initial }: { initial: Workspace }) {
               <p>
                 {target.values
                   ? 'The environment file includes all saved values, including secrets in plaintext. Keep it out of Git.'
-                  : 'Download a Postman v2.1 collection with its folders, requests and scripts. Export environments separately.'}
+                  : 'Download a Newman-compatible v2.1 collection with its folders, requests and scripts. Export environments separately.'}
               </p>
               <p>Only saved changes are included.</p>
               <button

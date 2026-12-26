@@ -1,6 +1,6 @@
 # Postie
 
-Postie is a local HTTP client with a Postman-style editor and a collection runner. A Node process bound to loopback serves the UI, writes the workspace, and sends requests. There are no accounts, shared workspaces, telemetry, or sync services. The app bundles its fonts and icons.
+Postie is a local HTTP client with a request editor and a collection runner. A Node process bound to loopback serves the UI, writes the workspace, and sends requests. There are no accounts, shared workspaces, telemetry, or sync services. The app bundles its fonts and icons.
 
 ## Run locally
 
@@ -24,6 +24,14 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 2. Change the limit in **Params** and press **Send**. Inspect the response under **Body**, **Headers**, and **Test Results**. The sample API handles writes without retaining changes.
 3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click the terminal icon in the footer to view console logs. Save with Cmd+S or Ctrl+S.
 4. Open **Runner** to run a collection or folder. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
+
+## Undo and redo
+
+Use the curved arrows in the header to undo or redo changes across tabs. Hover to see which change comes next. Press **Cmd+Z** or **Ctrl+Z** to undo and **Cmd+Shift+Z** or **Ctrl+Shift+Z** to redo. **Ctrl+Y** also redoes a change.
+
+Postie keeps the last 60 changes in memory until you reload or close the page. Quick typing in the same field is grouped together. Saving immediately after editing combines the save with the most recent edit. Undoing a draft leaves the files alone. Undoing a saved change writes the earlier state back to disk, with the same check for external changes as Save. Making a new edit clears Redo.
+
+History includes request and environment edits, discarded drafts, imports, moves, conversions, deletions, and local variable updates. Undo cannot reverse an HTTP request or its effects on a server. Redo never resends requests. Search fields, dialogs, and unapplied **Bulk Edit** text use their own keyboard undo.
 
 ## Request and response layout
 
@@ -79,9 +87,9 @@ An enabled manual `Content-Type` overrides the automatic one, even if you change
 
 ## Bring your own API
 
-Use **Import** to drop or select one or more Postman v2.0 or v2.1 collection JSON files and environment exports. You can also paste one JSON document. Check the active environment at the top right. Review imported scripts, credentials, and target URLs before sending requests. Use the sidebar menu on any collection or folder to open its scripts and inherited authorization settings.
+Use **Import** to drop or select v2.0 or v2.1 collection JSON files and environment exports. Postie reads the JSON contents, so older exports work without renaming. You can also paste one JSON document. Check the active environment at the top right. Review imported scripts, credentials, and target URLs before sending requests. Use the sidebar menu on any collection or folder to open its scripts and inherited authorization settings.
 
-The request editor supports query parameters, headers, raw and form bodies, basic auth, bearer tokens, API keys, and inherited auth. The execution engine uses [Postman Runtime](https://github.com/postmanlabs/postman-runtime) and the Postman Collection SDK. For example, a pre-request script can set a header.
+The request editor supports query parameters, headers, raw and form bodies, basic auth, bearer tokens, API keys, and inherited auth. Postie uses the [collection runtime](https://github.com/postmanlabs/postman-runtime) and its SDK to execute requests and scripts. For example, a pre-request script can set a header.
 
 ```js
 pm.request.headers.upsert({ key: "X-Trace", value: pm.variables.replaceIn("{{$guid}}") })
@@ -126,7 +134,7 @@ The preview shows the matching path and value. In the sample response, this sele
 
 By default, zero or multiple matches keep the previous value. You can explicitly use the first or last match. **Save rule** lets you keep a rule for a future response when there is no unique match now.
 
-The request stores the rule, including comparison values, separately from the captured value. Keep secrets out of conditions. Save a draft request to keep its rules. After a send, open **Scripts → Post-response** to edit a rule using the latest response. Removing a rule keeps the last value. Exports include the rules as Postman post-response scripts.
+The request stores the rule, including comparison values, separately from the captured value. Keep secrets out of conditions. Save a draft request to keep its rules. After a send, open **Scripts → Post-response** to edit a rule using the latest response. Removing a rule keeps the last value. Exports include the rules as post-response scripts.
 
 For other common tasks, choose **Scripts → Add snippet**. Pre-request snippets set a timestamp, generate a UUID or add a request ID header. Post-response snippets check the status, response time or JSON body.
 
@@ -140,7 +148,7 @@ npm run newman -- "Storefront API" -e Development
 npm run newman -- store -e development --folder Products -n 2
 ```
 
-Your own APIs can run without the Postie server. The command reads saved files from `workspace/` or `POSTIE_HOME`, assembles a temporary Postman v2.1 collection, runs the installed Newman CLI, and removes the temporary files. It supplies `postieOrigin` (using `PORT`, default 3210) and `$uuid` as globals. Unsaved edits and browser session cookies are excluded. Script changes stay in the run unless you explicitly export them with a Newman flag such as `--export-environment`.
+Your own APIs can run without the Postie server. The command reads saved files from `workspace/` or `POSTIE_HOME`, assembles a temporary v2.1 collection, runs the installed Newman CLI, and removes the temporary files. It supplies `postieOrigin` (using `PORT`, default 3210) and `$uuid` as globals. Unsaved edits and browser session cookies are excluded. Script changes stay in the run unless you explicitly export them with a Newman flag such as `--export-environment`.
 
 For CI, provide an environment JSON file with `-e ./ci.environment.json` or pass values with `--env-var`. Newman options such as `-d rows.csv`, `-d rows.json`, `--bail`, and reporters work as usual. Failed tests return a nonzero exit code. This example runs against the demo server without a saved environment.
 
@@ -155,8 +163,8 @@ Choose **Export for Newman → Download JSON** from the sidebar menu of a collec
 
 ```sh
 npm run export -- "Storefront API" -e Development
-npx --no-install newman run newman/storefront-api.postman_collection.json \
-  -e newman/development.postman_environment.json
+npx --no-install newman run newman/storefront-api.postie_collection.json \
+  -e newman/development.postie_environment.json
 ```
 
 Omit `-e` to export only the collection. Exports replace matching filenames. Standalone files include referenced Postie placeholders as fallback variables. Scripts that explicitly access Postie globals through `pm.globals` should use `npm run newman` or provide the globals separately. Environment exports include plaintext secrets, and reports may contain request or response data. Keep them out of Git and review them before sharing.
@@ -167,7 +175,7 @@ Type `{{` in the URL, a parameter, a header, or a request body. Keep typing to f
 
 The prompt marks environment, collection, and global entries with E, C, and G. A warning marks overridden definitions. Hover over a completed reference to see its scope and value. Secret values stay masked until you click the eye or hold Cmd or Ctrl. Red references are empty or unknown to the editor. Runner data and script-created values may only be available at execution time.
 
-Postie uses the installed Postman SDK's [dynamic variables](https://learning.postman.com/docs/tests-and-scripts/variables-list/). `{{$uuid}}` is a Postie alias for `{{$guid}}`. For example, a JSON body can use the following placeholders.
+Postie supports the collection SDK’s [dynamic variables](https://learning.postman.com/docs/tests-and-scripts/variables-list/). `{{$uuid}}` is a Postie alias for `{{$guid}}`. For example, a JSON body can use the following placeholders.
 
 ```json
 {
@@ -202,9 +210,9 @@ Environment files are plaintext and ignored by Git in the default workspace. A n
 
 ## Scope and trust
 
-This version focuses on HTTP requests and text responses. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or Postman cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Request execution caps response bodies at 10 MiB and scripts at 5 seconds.
+This version focuses on HTTP requests and text responses. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Request execution caps response bodies at 10 MiB and scripts at 5 seconds.
 
-Only execute collections you trust. In the app, scripts run through the Postman sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. The Postman SDK and Newman dependency trees include versions of Faker and csv-parse flagged by npm audit. Use trusted iteration data and review dependency advisories before using sensitive environments.
+Only execute collections you trust. In the app, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. The collection SDK and Newman dependency trees include versions of Faker and csv-parse flagged by npm audit. Use trusted iteration data and review dependency advisories before using sensitive environments.
 
 ## Verification
 

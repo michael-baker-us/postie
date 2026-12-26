@@ -1,3 +1,4 @@
+import { mod } from './ControlTooltip'
 import { useState, useRef, type ReactNode } from 'react'
 import {
   ChevronDown,
@@ -111,7 +112,7 @@ export function Rows({
       </div>
       {bulk !== null ? (
         <div className="bulk">
-          <Code variables autoFocus value={bulk} change={setBulk} />
+          <Code variables autoFocus localHistory value={bulk} change={setBulk} />
         </div>
       ) : (
         <div className="gridtable">
@@ -122,7 +123,8 @@ export function Rows({
             <span>{variables ? 'Type' : 'Description'}</span>
             <span>
               <button
-                title="Clear all rows"
+                data-tip=""
+                aria-label="Clear all rows"
                 disabled={!rows.length}
                 onClick={() => {
                   if (confirm('Clear ' + label.toLowerCase() + '?')) change([])
@@ -191,7 +193,8 @@ export function Rows({
               <span>
                 {i < rows.length && (
                   <button
-                    title="Remove row"
+                    data-tip=""
+                    aria-label="Remove row"
                     className="hoverOnly"
                     onClick={() => change(rows.filter((_, n) => n !== i))}
                   >
@@ -355,7 +358,7 @@ function Scripts({
               <button
                 className="blue"
                 disabled={!capture}
-                title={capture ? 'Choose a response field' : 'Send the request first'}
+                data-tip={capture ? 'Choose a response field' : 'Send the request first'}
                 onClick={() => capture?.()}
               >
                 <Plus size={14} /> Capture value
@@ -369,14 +372,18 @@ function Scripts({
                 </code>
                 <small>{scope === 'environment' ? 'Environment' : 'Collection'}</small>
                 <button
-                  title={capture ? 'Edit capture for ' + key : 'Send the request to edit this capture'}
+                  data-tip=""
+                  aria-label={
+                    capture ? 'Edit capture for ' + key : 'Send the request to edit this capture'
+                  }
                   disabled={!capture}
                   onClick={() => capture?.(entry.captures?.[i])}
                 >
                   <Pencil size={14} />
                 </button>
                 <button
-                  title={'Remove capture for ' + key}
+                  data-tip=""
+                  aria-label={'Remove capture for ' + key}
                   onClick={() =>
                     change({ ...entry, captures: entry.captures?.filter((_, index) => index !== i) })
                   }
@@ -508,12 +515,12 @@ export function Editor({
           </div>
           <span className="spacer" />
           <div className="split">
-            <button title="Save (⌘S)" onClick={() => save(false)}>
+            <button data-tip="Save" aria-keyshortcuts={mod + '+S'} onClick={() => save(false)}>
               <Save />
               Save
             </button>
             {req && (
-              <button title="Save options" onClick={() => setMenu(menu ? '' : 'save')}>
+              <button data-tip="" aria-label="Save options" onClick={() => setMenu(menu ? '' : 'save')}>
                 <ChevronDown size={14} />
               </button>
             )}
@@ -533,7 +540,7 @@ export function Editor({
           {req ? (
             <>
               <div className="vr" />
-              <button title="Generate code" onClick={code}>
+              <button data-tip="" aria-label="Generate code" onClick={code}>
                 <CodeXml size={19} />
               </button>
             </>
@@ -574,8 +581,14 @@ export function Editor({
               </div>
             </div>
             <div className="send split">
-              <button onClick={send}>{busy ? 'Cancel' : 'Send'}</button>
-              <button title="Send options" onClick={() => setMenu(menu ? '' : 'send')}>
+              <button
+                data-tip={busy ? 'Cancel request' : 'Send request'}
+                aria-keyshortcuts={mod + '+Enter'}
+                onClick={send}
+              >
+                {busy ? 'Cancel' : 'Send'}
+              </button>
+              <button data-tip="" aria-label="Send options" onClick={() => setMenu(menu ? '' : 'send')}>
                 <ChevronDown />
               </button>
               {menu === 'send' && (
@@ -606,7 +619,12 @@ export function Editor({
       <SplitView layout={layout} response={req ? children : undefined}>
         <PaneTabs request>
           {tabs.map((name) => (
-            <button key={name} onClick={() => setTab(name)} className={tab === name ? 'active' : ''}>
+            <button
+              key={name}
+              data-tip={name === 'Settings' ? 'Request settings' : undefined}
+              onClick={() => setTab(name)}
+              className={tab === name ? 'active' : ''}
+            >
               {name === 'Settings' ? (
                 <>
                   <span className="settings-label">Settings</span>
@@ -664,9 +682,9 @@ export function Editor({
                       />
                     </span>
                     <span>Content-Type</span>
-                    <span title={auto}>{auto}</span>
+                    <span data-tip={auto}>{auto}</span>
                     <span
-                      title={
+                      data-tip={
                         omitted ||
                         (mode === 'formdata'
                           ? 'The multipart boundary is calculated when sending.'
@@ -756,7 +774,7 @@ export function Editor({
                 )}
                 {mode === 'raw' && language === 'json' && (
                   <button
-                    title="Beautify JSON"
+                    data-tip="Beautify JSON"
                     onClick={() => {
                       try {
                         update({
@@ -777,7 +795,11 @@ export function Editor({
               </div>
               {auto && (
                 <div className="bodyType">
-                  <button title="View Content-Type in Headers" onClick={() => setTab('Headers')}>
+                  <button
+                    data-tip=""
+                    aria-description="View Content-Type in Headers"
+                    onClick={() => setTab('Headers')}
+                  >
                     <span>Content-Type</span>
                     <code>{manual ? manual.value : disabled ? 'Disabled' : auto}</code>
                     <small>{manual ? 'Manual' : disabled ? '' : omitted || 'Auto'}</small>

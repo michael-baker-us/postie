@@ -2,14 +2,14 @@ import { CookieJar } from '@postman/tough-cookie'
 import { globals } from './variables.js'
 import runtime from 'postman-runtime'
 import sdk from 'postman-collection'
-import { toPostman } from './postman.js'
+import { toCollectionV2 } from './collectionFormat.js'
 
 export function execute(
   { collection, environment, origin, iterations, delay, stop, timeout, redirects, data, cookies },
   emit,
   signal,
 ) {
-  const suite = new sdk.Collection(toPostman(collection))
+  const suite = new sdk.Collection(toCollectionV2(collection))
   const scope = new sdk.VariableScope({ values: environment?.values || [] })
   const cookieJar = cookies ? CookieJar.deserializeSync(cookies) : new CookieJar()
   const options = {

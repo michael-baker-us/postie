@@ -1,3 +1,4 @@
+import { mod } from './ControlTooltip'
 import { useState, useMemo } from 'react'
 import {
   Copy,
@@ -92,17 +93,18 @@ export function Response({
             <b className={result.code < 400 ? 'good' : 'bad'}>
               {result.code} {result.status}
             </b>
-            <span title="Response time">
+            <span data-tip="Response time">
               <Clock3 size={14} />
               {result.ms} ms
             </span>
-            <span title="Body size">
+            <span data-tip="Body size">
               <HardDrive size={14} />
               {displaySize(result.bytes)}
             </span>
             <div className="vr" />
             <button
-              title="Save response to file"
+              data-tip=""
+              aria-label="Save response to file"
               onClick={() => download(result.name + (pretty ? '.json' : '.txt'), body)}
             >
               <Save size={16} />
@@ -133,7 +135,11 @@ export function Response({
             <div key={i}>
               <b>{r.key}</b>
               <span>{r.value}</span>
-              <button title={'Save ' + r.key + ' as variable'} onClick={() => capture({ header: r })}>
+              <button
+                data-tip=""
+                aria-label={'Save ' + r.key + ' as variable'}
+                onClick={() => capture({ header: r })}
+              >
                 <Variable size={16} />
               </button>
             </div>
@@ -165,7 +171,7 @@ export function Response({
             <div className="spacer" />
             <button
               className="captureButton"
-              title="Save as variable"
+              data-tip=""
               aria-label="Save as variable"
               onClick={() => capture({})}
             >
@@ -174,8 +180,14 @@ export function Response({
             </button>
             {mode !== 'Preview' && (
               <button
-                title="Wrap lines"
+                data-tip=""
+                aria-label="Wrap lines"
                 aria-pressed={wrap}
+                aria-description={
+                  wrap
+                    ? 'Long lines wrap to fit the response pane.'
+                    : 'Scroll horizontally to read long lines.'
+                }
                 className={wrap ? 'blue' : ''}
                 onClick={() => setWrap(!wrap)}
               >
@@ -183,7 +195,8 @@ export function Response({
               </button>
             )}
             <button
-              title="Copy response"
+              data-tip=""
+              aria-label="Copy response"
               onClick={async () => {
                 await navigator.clipboard.writeText(body)
                 setCopied(true)
@@ -193,7 +206,12 @@ export function Response({
               {copied ? <Check /> : <Copy />}
             </button>
             {mode !== 'Preview' && (
-              <button title="Search response" onClick={() => setSearch((v) => v + 1)}>
+              <button
+                data-tip=""
+                aria-label="Search response"
+                aria-keyshortcuts={mod + '+F'}
+                onClick={() => setSearch((v) => v + 1)}
+              >
                 <Search />
               </button>
             )}

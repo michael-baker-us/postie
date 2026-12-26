@@ -143,12 +143,12 @@ function VariableList({
             }}
             onClick={() => choose?.(v.key)}
           >
-            <b className={'scope ' + v.scope} title={v.scope}>
+            <b className={'scope ' + v.scope} data-tip={choose ? v.scope : undefined}>
               {v.scope === 'Unresolved' ? '!' : v.scope[0]}
             </b>
             <span>{v.key}</span>
             {v.overridden && (
-              <span title="Overridden">
+              <span data-tip="Overridden">
                 <TriangleAlert size={14} className="POST" aria-label="Overridden" />
               </span>
             )}
@@ -156,7 +156,8 @@ function VariableList({
               <button
                 type="button"
                 tabIndex={-1}
-                title={masked ? 'Show value' : 'Hide value'}
+                data-tip=""
+                aria-label={masked ? 'Show value' : 'Hide value'}
                 onClick={(e) => {
                   e.stopPropagation()
                   setVisible(masked ? v : undefined)

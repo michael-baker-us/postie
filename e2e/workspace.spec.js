@@ -32,7 +32,7 @@ test('save query changes, reload, and run scripts from the editor', async ({ pag
   await expect(editor).toContainText('Status code is 200')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.getByText('200 OK')).toBeVisible()
-  await page.getByTitle('Environment quick look').click()
+  await page.getByLabel('Environment quick look').click()
   await expect(page.getByText('testKey')).toBeVisible()
 })
 test('import environment and collection, then send a request with inherited scripts', async ({
@@ -45,23 +45,24 @@ test('import environment and collection, then send a request with inherited scri
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(value)),
   })
-  await page
-    .locator('input[type=file]')
-    .setInputFiles([
-      file('qa.json', { name: 'Local QA', values: [{ key: 'api', value: '{{postieOrigin}}/demo' }] }),
-      file('suite.json', {
-        info: { name: 'My Collection' },
-        event: [
-          {
-            listen: 'test',
-            script: {
-              exec: ['pm.test("Check total", () => pm.expect(pm.response.json().total).to.eql(2));'],
-            },
+  await page.locator('input[type=file]').setInputFiles([
+    file('qa.postie_environment.json', {
+      name: 'Local QA',
+      values: [{ key: 'api', value: '{{postieOrigin}}/demo' }],
+    }),
+    file('suite.postie_collection.json', {
+      info: { name: 'My Collection' },
+      event: [
+        {
+          listen: 'test',
+          script: {
+            exec: ['pm.test("Check total", () => pm.expect(pm.response.json().total).to.eql(2));'],
           },
-        ],
-        item: [{ name: 'Get purchases', request: { method: 'GET', url: { raw: '{{api}}/orders' } } }],
-      }),
-    ])
+        },
+      ],
+      item: [{ name: 'Get purchases', request: { method: 'GET', url: { raw: '{{api}}/orders' } } }],
+    }),
+  ])
   await expect(page.getByLabel('Request URL')).toHaveValue('{{api}}/orders')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await page.getByText('Test Results').click()
@@ -75,12 +76,12 @@ test('create a collection, folder and POST request, move it and reload', async (
     await page.getByRole('dialog').getByText('Save', { exact: true }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   }
-  await page.getByTitle('New collection').click()
+  await page.getByLabel('New collection').click()
   await create('Local tests')
-  await page.getByTitle('Actions for Local tests').click()
+  await page.getByLabel('Actions for Local tests').click()
   await page.getByText('Add folder', { exact: true }).click()
   await create('Shopping')
-  await page.getByTitle('Actions for Shopping').click()
+  await page.getByLabel('Actions for Shopping').click()
   await page.locator('.menu').getByText('Add request', { exact: true }).click()
   await create('Send order')
   await page.getByLabel('HTTP method').selectOption('POST')
@@ -91,7 +92,7 @@ test('create a collection, folder and POST request, move it and reload', async (
   await page.keyboard.insertText('{"note":"Hello!"}')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Saved to local files')).toBeVisible()
-  await page.getByTitle('Actions for Send order').click()
+  await page.getByLabel('Actions for Send order').click()
   await page.getByText('Move to…').click()
   await page.getByRole('dialog').locator('select').selectOption({ label: 'Local tests' })
   await page.getByRole('dialog').getByText('Save', { exact: true }).click()
@@ -116,13 +117,13 @@ test('download a Newman collection and a separate environment with a plaintext w
     const file = await pending
     return { filename: file.suggestedFilename(), data: await json(await file.createReadStream()) }
   }
-  const collection = await download('Storefront API', 'Postman v2.1')
-  expect(collection.filename).toBe('storefront-api.postman_collection.json')
+  const collection = await download('Storefront API', 'Newman-compatible v2.1')
+  expect(collection.filename).toBe('storefront-api.postie_collection.json')
   expect(collection.data.info.name).toBe('Storefront API')
   expect(collection.data.item[0].name).toBe('Products')
   await page.getByRole('button', { name: 'Environments', exact: true }).click()
   const env = await download('Development', 'secrets in plaintext')
-  expect(env.filename).toBe('development.postman_environment.json')
+  expect(env.filename).toBe('development.postie_environment.json')
   expect(env.data.values).toContainEqual({
     key: 'postieOrigin',
     value: 'http://127.0.0.1:3275',

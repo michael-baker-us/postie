@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createServer } from 'node:http'
 import { storage } from '../server/storage.js'
-import { importFile } from '../server/postman.js'
+import { importFile } from '../server/collectionFormat.js'
 import { exportFile } from '../server/export.js'
 import { execute } from '../server/run.js'
 
@@ -140,7 +140,7 @@ test('imports raw URL, path variables, disabled rows, v2 auth and environment va
   assert.ok(c.item[0].params[1].disabled)
   assert.equal(c.item[0].request.auth.basic[0].value, 'api')
   assert.ok(importFile({ name: 'Test', values: [{ key: 'token', enabled: false }] }).values[0].disabled)
-  assert.throws(() => importFile({}), /Postman/)
+  assert.throws(() => importFile({}), /v2 collection or environment JSON file/)
 })
 test('runs imported collection and folder scripts with data, auth, logs and assertion failures', async (t) => {
   const server = createServer((req, res) => {
@@ -225,7 +225,7 @@ test('separate sends can reuse session cookies', async (t) => {
   const { cookies } = await execute({ collection }, (r) => assert.equal(r.body, 'empty'))
   await execute({ collection, cookies }, (r) => assert.match(r.body, /example=hello/))
 })
-test('resolves Postman dynamic variables and the uuid alias on each iteration', async (t) => {
+test('resolves dynamic variables and the uuid alias on each iteration', async (t) => {
   const server = createServer(async (req, res) => {
     let body = ''
     for await (const chunk of req) body += chunk

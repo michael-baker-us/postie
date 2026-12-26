@@ -74,7 +74,8 @@ export function ConsolePanel({
         aria-valuenow={preview ?? saved}
         aria-valuetext={closing ? 'Release to close' : size + ' pixels'}
         aria-controls="console-logs"
-        title="Drag to resize or double-click to reset"
+        data-tip=""
+        aria-description="Drag to resize or double-click to reset"
         onPointerDown={(event) => {
           if (event.button !== 0 || !event.isPrimary) return
           drag.current = { pointer: event.pointerId, start: event.clientY, height: saved }
@@ -111,7 +112,7 @@ export function ConsolePanel({
         ) : (
           <>
             <button onClick={clear}>Clear</button>
-            <button title="Close console" onClick={close}>
+            <button data-tip="" aria-label="Close console" onClick={close}>
               <X />
             </button>
           </>

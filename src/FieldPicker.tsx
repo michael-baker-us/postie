@@ -124,7 +124,7 @@ export function FieldPicker({
             }}
           />
           {query && (
-            <button title="Clear search" onClick={() => reset('', filter)}>
+            <button data-tip="" aria-label="Clear search" onClick={() => reset('', filter)}>
               <X size={14} />
             </button>
           )}
@@ -172,8 +172,8 @@ export function FieldPicker({
                 choose(source)
               }}
             >
-              <span className="fieldPath" title={label}>
-                <span className={'fieldType kind-' + type} title={type}>
+              <span className="fieldPath" data-tip={label}>
+                <span className={'fieldType kind-' + type} data-tip={type}>
                   <Icon size={14} />
                 </span>
                 <span>

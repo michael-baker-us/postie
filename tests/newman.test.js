@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { storage } from '../server/storage.js'
-import { importFile } from '../server/postman.js'
+import { importFile } from '../server/collectionFormat.js'
 
 const cli = fileURLToPath(new URL('../server/cli.js', import.meta.url))
 const newman = fileURLToPath(import.meta.resolve('newman/bin/newman.js'))
@@ -82,11 +82,11 @@ test('Newman executes the saved tree and standalone exports, preserving scripts 
   const flags = ['--folder', 'Items', '-d', 'rows.csv', '--color', 'off']
   await run(cli, 'run', 'Test API', '-e', 'CI Local', ...flags)
   await run(cli, 'export', 'test', '--environment=ci')
-  const file = 'newman/test-api.postman_collection.json'
+  const file = 'newman/test-api.postie_collection.json'
   const text = fs.readFileSync(join(cwd, file), 'utf8')
   assert.match(JSON.parse(text).info.schema, /v2\.1\.0/)
   assert.doesNotMatch(text, /only-in-environment/)
-  await run(newman, 'run', file, '-e', 'newman/ci-local.postman_environment.json', ...flags)
+  await run(newman, 'run', file, '-e', 'newman/ci-local.postie_environment.json', ...flags)
   assert.equal(received.length, 4)
   for (const [i, req] of received.entries()) {
     assert.equal(req.url, '/api/42?q=from-script')
@@ -102,7 +102,7 @@ test('Newman executes the saved tree and standalone exports, preserving scripts 
       'run',
       'test',
       '-e',
-      './newman/ci-local.postman_environment.json',
+      './newman/ci-local.postie_environment.json',
       '--env-var',
       'expected=201',
     ),

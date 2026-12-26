@@ -1,4 +1,4 @@
-// These functions also run inside exported Postman scripts. Keep them free
+// These functions also run inside exported scripts. Keep them free
 // of dependencies so the live preview and the sandbox use identical logic.
 export function readPath(value, path) {
   return path.reduce(

@@ -29,7 +29,7 @@ test('console button stays highlighted while open and clears when closed', async
   await page.mouse.move(10, 10)
   expect(await colors(button)).toEqual(await colors(keep))
   expect(await colors(button)).not.toEqual(idle)
-  await panel(page).getByTitle('Close console').click()
+  await panel(page).getByLabel('Close console').click()
   expect(await colors(button)).toEqual(idle)
 })
 
@@ -61,7 +61,7 @@ test('console follows the pointer, remembers custom height after closing, and re
   await expect(panel(page).locator('pre')).toContainText('GET')
   await panel(page).getByText('Clear', { exact: true }).click()
   await expect(panel(page).locator('pre')).toHaveCount(0)
-  await panel(page).getByTitle('Close console').click()
+  await panel(page).getByLabel('Close console').click()
   await page.reload()
   await toggle(page).click()
   expect(await height(page)).toBe(manual)

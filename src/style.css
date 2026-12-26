@@ -315,6 +315,14 @@ header button {
 .workspace {
   margin-right: 4px;
 }
+.changeButtons {
+  display: flex;
+  gap: 1px;
+  margin-right: 4px;
+}
+.changeButtons button:disabled {
+  opacity: 0.4;
+}
 header .soft {
   font-size: 12px;
   padding: 4px 8px;
@@ -1020,6 +1028,36 @@ footer .localStatus {
   background: var(--bg);
   border-right: 1px solid var(--edge);
   border-bottom: 1px solid var(--edge);
+}
+.controlTip {
+  position: fixed;
+  bottom: auto;
+  transform: none;
+  z-index: 100;
+  width: max-content;
+  max-width: min(260px, 100vw - 16px);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.controlTip strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.controlTip ~ footer .splitTip {
+  display: none;
+}
+.controlTip::after {
+  left: var(--arrow);
+}
+.controlTip[data-side='bottom']::after {
+  top: -5px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}
+.controlTip:not(:has(> kbd)) > div {
+  margin-top: 3px;
 }
 .splitRatio {
   display: flex;
@@ -1955,6 +1993,14 @@ iframe {
 .shortcutList .shortcut:last-child {
   border-bottom: none;
 }
+@media (max-height: 700px) {
+  .shortcutList .shortcut {
+    padding-block: 2px;
+  }
+  .shortcutList .shortcut + strong {
+    margin-top: 10px;
+  }
+}
 .drop {
   display: flex;
   flex-direction: column;
@@ -2167,7 +2213,7 @@ iframe {
     gap: 0;
   }
 }
-@media (max-width: 1260px) {
+@media (max-width: 1300px) {
   header .search {
     position: static;
     transform: none;
@@ -2213,7 +2259,7 @@ iframe {
     gap: 5px;
   }
   header .search {
-    width: 26vw;
+    width: 24vw;
   }
 }
 @media (max-height: 740px) {

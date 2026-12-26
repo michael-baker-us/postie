@@ -45,7 +45,7 @@ test('Open, Pinned and Unsaved filters narrow results with text and update live'
   await expect(button(page)).toBeFocused()
   await expect(button(page)).toHaveAttribute('aria-expanded', 'false')
   await page.setViewportSize({ width: 760, height: 680 })
-  await page.getByTitle('Toggle theme').click()
+  await page.getByLabel('Toggle theme').click()
   await page.screenshot({
     path: 'test-results/collection-filter-chips.png',
     clip: { x: 0, y: 0, width: 328, height: 440 },
@@ -53,7 +53,7 @@ test('Open, Pinned and Unsaved filters narrow results with text and update live'
   await page.getByRole('button', { name: 'Clear search', exact: true }).click()
   await page.getByRole('button', { name: 'Remove Pinned filter' }).click()
   await expect(requests(page)).toHaveText([product, create])
-  await page.getByTitle('Close ' + create, { exact: true }).click()
+  await page.getByLabel('Close ' + create, { exact: true }).click()
   await page.getByRole('button', { name: 'Discard', exact: true }).click()
   await expect(requests(page)).toHaveText([product])
   await toggle(page, product, 'Close tab')

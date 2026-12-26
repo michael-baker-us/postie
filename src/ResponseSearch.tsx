@@ -118,7 +118,7 @@ export function ResponseSearch({
         {flags.map(([flag, label, Icon]) => (
           <button
             key={flag}
-            title={label}
+            data-tip=""
             aria-label={label}
             aria-pressed={query[flag]}
             onClick={() => update({ [flag]: !query[flag] })}
@@ -131,17 +131,27 @@ export function ResponseSearch({
         {query.search && status}
       </span>
       <button
-        title="Previous match (Shift+Enter)"
+        data-tip=""
+        aria-label="Previous match"
+        aria-keyshortcuts="Shift+Enter"
         disabled={!matches.length}
         onClick={() => findPrevious(view)}
       >
         <ArrowUp size={16} />
       </button>
-      <button title="Next match (Enter)" disabled={!matches.length} onClick={() => findNext(view)}>
+      <button
+        data-tip=""
+        aria-label="Next match"
+        aria-keyshortcuts="Enter"
+        disabled={!matches.length}
+        onClick={() => findNext(view)}
+      >
         <ArrowDown size={16} />
       </button>
       <button
-        title={matches.length > 1000 ? 'Select all supports up to 1,000 matches' : 'Select all matches'}
+        data-tip={
+          matches.length > 1000 ? 'Select all supports up to 1,000 matches' : 'Select all matches'
+        }
         disabled={!matches.length || matches.length > 1000}
         onClick={() => selectMatches(view)}
       >
@@ -150,14 +160,20 @@ export function ResponseSearch({
       {capture && (
         <button
           className="blue"
-          title="Save matching field as variable"
+          data-tip=""
+          aria-label="Save matching field as variable"
           disabled={current < 0 || state.selection.ranges.length !== 1}
           onClick={() => capture(state.doc.lineAt(selection.from).number)}
         >
           <Variable size={17} />
         </button>
       )}
-      <button title="Close search (Esc)" onClick={() => closeSearchPanel(view)}>
+      <button
+        data-tip=""
+        aria-label="Close search"
+        aria-keyshortcuts="Escape"
+        onClick={() => closeSearchPanel(view)}
+      >
         <X size={17} />
       </button>
     </div>,

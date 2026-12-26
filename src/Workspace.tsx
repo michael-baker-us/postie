@@ -173,7 +173,7 @@ export function Sidebar({
         const marker = changes && (
           <i
             className={dirty ? 'treeUnsaved' : 'treeUnsaved inside'}
-            title={changes}
+            data-tip={changes}
             aria-hidden="true"
           />
         )
@@ -223,7 +223,7 @@ export function Sidebar({
               {isOpen ? (
                 <button
                   className="treeTab"
-                  title={status + ' · Show ' + n.name}
+                  data-tip={status + ' · Show ' + n.name}
                   aria-label={'Show tab for ' + n.name}
                   aria-description={changes}
                   onClick={(event) => {
@@ -238,7 +238,8 @@ export function Sidebar({
                 marker
               )}
               <button
-                title={'Actions for ' + n.name}
+                data-tip=""
+                aria-label={'Actions for ' + n.name}
                 className="hoverOnly"
                 aria-expanded={menu?.node.id === n.id}
                 onClick={context}
@@ -294,18 +295,19 @@ export function Sidebar({
           <strong>{section}</strong>
           <div className="spacer" />
           {section === 'History' ? (
-            <button title="Clear history" onClick={() => action('clear')}>
+            <button data-tip="" aria-label="Clear history" onClick={() => action('clear')}>
               <Trash2 />
             </button>
           ) : (
             <>
               <button
-                title={collections ? 'New collection' : 'New environment'}
+                data-tip=""
+                aria-label={collections ? 'New collection' : 'New environment'}
                 onClick={() => action(collections ? 'collection' : 'environment')}
               >
                 <Plus size={18} />
               </button>
-              <button title="More actions" onClick={() => action('more')}>
+              <button data-tip="" aria-label="More actions" onClick={() => action('more')}>
                 <MoreHorizontal size={18} />
               </button>
             </>
@@ -321,7 +323,7 @@ export function Sidebar({
             <Search size={15} />
             <input placeholder="Filter" value={filter} onChange={(e) => search(e.target.value)} />
             {filter && (
-              <button aria-label="Clear search" onClick={() => search('')}>
+              <button data-tip="" aria-label="Clear search" onClick={() => search('')}>
                 <X />
               </button>
             )}
@@ -330,7 +332,8 @@ export function Sidebar({
             <button
               ref={filterButton}
               className={'filterButton' + (active ? ' active' : '')}
-              title="Filter by tab status"
+              data-tip=""
+              aria-label="Filter by tab status"
               aria-expanded={filtersOpen}
               aria-controls={filtersOpen ? 'collection-filters' : undefined}
               onClick={() => setFiltersOpen(!filtersOpen)}
@@ -505,7 +508,7 @@ export function Modal({
         <div className="modalTitle">
           <strong>{title}</strong>
           <div className="spacer" />
-          <button title="Close" onClick={close}>
+          <button data-tip="" aria-label="Close" onClick={close}>
             <X size={18} />
           </button>
         </div>
@@ -550,8 +553,8 @@ export function Importer({ importFiles }: { importFiles: (files: unknown[]) => P
         />
       </label>
       <p>
-        Import Postman v2 collections and environments. Review imported URLs and scripts before sending
-        requests.
+        Import v2.0 or v2.1 collections and environments from JSON files. Review imported URLs and
+        scripts before sending requests.
       </p>
       <textarea placeholder="Or paste JSON here" value={raw} onChange={(e) => setRaw(e.target.value)} />
       {error && <div className="error">{error}</div>}

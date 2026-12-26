@@ -296,7 +296,7 @@ function TabRow({
               <button
                 key={'group-' + id}
                 {...tabProps(slot, index)}
-                title={
+                data-tip={
                   preview
                     ? undefined
                     : group.name + (pinned ? ' · Pinned group' : '') + ' · Right-click for group options'
@@ -315,7 +315,7 @@ function TabRow({
                   <strong>{group.name}</strong>
                   <small>{group.tabs.length}</small>
                   {group.collapsed && group.tabs.some((tab) => drafts[tab]) && (
-                    <i title="Unsaved changes" />
+                    <i data-tip="Unsaved changes" />
                   )}
                 </span>
               </button>
@@ -328,7 +328,7 @@ function TabRow({
               {...tabProps(slot, index)}
               role="button"
               tabIndex={0}
-              title={
+              data-tip={
                 preview
                   ? undefined
                   : entry.name +
@@ -351,7 +351,8 @@ function TabRow({
               <span>{entry.name}</span>
               <button
                 className={drafts[id] ? 'dirty' : ''}
-                title={(pinned ? 'Unpin ' : 'Close ') + entry.name}
+                data-tip=""
+                aria-label={(pinned ? 'Unpin ' : 'Close ') + entry.name}
                 onClick={(event) => {
                   event.stopPropagation()
                   if (pinned) pin(id)

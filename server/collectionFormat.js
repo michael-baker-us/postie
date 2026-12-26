@@ -28,13 +28,13 @@ export function importFile(json, used = new Set()) {
     }
   }
   if (!json?.info?.name || !Array.isArray(json.item))
-    throw Error('Select a Postman v2 collection or environment JSON file.')
+    throw Error('Select a v2 collection or environment JSON file.')
   function convert(node) {
     const result = { ...node, id: unique(node.id), name: node.name || 'Untitled' }
     if (node.item) return { ...result, auth: auth(node.auth), item: node.item.map(convert) }
     if (!node.request) throw Error('Missing request in ' + result.name)
     const request = typeof node.request === 'string' ? { url: node.request } : node.request
-    // Postman can export raw alone, components alone, or both. Parse the
+    // A URL can include raw text, components, or both. Parse the
     // literal URL before applying variables so :path placeholders survive.
     const source = request.url || ''
     const url = new sdk.Url(source.raw || source)
@@ -58,7 +58,7 @@ export function importFile(json, used = new Set()) {
   return convert({ ...rest, info, name: info.name, id: info._postman_id })
 }
 
-// Compile saved response mappings for both the app runner and Postman exports.
+// Compile saved response mappings for both the app runner and v2 exports.
 // Use literal keys, never JavaScript expressions from a response or workspace.
 function captureEvent(rules) {
   const exec = ['if (pm.response.code >= 200 && pm.response.code < 300) {']
@@ -102,7 +102,7 @@ function captureEvent(rules) {
   return { listen: 'test', script: { type: 'text/javascript', exec } }
 }
 
-export function toPostman(node, root = true) {
+export function toCollectionV2(node, root = true) {
   const { id, name, info, item, request, params, pathVariables, captures, ...other } = node
   if (item) {
     // Keep collection metadata on disk for promotion back to the root. Only
@@ -112,7 +112,7 @@ export function toPostman(node, root = true) {
       ...other,
       id,
       name,
-      item: item.map((child) => toPostman(child, false)),
+      item: item.map((child) => toCollectionV2(child, false)),
       ...(root && info && { info: { ...info, name, _postman_id: id } }),
     }
   }

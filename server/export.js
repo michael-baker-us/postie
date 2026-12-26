@@ -1,4 +1,4 @@
-import { toPostman } from './postman.js'
+import { toCollectionV2 } from './collectionFormat.js'
 import { slug } from './storage.js'
 import { globals } from './variables.js'
 
@@ -20,20 +20,20 @@ export function exportFile(node, origin) {
   if (node.values) {
     const values = portableVariables(node, node.values, origin)
     return {
-      filename: base + '.postman_environment.json',
+      filename: base + '.postie_environment.json',
       data: {
         id: node.id,
         name: node.name,
         _postman_variable_scope: 'environment',
-        // Newman reads disabled, while Postman environment exports use enabled.
+        // Newman reads disabled. Environment exports also use enabled.
         values: values.map((v) => ({ ...v, enabled: !v.disabled })),
       },
     }
   }
-  const { id, name, info, ...collection } = toPostman(node)
+  const { id, name, info, ...collection } = toCollectionV2(node)
   const variable = portableVariables(node, collection.variable || [], origin)
   return {
-    filename: base + '.postman_collection.json',
+    filename: base + '.postie_collection.json',
     data: {
       info: { ...info, name, _postman_id: id, schema },
       ...collection,

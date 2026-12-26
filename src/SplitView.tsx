@@ -326,7 +326,7 @@ export function SplitView({
     return (
       <button
         className="paneStrip"
-        title={'Expand ' + pane}
+        data-tip=""
         aria-label={'Expand ' + pane}
         onPointerDown={(e) => start(e, true)}
         onClick={(e) => {
@@ -366,7 +366,8 @@ export function SplitView({
         aria-orientation={direction}
         aria-valuenow={percent == null ? undefined : Math.round(percent)}
         tabIndex={0}
-        title="Drag to resize or double-click to reset"
+        data-tip=""
+        aria-description="Drag to resize or double-click to reset"
         onPointerDown={(e) => start(e)}
         onDoubleClick={() => change({})}
         onKeyDown={(e) => {
@@ -398,7 +399,8 @@ export function SplitView({
         ) : (
           <button
             className="collapse"
-            title="Collapse response"
+            data-tip=""
+            aria-label="Collapse response"
             onClick={() => change({ size, hidden: 'response' })}
           >
             <ChevronDown />

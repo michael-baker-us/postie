@@ -98,7 +98,7 @@ export function CaptureForm({
     return (
       <section className="captureWorkspace" role="dialog" aria-label="Save as variable">
         <div className="captureTitle">
-          <button title="Back to response" onClick={close}>
+          <button data-tip="" aria-label="Back to response" onClick={close}>
             <ArrowLeft size={18} />
           </button>
           <strong>{pick.rule ? 'Edit response variable' : 'Save as variable'}</strong>
@@ -108,7 +108,7 @@ export function CaptureForm({
           <b className={result.code! < 400 ? 'good' : 'bad'}>
             {result.code} {result.status}
           </b>
-          <button title="Close" onClick={close}>
+          <button data-tip="" aria-label="Close" onClick={close}>
             <X size={18} />
           </button>
         </div>
@@ -244,7 +244,7 @@ export function CaptureForm({
             <CornerDownRight size={14} /> Use
             <button
               type="button"
-              title="Copy variable reference"
+              data-tip="Copy variable reference"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText('{{' + key + '}}')
