@@ -18,6 +18,12 @@ Open [Postie](http://127.0.0.1:3210). For development, use `npm run dev` and ref
 POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 ```
 
+## Local workspaces
+
+Click the workspace name in the header (the folder icon on narrow screens) and choose **New workspace**. Each workspace starts empty with its own collections and environments. Use the same menu to switch workspaces or click the pencil next to the active workspace to rename it. Renaming keeps the folder path unchanged.
+
+Each browser tab remembers its active workspace. Switching preserves open requests, unsaved edits, responses, history, cookies, and undo steps separately for each workspace. Save edits before refreshing or closing the browser tab, including edits in other workspaces. Drafts and response data are held in memory. Appearance and layout settings apply across workspaces.
+
 ## First request
 
 1. Open **Storefront API → Products → Get all products** with **Development** selected. The unmodified starter example displays a live response from a built-in loopback endpoint on first load. Workspace scripts only run when you send a request or start a run.
@@ -225,7 +231,7 @@ Each occurrence is evaluated at send time, including each runner iteration. To r
 
 ## Files and Git
 
-By default, Postie stores data in `workspace/`. New workspaces include sample collections and a Development environment. The special global `{{postieOrigin}}` resolves to the current loopback server.
+The original **Local Workspace** stays in `workspace/` or the directory specified by `POSTIE_HOME`. Only the initial workspace includes sample collections and a Development environment. The special global `{{postieOrigin}}` resolves to the current loopback server.
 
 ```text
 workspace/
@@ -240,7 +246,13 @@ workspace/
     development.environment.json
 ```
 
-Commit the collection tree and its metadata files. Request files have stable IDs. The file `collections/_order.json` records the collection order. Existing workspaces without it keep their original order until you change it. Folder metadata holds the ordered child IDs, shared scripts, and authorization. Editing one request normally changes just that file. Rename, move, or reorder items from their sidebar menus. After pulling changes, choose **Local Workspace → Reload from disk**. A revision check blocks writes over newer on-disk changes.
+Additional workspaces live in `workspaces/<folder>/` under the original workspace. Each has its own `_workspace.json` with a stable ID and display name, plus the same collection and environment layout shown above. The workspace menu shows the active folder path. To use Newman or export from a specific workspace, set `POSTIE_HOME` to that path for the command.
+
+```sh
+POSTIE_HOME="$PWD/workspace/workspaces/payments" npm run newman -- --list
+```
+
+Commit the collection tree and its metadata files, including `_workspace.json` when present. Request files have stable IDs. The file `collections/_order.json` records the collection order. Existing workspaces without it keep their original order until you change it. Folder metadata holds the ordered child IDs, shared scripts, and authorization. Editing one request normally changes just that file. Rename, move, or reorder items from their sidebar menus. After pulling changes, open the workspace menu and choose **Reload from disk**. A revision check blocks writes over newer on-disk changes.
 
 Environment files are plaintext and ignored by Git in the default workspace. A new workspace creates its own `.gitignore` when one is absent. Verify ignore rules if reusing a directory. Put credentials in an environment and use placeholders such as `{{token}}` in collections. Literal secrets in request headers, bodies, scripts, examples, collection variables, or auth settings can enter Git. Secret fields only mask values in the UI.
 

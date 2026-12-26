@@ -6,13 +6,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fork } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { storage } from './storage.js'
+import { workspaces } from './workspaces.js'
 import { importFile } from './collectionFormat.js'
 import { exportFile } from './export.js'
 import { demo, firstRequest, development } from './demo.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const db = storage(path.resolve(process.env.POSTIE_HOME || path.join(root, 'workspace')))
+const spaces = workspaces(path.resolve(process.env.POSTIE_HOME || path.join(root, 'workspace')))
 const dev = process.argv.includes('--dev')
 const vite =
   dev &&
@@ -131,8 +131,11 @@ const server = http.createServer(async (req, res) => {
       )
         return json({ error: 'Open Postie locally' }, 403)
       const input = JSON.parse((await readBytes(req)).toString() || '{}')
-      if (route === '/api/load') {
-        const data = db.load()
+      if (route === '/api/workspaces') return json(spaces.list())
+      if (route === '/api/rename-workspace') return json(spaces.rename(input.workspaceId, input.name))
+      if (route === '/api/load' || route === '/api/create-workspace') {
+        const id = route === '/api/load' ? input.workspaceId : spaces.create(input.name)
+        const data = spaces.open(id, input.restore === true).load()
         const store = data.collections.find((n) => n.id === 'store')
         const product = store?.item.find((n) => n.id === 'products')
         const sample = product?.item?.find((n) => n.id === 'list-products')
@@ -146,9 +149,9 @@ const server = http.createServer(async (req, res) => {
           !product.auth
         return json({ ...data, example, dynamicVariables, origin })
       }
-      if (route === '/api/save') return json({ revision: db.save(input) })
+      if (route === '/api/save') return json({ revision: spaces.open(input.workspaceId).save(input) })
       if (route === '/api/export') {
-        const data = db.load()
+        const data = spaces.open(input.workspaceId).load()
         if (input.revision !== data.revision)
           throw Error('Workspace changed on disk. Reload before exporting.')
         const entries = input.environment ? data.environments : data.collections

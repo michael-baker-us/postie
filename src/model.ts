@@ -47,6 +47,8 @@ export type Entry = {
   info?: { name: string }
 }
 export type Workspace = {
+  workspaceId: string
+  workspaceName: string
   example?: boolean
   dynamicVariables: Record<string,string>
   origin: string

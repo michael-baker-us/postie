@@ -361,6 +361,65 @@ header button {
 }
 .workspace {
   margin-right: 4px;
+  max-width: min(17vw, 196px);
+}
+.workspace span,
+.spacePicker .choices span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.spacePicker .choices span {
+  flex: 1;
+}
+.spacePicker {
+  min-height: 0;
+  overflow: auto;
+}
+.spaceRow {
+  display: flex;
+  border-radius: 5px;
+}
+.spaceRow:has([aria-current='true']) {
+  background: var(--surface);
+}
+.spacePicker .spaceRow button:first-child {
+  flex: 1;
+}
+.spacePicker .spaceRow button[aria-current='true'] {
+  font-weight: 600;
+}
+.spacePicker .spaceRow button + button {
+  width: auto;
+}
+.spaceFiles button {
+  padding: 4px;
+}
+.spacePicker .addSpace {
+  padding: 8px 10px;
+  margin: 0 5px 5px;
+  gap: 9px;
+  font-size: 12.5px;
+}
+.popover .spacePicker .spaceFiles {
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  gap: 7px;
+  padding: 8px 15px 14px;
+  font-size: 12px;
+}
+.spaceFiles > div {
+  display: flex;
+  align-items: center;
+}
+.spaceFiles code {
+  user-select: all;
+  font-size: 11.5px;
+}
+.spacePicker > p {
+  margin: 0;
+  padding: 9px 15px;
+  font-size: 12px;
 }
 .changeButtons {
   display: flex;
@@ -3155,14 +3214,20 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     order: 1;
     margin-right: 10px;
   }
-  .workspace {
+  .workspace span,
+  .workspace svg:last-child {
     display: none;
   }
   header {
     gap: 5px;
   }
   header .search {
-    width: 24vw;
+    flex-shrink: 1;
+  }
+}
+@container viewport (max-width: 760px) {
+  header .search kbd {
+    display: none;
   }
 }
 @container viewport (max-height: 740px) {

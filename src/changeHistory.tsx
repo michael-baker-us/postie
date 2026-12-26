@@ -23,6 +23,7 @@ export type Change = {
 }
 type Step = Change & { state: Snapshot; disk: boolean }
 type Direction = 'undo' | 'redo'
+export type ChangeStacks = Record<Direction, Step[]>
 const limit = 60
 
 function available(state: Snapshot) {
@@ -83,12 +84,13 @@ export function useChangeHistory(
   state: Snapshot,
   apply: (next: Snapshot, change: Change) => void,
   message: (text: string) => void,
+  savedStacks?: ChangeStacks,
 ) {
   const current = useRef(state)
   useLayoutEffect(() => {
     current.current = state
   })
-  const stacks = useRef<{ undo: Step[]; redo: Step[] }>({ undo: [], redo: [] })
+  const stacks = useRef<ChangeStacks>(savedStacks ?? { undo: [], redo: [] })
   const typing = useRef<{ field: WeakRef<Element>; time: number } | undefined>(undefined)
   const lock = useRef(false)
   const [pending, setPending] = useState<'save' | 'restore' | null>(null)
@@ -183,6 +185,7 @@ export function useChangeHistory(
   }
 
   return {
+    stacks: stacks.current,
     record,
     write,
     step,

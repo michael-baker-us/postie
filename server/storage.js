@@ -55,7 +55,7 @@ function serialize({ collections, environments }) {
   return files
 }
 
-export function storage(root, { readOnly = false } = {}) {
+export function storage(root, { readOnly = false, seedSamples = true } = {}) {
   const resolve = (file) => path.join(root, file)
   function scan() {
     const files = new Map()
@@ -145,7 +145,7 @@ export function storage(root, { readOnly = false } = {}) {
   }
   if (!fs.existsSync(resolve('.gitignore')))
     fs.writeFileSync(resolve('.gitignore'), 'environments/\n*.tmp\n', { flag: 'wx' })
-  if (seed || createEnv) {
+  if (seedSamples && (seed || createEnv)) {
     const { data } = scan()
     if (seed) data.collections = samples
     if (createEnv) data.environments = [development]

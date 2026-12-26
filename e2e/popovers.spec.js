@@ -95,7 +95,7 @@ test('toolbar actions follow their triggers, flip above the footer and stay insi
   await page.goto('/')
   const header = page.locator('header')
   const settings = header.getByLabel('Settings')
-  const workspace = header.getByText('Local Workspace')
+  const workspace = header.getByRole('button', { name: 'Switch workspace · Local Workspace' })
   await workspace.click()
   await anchored(page, workspace, 'Local workspace', 'left')
   await page.setViewportSize({ width: 760, height: 490 })

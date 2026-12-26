@@ -57,7 +57,14 @@ import { CaptureForm, type PickSource } from './Capture'
 import { Runner, type Execute } from './Runner'
 import { OpenTabs } from './OpenTabs'
 import { ConsolePanel } from './ConsolePanel'
-import { ChangeButtons, restoredTabs, useChangeHistory, type Change } from './changeHistory'
+import { WorkspacePicker } from './WorkspacePicker'
+import {
+  ChangeButtons,
+  restoredTabs,
+  useChangeHistory,
+  type Change,
+  type ChangeStacks,
+} from './changeHistory'
 import { moveTreeItem, type TreeDrop } from './treeDrag'
 import { footerShortcuts, runFooterShortcut } from './footerShortcuts'
 import type { TabStatus } from './CollectionFilters'
@@ -104,8 +111,8 @@ const labels: Record<string, string> = {
   shortcuts: 'Keyboard shortcuts',
   code: 'Code snippet',
   more: 'Workspace actions',
-  workspace: 'Local workspace',
-  local: 'Local workspace',
+  workspace: 'Local workspaces',
+  local: 'Local workspaces',
   env: 'Select environment',
   peek: 'Environment variables',
   close: 'Unsaved changes',
@@ -130,12 +137,40 @@ const clone = (node: Entry): Entry => ({
   id: crypto.randomUUID(),
   ...(node.item && { item: node.item.map(clone) }),
 })
-function App({ initial }: { initial: Workspace }) {
+// Keep drafts, authentication state and responses in this browser tab only.
+type Session = {
+  ws: Workspace
+  drafts: Record<string, Entry>
+  tabs: TabState
+  active: string
+  variables: Map<string, Row[]>
+  cookies: unknown
+  history: RecordLine[]
+  results: Record<string, Result>
+  stacks: ChangeStacks
+}
+
+function App({
+  initial,
+  session,
+  switchTo,
+  inactiveDrafts,
+}: {
+  initial: Workspace
+  session?: Session
+  switchTo: (workspace: Workspace, current: Session) => void
+  inactiveDrafts: boolean
+}) {
+  const [workspaceName, renameWorkspace] = useState(initial.workspaceName)
+  const [drafts, setDrafts] = useState<Record<string, Entry>>(session?.drafts ?? {})
+  // Retain the existing workspace's preference keys when upgrading.
+  const pref = (key: string) =>
+    initial.workspaceId === 'default' ? key : 'workspace.' + initial.workspaceId + '.' + key
   const [ws, setWs] = useState(initial)
   const currentWs = useRef(ws)
-  const [section, setSection] = useLocal('sidebarSection', 'Collections')
+  const [section, setSection] = useLocal(pref('sidebarSection'), 'Collections')
   const [sidebarFilter, setSidebarFilter] = useState('')
-  const [statusFilters, setStatusFilters] = useLocal<TabStatus[]>('collectionStatusFilters', [])
+  const [statusFilters, setStatusFilters] = useLocal<TabStatus[]>(pref('collectionStatusFilters'), [])
   const filteringCollections = section === 'Collections' && (!!sidebarFilter || statusFilters.length > 0)
   const groupList = useMemo(() => flatten(ws.collections), [ws.collections])
   const items = [...groupList, ...flatten(ws.environments)]
@@ -145,17 +180,18 @@ function App({ initial }: { initial: Workspace }) {
   // The old previewTabs flag was saved as false even when the user never touched it.
   const [tabMode, setTabMode] = useLocal<'preview' | 'keep'>('collectionTabMode', 'preview')
   const keepTabsOpen = tabMode === 'keep'
-  const [tabState, setTabState] = useStoredState<TabState>('tabs', () => {
-    const saved = read<TabState | TabItem[]>('tabs', defaults)
+  const [tabState, setTabState] = useStoredState<TabState>(pref('tabs'), () => {
+    const saved = session?.tabs ?? read<TabState | TabItem[]>(pref('tabs'), defaults)
     // Older sessions stored the tab list directly.
     const state: TabState = Array.isArray(saved) ? { pinned: [], tabs: saved } : saved
-    const pinned = filterTabs(state.pinned, (id) => ids.includes(id))
+    const available = (id: string) => ids.includes(id) || !!drafts[id]
+    const pinned = filterTabs(state.pinned, available)
     const pinnedIds = new Set(tabIds(pinned))
-    const tabs = filterTabs(state.tabs, (id) => ids.includes(id) && !pinnedIds.has(id))
+    const tabs = filterTabs(state.tabs, (id) => available(id) && !pinnedIds.has(id))
     return retainPreview({ pinned, tabs }, keepTabsOpen ? undefined : state.previewId)
   })
-  const [grouping, setGrouping] = useLocal<TabGrouping>('tabGrouping', 'custom')
-  const [expandedGroups, setExpandedGroups] = useLocal<string[]>('expandedTabGroups', [])
+  const [grouping, setGrouping] = useLocal<TabGrouping>(pref('tabGrouping'), 'custom')
+  const [expandedGroups, setExpandedGroups] = useLocal<string[]>(pref('expandedTabGroups'), [])
   function changeGrouping(mode: TabGrouping) {
     // Each automatic view starts folded. Custom groups keep their own state.
     setExpandedGroups([])
@@ -165,12 +201,18 @@ function App({ initial }: { initial: Workspace }) {
     () => groupRequests(tabState, groupList, grouping, expandedGroups),
     [tabState, groupList, grouping, expandedGroups],
   )
-  const [active, activate] = useLocal('active', defaults[0] || '')
+  const [active, activate] = useStoredState(
+    pref('active'),
+    () => session?.active ?? read(pref('active'), defaults[0] || ''),
+  )
   const requestView = useLocal<RequestView>('requestView', { tab: 'Params', script: 'prerequest' })
-  const [env, setEnv] = useLocal('environment', 'development')
+  const [env, setEnv] = useLocal(
+    pref('environment'),
+    initial.environments.find((n) => n.id === 'development')?.id ?? '',
+  )
   const environment = ws.environments.find((n) => n.id === env)
-  const [expanded, expand] = useLocal('expanded', ['store', 'products', 'orders'])
-  const [collectionView, setCollectionView] = useLocal<CollectionView>('collectionView', 'manual')
+  const [expanded, expand] = useLocal(pref('expanded'), ['store', 'products', 'orders'])
+  const [collectionView, setCollectionView] = useLocal<CollectionView>(pref('collectionView'), 'manual')
   const [showTreeLines, setShowTreeLines] = useLocal('showCollectionTreeLines', true)
   function changeCollectionView(view: CollectionView) {
     setSidebarFilter('')
@@ -230,10 +272,9 @@ function App({ initial }: { initial: Workspace }) {
     return saved === 'hidden' ? 'hidden' : 'full'
   })
   const sidebar = sidebarMode === 'full'
-  const [drafts, setDrafts] = useState<Record<string, Entry>>({})
   const saving = useRef<string | null>(null)
-  const [results, setResults] = useState<Record<string, Result>>({})
-  const [history, setHistory] = useState<RecordLine[]>([])
+  const [results, setResults] = useState<Record<string, Result>>(session?.results ?? {})
+  const [history, setHistory] = useState<RecordLine[]>(session?.history ?? [])
   const [consoleOpen, showConsole] = useLocal('consoleOpen', false)
   const [consoleHeight, setConsoleHeight] = useLocal<number | null>('consoleHeight', null)
   const tabStrip = useRef<HTMLDivElement>(null)
@@ -251,8 +292,8 @@ function App({ initial }: { initial: Workspace }) {
   const busy = !!sending
   const [running, setRunning] = useState(false)
   const control = useRef<AbortController | null>(null)
-  const cookies = useRef<unknown>(undefined)
-  const variables = useRef(new Map<string, Row[]>())
+  const cookies = useRef<unknown>(session?.cookies)
+  const variables = useRef(session?.variables ?? new Map<string, Row[]>())
   const [width, setWidth] = useLocal('width', 264)
   const sidebarOffset = useRef(0)
   const info = items.find((i) => i.node.id === active)
@@ -310,6 +351,7 @@ function App({ initial }: { initial: Workspace }) {
       }
     },
     message,
+    session?.stacks,
   )
   const historyBlocked = busy || running || !!dialog
   function popup(name: PopoverName) {
@@ -749,7 +791,8 @@ function App({ initial }: { initial: Workspace }) {
     }
   }
   useEffect(() => {
-    if (!info) activate(tabNodes[0]?.id || '')
+    if (!entry) activate(tabNodes[0]?.id || '')
+    if (session) return
     if (active !== 'list-products' || env !== 'development' || !initial.example) return
     const controller = new AbortController()
     run(null, controller.signal, (r) =>
@@ -825,17 +868,17 @@ function App({ initial }: { initial: Workspace }) {
     }
   })
   useEffect(() => {
-    if (!Object.keys(drafts).length) return
+    if (!inactiveDrafts && !Object.keys(drafts).length) return
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault()
       e.returnValue = true
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [drafts])
+  }, [drafts, inactiveDrafts])
   useEffect(() => {
-    document.title = (entry ? entry.name + ' • ' : '') + 'Postie'
-  }, [entry?.name])
+    document.title = [entry?.name, workspaceName, 'Postie'].filter(Boolean).join(' • ')
+  }, [entry?.name, workspaceName])
   return (
     <div className="app" data-theme={theme} data-size={appSize} inert={changes.pending === 'restore'}>
       <ControlTooltip />
@@ -845,9 +888,14 @@ function App({ initial }: { initial: Workspace }) {
           Postie
         </div>
         <div className="vr" />
-        <button className="workspace" {...popup('workspace')}>
+        <button
+          className="workspace"
+          aria-label={'Switch workspace · ' + workspaceName}
+          data-tip={workspaceName}
+          {...popup('workspace')}
+        >
           <FolderOpen size={16} />
-          Local Workspace
+          <span>{workspaceName}</span>
           <ChevronDown size={14} />
         </button>
         <ChangeButtons changes={changes} disabled={historyBlocked} />
@@ -1228,22 +1276,26 @@ function App({ initial }: { initial: Workspace }) {
               )}
             </div>
           ) : dialog === 'workspace' || dialog === 'local' ? (
-            <div className="form">
-              <strong>Local files</strong>
-              <code>{ws.root}</code>
-              <p>
-                Requests live in collection folders, one JSON file per request. Environments are stored
-                locally in plaintext and excluded from Git by default. No cloud sync.
-              </p>
-              <button
-                className="soft"
-                onClick={() => {
-                  location.reload()
-                }}
-              >
-                Reload from disk
-              </button>
-            </div>
+            <WorkspacePicker
+              workspace={ws}
+              name={workspaceName}
+              busy={busy || running || !!changes.pending}
+              close={close}
+              rename={renameWorkspace}
+              switchTo={(next) =>
+                switchTo(next, {
+                  ws,
+                  drafts,
+                  tabs: tabState,
+                  active,
+                  history,
+                  results,
+                  cookies: cookies.current,
+                  variables: variables.current,
+                  stacks: changes.stacks,
+                })
+              }
+            />
           ) : dialog === 'settings' || dialog === 'requestSettings' ? (
             <div className="form">
               <TimeoutField
@@ -1309,6 +1361,7 @@ function App({ initial }: { initial: Workspace }) {
                 onClick={async () => {
                   try {
                     const { filename, data } = await api('export', {
+                      workspaceId: ws.workspaceId,
                       id: target.id,
                       environment: !!target.values,
                       revision: ws.revision,
@@ -1432,7 +1485,58 @@ function App({ initial }: { initial: Workspace }) {
   )
 }
 
+function WorkspaceHost({ initial }: { initial: Workspace }) {
+  const sessions = useRef(new Map<string, Session>())
+  const [current, setCurrent] = useState<{ workspace: Workspace; session?: Session }>({
+    workspace: initial,
+  })
+  const id = current.workspace.workspaceId
+  useEffect(() => {
+    localStorage.setItem('postie.workspace', JSON.stringify(id))
+    sessionStorage.setItem('postie.workspace', id)
+  }, [id])
+
+  function switchTo(workspace: Workspace, previous: Session) {
+    sessions.current.set(previous.ws.workspaceId, previous)
+    let session = sessions.current.get(workspace.workspaceId)
+    sessions.current.delete(workspace.workspaceId)
+    if (session && session.ws.revision !== workspace.revision) {
+      // Keep the original revision with dirty drafts so a save cannot overwrite external edits.
+      if (Object.keys(session.drafts).length)
+        workspace = { ...session.ws, workspaceName: workspace.workspaceName }
+      else session = undefined
+    }
+    setCurrent({ workspace, session })
+  }
+  return (
+    <App
+      key={id}
+      initial={current.workspace}
+      session={current.session}
+      switchTo={switchTo}
+      inactiveDrafts={[...sessions.current.values()].some(
+        (session) => Object.keys(session.drafts).length > 0,
+      )}
+    />
+  )
+}
+
 const root = createRoot(document.getElementById('root')!)
-api('load')
-  .then((ws: Workspace) => root.render(<App initial={ws} />))
-  .catch((e) => root.render(<p>Unable to open workspace. {String(e)}</p>))
+async function openWorkspace(workspaceId: string) {
+  try {
+    const ws = await api('load', { workspaceId, restore: true })
+    root.render(<WorkspaceHost initial={ws} />)
+  } catch (e) {
+    root.render(
+      <div className="form">
+        <p role="alert">Unable to open workspace. {String(e)}</p>
+        {workspaceId !== 'default' && (
+          <button className="soft" onClick={() => openWorkspace('default')}>
+            Open default workspace
+          </button>
+        )}
+      </div>,
+    )
+  }
+}
+void openWorkspace(sessionStorage.getItem('postie.workspace') || read('workspace', 'default'))
