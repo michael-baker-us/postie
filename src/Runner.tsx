@@ -1,20 +1,19 @@
 import { Dropdown, folderOption } from './Dropdown'
 import { NumberField, useNumberField } from './NumberField'
 import { useState, useRef } from 'react'
-import { RunOrder, useRunOrder } from './RunOrder'
-import { RotateCw, Play, CheckCircle2, XCircle, ChevronRight, Square, Upload, X } from 'lucide-react'
+import { RunOrder, useRunOrder, directions, detailLabels } from './RunOrder'
+import { Play, Upload, X } from 'lucide-react'
 import {
   flatten,
   selected,
-  failed,
+  type DetailRule,
   type Workspace,
   type Entry,
   type Execution,
   type Result,
   type Config,
 } from './model'
-import { Assertions } from './Response'
-import { Code } from './Code'
+import { RunResults } from './RunResults'
 export type Execute = (
   input: Execution,
   report: (r: Result) => void,
@@ -73,7 +72,9 @@ export function Runner({
   const [results, setResults] = useState<Result[]>([])
   const [status, setStatus] = useState('')
   const [controller, setController] = useState<AbortController>()
-  const [detail, setDetail] = useState(-1)
+  const [started, setStarted] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const environment = ws.environments.find((n) => n.id === envId)
   async function start() {
     if (!info) return
     const collection = selected(info.parents[0] || info.node, order.ids, drafts)
@@ -82,13 +83,16 @@ export function Runner({
     running(true)
     setStatus('Running…')
     setResults([])
-    setDetail(-1)
+    const begin = performance.now()
+    setStarted(begin)
+    setDuration(0)
     try {
       await execute(
         {
           collection,
           runOrder: order.custom ? [...order.ids] : undefined,
-          environment: ws.environments.find((n) => n.id === envId),
+          runDetails: order.details,
+          environment,
           iterations: iterations.value,
           delay: delay.value,
           stop,
@@ -102,150 +106,147 @@ export function Runner({
     } catch (e) {
       setStatus(control.signal.aborted ? 'Stopped' : String(e))
     } finally {
+      setDuration(performance.now() - begin)
       setController(undefined)
       running(false)
     }
   }
-  const tests = results.flatMap((r) => r.tests)
   return status ? (
-    <div className="runResults">
-      <div className="runStatus">
-        <strong>{status}</strong>
-        <span className="GET">{tests.filter((t) => t.passed).length} passed</span>
-        <span className="DELETE">{tests.filter((t) => !t.passed && !t.skipped).length} failed</span>
-        <span>{results.length} requests</span>
-        <div className="spacer" />
-        {controller ? (
-          <button className="soft" onClick={() => controller.abort()}>
-            <Square />
-            Stop
-          </button>
-        ) : (
-          <>
-            <button className="soft" onClick={() => setStatus('')}>
-              Configure run
-            </button>
-            <button className="solid" onClick={start}>
-              <RotateCw /> Rerun
-            </button>
-          </>
-        )}
-      </div>
-      <div className="scroll">
-        {results.map((r, i) => (
-          <div key={i}>
-            <button className="runItem" onClick={() => setDetail(i === detail ? -1 : i)}>
-              <ChevronRight className={i === detail ? 'rotated' : ''} />
-              {r.iteration}
-              {r.skipped ? (
-                'Skipped'
-              ) : failed(r) ? (
-                <XCircle className="DELETE" />
-              ) : (
-                <CheckCircle2 className="GET" />
-              )}
-              <b className={r.method}>{r.method}</b>
-              {r.name}
-              <span className="spacer" />
-              {r.code} {r.status} {r.ms !== undefined && r.ms + ' ms'}
-            </button>
-            {detail === i && (
-              <>
-                <Assertions result={r} />
-                {r.body && (
-                  <div className="runBody">
-                    <Code value={r.body} wrap />
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
+    <RunResults
+      key={started}
+      name={info?.node.name ?? ''}
+      environment={environment?.name ?? 'No environment'}
+      paths={order.requests}
+      iterations={iterations.value}
+      results={results}
+      status={status}
+      duration={duration}
+      controller={controller}
+      configure={() => {
+        setResults([])
+        setStatus('')
+      }}
+      rerun={start}
+    />
   ) : (
     <div className="runSetup">
-      <div className="form">
-        <label>
-          Collection or folder
-          <Dropdown
-            label="Collection or folder"
-            value={folder ?? ''}
-            options={folders.map(folderOption)}
-            change={(id) => {
-              setFolder(id)
-              order.reset()
-            }}
-          />
-        </label>
-        <label>
-          Environment
-          <Dropdown
-            label="Environment"
-            value={envId}
-            change={setEnv}
-            options={[
-              ['', 'No environment'],
-              ...ws.environments.map((n): [string, string] => [n.id, n.name]),
-            ]}
-          />
-        </label>
-        <div className="pair">
-          <NumberField label="Iterations" field={iterations} />
-          <NumberField label="Delay (ms)" field={delay} />
-        </div>
-        <div className="runnerFile">
-          <span>Data file (JSON array)</span>
-          <input
-            ref={fileInput}
-            hidden
-            type="file"
-            accept=".json"
-            aria-label="Data file (JSON array)"
-            onChange={(e) => loadFile(e.target.files?.[0])}
-          />
-          <div>
-            <button
-              type="button"
-              className="fileButton"
-              data-tip={file?.name}
-              aria-label={file ? 'Replace data file' : 'Choose data file'}
-              onClick={() => fileInput.current?.click()}
-            >
-              <Upload size={15} />
-              <span>{file?.name || 'Choose file'}</span>
-            </button>
-            {file && (
+      <div className="runConfig">
+        <div className="form">
+          <strong>Run configuration</strong>
+          <label>
+            Collection or folder
+            <Dropdown
+              label="Collection or folder"
+              value={folder ?? ''}
+              options={folders.map(folderOption)}
+              change={(id) => {
+                setFolder(id)
+                order.reset()
+              }}
+            />
+          </label>
+          <label>
+            Environment
+            <Dropdown
+              label="Environment"
+              value={envId}
+              change={setEnv}
+              options={[
+                ['', 'No environment'],
+                ...ws.environments.map((n): [string, string] => [n.id, n.name]),
+              ]}
+            />
+          </label>
+          <div className="pair">
+            <NumberField label="Iterations" field={iterations} />
+            <NumberField label="Delay (ms)" field={delay} />
+          </div>
+          <div className="runnerFile">
+            <span>Data file (JSON array)</span>
+            <input
+              ref={fileInput}
+              hidden
+              type="file"
+              accept=".json"
+              aria-label="Data file (JSON array)"
+              onChange={(e) => loadFile(e.target.files?.[0])}
+            />
+            <div>
               <button
                 type="button"
-                aria-label="Remove data file"
-                data-tip=""
-                onClick={() => {
-                  fileInput.current!.value = ''
-                  loadFile()
-                }}
+                className="fileButton"
+                data-tip={file?.name}
+                aria-label={file ? 'Replace data file' : 'Choose data file'}
+                onClick={() => fileInput.current?.click()}
               >
-                <X size={15} />
+                <Upload size={15} />
+                <span>{file?.name || 'Choose file'}</span>
               </button>
+              {file && (
+                <button
+                  type="button"
+                  aria-label="Remove data file"
+                  data-tip=""
+                  onClick={() => {
+                    fileInput.current!.value = ''
+                    loadFile()
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+            {fileError && (
+              <small className="fieldError" role="alert">
+                {fileError}
+              </small>
             )}
           </div>
-          {fileError && (
-            <small className="fieldError" role="alert">
-              {fileError}
-            </small>
-          )}
+          <label className="check">
+            <input type="checkbox" checked={stop} onChange={() => setStop(!stop)} />
+            Stop on error or test failure
+          </label>
+          <div className="summaryOptions">
+            <strong>Run summary</strong>
+            <p>
+              Choose which headers and bodies to keep. Bodies under 300 KB are available for this run.
+            </p>
+            {directions.map((side) => {
+              const label = detailLabels[side] + ' details'
+              const rule = order.details[side]
+              return (
+                <label key={side}>
+                  {label}
+                  <Dropdown
+                    label={label}
+                    value={Array.isArray(rule) ? 'selected' : rule}
+                    change={(key) =>
+                      order.setDetails({
+                        ...order.details,
+                        [side]: key === 'selected' ? [] : (key as DetailRule),
+                      })
+                    }
+                    options={[
+                      ['all', 'All requests'],
+                      ['failed', 'Failures and errors'],
+                      ['selected', 'Selected requests'],
+                      ['none', 'None'],
+                    ]}
+                  />
+                </label>
+              )
+            })}
+          </div>
         </div>
-        <label className="check">
-          <input type="checkbox" checked={stop} onChange={() => setStop(!stop)} />
-          Stop on error or test failure
-        </label>
-        <button
-          className="solid"
-          disabled={!order.ids.size || !iterations.valid || !delay.valid || (!!file && !data)}
-          onClick={start}
-        >
-          <Play /> Run {info?.node.name}
-        </button>
+        <div className="runAction">
+          <button
+            className="solid"
+            disabled={!order.ids.size || !iterations.valid || !delay.valid || (!!file && !data)}
+            onClick={start}
+          >
+            <Play /> Run {info?.node.name}
+          </button>
+        </div>
       </div>
       <RunOrder order={order} />
     </div>

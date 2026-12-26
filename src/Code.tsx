@@ -43,6 +43,7 @@ type Props = {
   change?: (value: string) => void
   wrap?: boolean
   search?: number
+  searchSubject?: 'request' | 'response'
   variables?: boolean
   autoFocus?: boolean
   localHistory?: boolean
@@ -55,6 +56,7 @@ export function Code({
   change,
   wrap,
   search,
+  searchSubject,
   variables,
   autoFocus,
   localHistory,
@@ -298,7 +300,7 @@ export function Code({
         onMouseLeave={() => picker.hover(null)}
         onKeyDownCapture={variables ? (e) => picker.keydown(e, () => suggest(true)) : undefined}
       />
-      {panel && <ResponseSearch panel={panel} capture={onLineMenu} />}
+      {panel && <ResponseSearch panel={panel} subject={searchSubject} capture={onLineMenu} />}
       {picker.menu}
     </>
   )

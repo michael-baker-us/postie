@@ -31,6 +31,12 @@ Drag a request or an entire folder in **Run order**. You can also focus a row’
 
 **Rerun** repeats the configuration. **Configure run** lets you edit it, and **Reset order** restores the saved order while keeping your selections. Choosing a different collection or folder or closing the runner clears the custom order. To change the saved order, drag items in the **Collections** sidebar.
 
+### Run summary
+
+Set **Request details** and **Response details** independently. Both default to **All requests**. Choose **Selected requests** to tick individual requests or whole folders in the extra columns beside the run order. **Failures and errors** keeps details for HTTP errors (400 and above), failed assertions, and runtime errors. **None** leaves out that side’s headers and body. These choices apply to every iteration and carry over to reruns.
+
+Select a result to inspect its response, headers, resolved request, or tests. The summary keeps bodies smaller than 300 KB. Scripts still see the full response within the normal send limit. Headers and bodies can contain credentials. The URL, status, timing, test outcomes, and script logs remain available regardless of the detail settings.
+
 ## Copy a cURL snippet
 
 Open **Generate code** beside Save. The cURL snippet keeps `{{variable}}` names by default. Turn on **Use environment values** to preview and copy the active environment’s values in the URL, headers and body. Disabled or missing variables stay as placeholders. The command can include secrets in plain text, so the switch resets when you close the dialog.

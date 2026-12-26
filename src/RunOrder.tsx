@@ -1,6 +1,6 @@
 import { ChevronRight, Folder, GripVertical, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { flatten, type Entry } from './model'
+import { flatten, type Entry, type RunDetails } from './model'
 import { moveTreeItem, useTreeDrag, type TreeDrop } from './treeDrag'
 
 // Only the child arrays are edited. Keep payloads and scripts out of the copy.
@@ -8,7 +8,11 @@ function copyOrder(node: Entry): Entry {
   return node.item ? { id: node.id, name: node.name, item: node.item.map(copyOrder) } : node
 }
 
+export const detailLabels = { request: 'Request', response: 'Response' }
+export const directions = Object.keys(detailLabels) as (keyof RunDetails)[]
+
 export function useRunOrder(source?: Entry) {
+  const [details, setDetails] = useState<RunDetails>({ request: 'all', response: 'all' })
   const [plan, setPlan] = useState<Entry>()
   const [collapsed, setCollapsed] = useState(new Set<string>())
   const [excluded, setExcluded] = useState(new Set<string>())
@@ -17,6 +21,10 @@ export function useRunOrder(source?: Entry) {
   const ids = new Set(requests.map((i) => i.node.id).filter((id) => !excluded.has(id)))
 
   function reset() {
+    setDetails({
+      request: Array.isArray(details.request) ? [] : details.request,
+      response: Array.isArray(details.response) ? [] : details.response,
+    })
     setPlan(undefined)
     setCollapsed(new Set())
     setExcluded(new Set())
@@ -41,6 +49,8 @@ export function useRunOrder(source?: Entry) {
 
   return {
     root,
+    details,
+    setDetails,
     requests,
     ids,
     custom: !!plan,
@@ -70,6 +80,38 @@ export function RunOrder({ order }: { order: ReturnType<typeof useRunOrder> }) {
       if (!groups.has(parent.id)) groups.set(parent.id, [])
       groups.get(parent.id)!.push(node.id)
     }
+  }
+
+  const columns = directions.flatMap((side) => {
+    const rule = order.details[side]
+    return Array.isArray(rule) ? [{ side, selected: new Set(rule) }] : []
+  })
+  function detailChecks(node: Entry, heading = false) {
+    if (!columns.length) return
+    const items = (node.item ? (groups.get(node.id) ?? []) : [node.id]).filter((id) => ids.has(id))
+    return columns.map(({ side, selected }) => {
+      const count = items.filter((id) => selected.has(id)).length
+      const label = 'Keep ' + side + ' details for ' + (heading ? 'all included requests' : node.name)
+      return (
+        <label className="detailColumn" key={side} data-tip={label}>
+          {heading && detailLabels[side]}
+          <input
+            type="checkbox"
+            aria-label={label}
+            disabled={!items.length}
+            ref={(input) => {
+              if (input) input.indeterminate = count > 0 && count < items.length
+            }}
+            checked={count > 0 && count === items.length}
+            onChange={(event) => {
+              const next = new Set(selected)
+              for (const id of items) event.target.checked ? next.add(id) : next.delete(id)
+              order.setDetails({ ...order.details, [side]: [...next] })
+            }}
+          />
+        </label>
+      )
+    })
   }
 
   function groupCheck(node: Entry, name: string) {
@@ -152,6 +194,7 @@ export function RunOrder({ order }: { order: ReturnType<typeof useRunOrder> }) {
                 <span className="runCount">{numbers.get(id) ?? '–'}</span>
               </>
             )}
+            {detailChecks(node)}
           </div>
           {item && open && rows(item, depth + 1)}
         </div>
@@ -169,7 +212,14 @@ export function RunOrder({ order }: { order: ReturnType<typeof useRunOrder> }) {
           Reset order
         </button>
       </div>
-      <p>Drag requests or folders to reorder this run only.</p>
+      {columns.length ? (
+        <div className="detailColumns">
+          <span>Keep details in summary</span>
+          {detailChecks(root, true)}
+        </div>
+      ) : (
+        <p>Drag requests or folders to reorder this run only.</p>
+      )}
       <div className="scroll" {...drag.handlers}>
         {rows(root.item ?? [])}
         {!requests.length && <p>No requests to run.</p>}

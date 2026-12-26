@@ -280,3 +280,115 @@ test('resolves dynamic variables and the uuid alias on each iteration', async (t
   assert.equal(uuids.size, 6)
   assert.match(collection.item[0].request.url, /\{\{\$uuid\}\}/)
 })
+
+test('runner keeps resolved details only for failures, including failed tests on a 200', async (t) => {
+  const server = createServer((req, res) => {
+    res.setHeader('X-Result', 'visible')
+    res.statusCode = req.url === '/2' ? 404 : 200
+    res.end('reply ' + req.url)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const collection = importFile({
+    info: { name: 'Run details' },
+    item: [
+      {
+        name: 'Request',
+        request: {
+          method: 'POST',
+          url: 'http://127.0.0.1:' + server.address().port + '/{{id}}',
+          body: { mode: 'raw', raw: 'payload {{id}}' },
+        },
+        event: [
+          {
+            listen: 'prerequest',
+            script: {
+              exec: ['pm.request.headers.upsert({key:"X-Row", value:String(pm.info.iteration)})'],
+            },
+          },
+          {
+            listen: 'test',
+            script: {
+              exec: [
+                'pm.test("not second", () => pm.expect(pm.info.iteration).not.to.equal(1))',
+                'pm.sendRequest("http://127.0.0.1:' + server.address().port + '/secondary", () => {})',
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  })
+  const results = []
+  await execute(
+    {
+      collection,
+      iterations: 3,
+      data: [{ id: 0 }, { id: 1 }, { id: 2 }],
+      runDetails: { request: 'failed', response: 'failed' },
+    },
+    (r) => results.push(r),
+  )
+  const [ok, assertion, http] = results
+  assert.equal(ok.requestDetails, undefined)
+  assert.equal(ok.responseHidden, true)
+  assert.deepEqual(ok.headers, [])
+  assert.equal(ok.body, '')
+  assert.equal(ok.tests[0].passed, true)
+  assert.equal(assertion.code, 200)
+  assert.equal(assertion.tests[0].passed, false)
+  assert.equal(assertion.requestDetails.body, 'payload 1')
+  assert.equal(assertion.requestDetails.headers.find((h) => h.key.toLowerCase() === 'x-row').value, '1')
+  assert.equal(assertion.body, 'reply /1')
+  assert.equal(http.code, 404)
+  assert.equal(http.requestDetails.body, 'payload 2')
+  assert.equal(http.body, 'reply /2')
+  assert.equal(http.headers.find((h) => h.key.toLowerCase() === 'x-result').value, 'visible')
+})
+
+test('runner body limit keeps headers and test outcomes without limiting normal sends', async (t) => {
+  const large = 'ü'.repeat(150 * 1024)
+  const server = createServer((req, res) => {
+    req.resume()
+    res.end(large)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const collection = importFile({
+    info: { name: 'Limit' },
+    item: [
+      {
+        name: 'Big',
+        request: {
+          method: 'POST',
+          url: 'http://127.0.0.1:' + server.address().port,
+          header: [{ key: 'X-Test', value: 'kept' }],
+          body: { mode: 'raw', raw: large },
+        },
+        event: [
+          {
+            listen: 'test',
+            script: {
+              exec: [
+                'pm.test("full body", () => pm.expect(pm.response.text().length).to.equal(153600))',
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  })
+  const results = []
+  await execute({ collection, runDetails: { request: 'all', response: 'all' } }, (r) => results.push(r))
+  await execute({ collection }, (r) => results.push(r))
+  const [run, single] = results
+  assert.equal(run.tests[0].passed, true)
+  assert.equal(run.requestDetails.body, null)
+  assert.ok(run.requestDetails.headers.some((h) => h.key.toLowerCase() === 'x-test'))
+  assert.equal(run.bodyOmitted, true)
+  assert.equal(run.body, '')
+  assert.equal(run.bytes, 300 * 1024)
+  assert.ok(run.headers.length)
+  assert.equal(single.requestDetails, undefined)
+  assert.equal(single.body, large)
+})

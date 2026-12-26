@@ -668,7 +668,12 @@ function App({ initial }: { initial: Workspace }) {
           setHistory((old) =>
             [{ method, url, id, name, code, ms, logs, error, snapshot }, ...old].slice(0, 100),
           )
-        setResults((old) => ({ ...old, [r.id]: r }))
+        // Keep resolved request details local to the runner. A summary with
+        // missing response data must not replace a complete editor response.
+        if (!r.responseHidden && !r.bodyOmitted) {
+          const { requestDetails, ...response } = r
+          setResults((old) => ({ ...old, [r.id]: response }))
+        }
       },
     )
     cookies.current = done.cookies

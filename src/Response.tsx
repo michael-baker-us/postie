@@ -53,7 +53,6 @@ export function Response({
 }) {
   const [tab, setTab] = useLocal('responseTab', 'Body')
   const [mode, setMode] = useLocal('responseMode', 'Pretty')
-  const [copied, setCopied] = useState(false)
   const [wrap, setWrap] = useLocal('responseWrap', true)
   const [search, setSearch] = useState(0)
   const [format, setFormat] = useLocal('responseFormat', 'Auto')
@@ -209,43 +208,14 @@ export function Response({
                 <BookmarkPlus size={16} />
                 <span>Capture value</span>
               </button>
-              {mode !== 'Preview' && (
-                <button
-                  data-tip=""
-                  aria-label="Wrap lines"
-                  aria-pressed={wrap}
-                  aria-description={
-                    wrap
-                      ? 'Long lines wrap to fit the response pane.'
-                      : 'Scroll horizontally to read long lines.'
-                  }
-                  className={wrap ? 'blue' : ''}
-                  onClick={() => setWrap(!wrap)}
-                >
-                  <WrapText />
-                </button>
-              )}
-              <button
-                data-tip=""
-                aria-label="Copy response"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(body)
-                  setCopied(true)
-                  setTimeout(() => setCopied(false), 1600)
-                }}
-              >
-                {copied ? <Check /> : <Copy />}
-              </button>
-              {mode !== 'Preview' && (
-                <button
-                  data-tip=""
-                  aria-label="Search response"
-                  aria-keyshortcuts={mod + '+F'}
-                  onClick={() => setSearch((v) => v + 1)}
-                >
-                  <Search />
-                </button>
-              )}
+              <BodyTools
+                body={body}
+                subject="response"
+                preview={mode === 'Preview'}
+                wrap={wrap}
+                setWrap={setWrap}
+                search={() => setSearch((v) => v + 1)}
+              />
             </div>
           </div>
           {mode === 'Preview' ? (
@@ -270,6 +240,65 @@ export function Response({
             />
           )}
         </>
+      )}
+    </>
+  )
+}
+
+export function BodyTools({
+  body,
+  subject,
+  preview,
+  wrap,
+  setWrap,
+  search,
+}: {
+  body: string
+  subject: 'request' | 'response'
+  preview?: boolean
+  wrap: boolean
+  setWrap: (value: boolean) => void
+  search: () => void
+}) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <>
+      {!preview && (
+        <button
+          data-tip=""
+          aria-label="Wrap lines"
+          aria-pressed={wrap}
+          aria-description={
+            wrap
+              ? 'Long lines wrap to fit the response pane.'
+              : 'Scroll horizontally to read long lines.'
+          }
+          className={wrap ? 'blue' : ''}
+          onClick={() => setWrap(!wrap)}
+        >
+          <WrapText />
+        </button>
+      )}
+      <button
+        data-tip=""
+        aria-label={'Copy ' + subject}
+        onClick={async () => {
+          await navigator.clipboard.writeText(body)
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1600)
+        }}
+      >
+        {copied ? <Check /> : <Copy />}
+      </button>
+      {!preview && (
+        <button
+          data-tip=""
+          aria-label={'Search ' + subject}
+          aria-keyshortcuts={mod + '+F'}
+          onClick={() => search()}
+        >
+          <Search />
+        </button>
       )}
     </>
   )

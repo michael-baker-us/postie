@@ -64,6 +64,9 @@ export type Result = {
   code?: number
   status: string
   body: string
+  requestDetails?: { headers: Row[]; body: string | null }
+  responseHidden?: boolean
+  bodyOmitted?: boolean
   filename?: string
   headers: Row[]
   ms: number
@@ -74,11 +77,14 @@ export type Result = {
   logs: string[]
 }
 export type Config = { timeout: number; redirects: boolean }
+export type DetailRule = 'all' | 'failed' | 'none' | string[]
+export type RunDetails = { request: DetailRule; response: DetailRule }
 export type Execution = {
   cookies?: unknown
   download?: boolean
   collection: Entry
   runOrder?: string[]
+  runDetails?: RunDetails
   environment?: Entry
   iterations?: number
   delay?: number

@@ -59,9 +59,11 @@ const flags = [
 
 export function ResponseSearch({
   panel,
+  subject = 'response',
   capture,
 }: {
   panel: PanelState
+  subject?: 'request' | 'response'
   capture?: (line: number) => void
 }) {
   const { dom, view, state } = panel
@@ -99,7 +101,7 @@ export function ResponseSearch({
     <div
       className="responseFind"
       role="search"
-      aria-label="Search response body"
+      aria-label={'Search ' + subject + ' body'}
       onKeyDown={(e) => {
         if (e.key === 'Escape') closeSearchPanel(view)
         else if (
@@ -119,8 +121,8 @@ export function ResponseSearch({
           autoFocus
           main-field="true"
           value={query.search}
-          aria-label="Find in response"
-          placeholder="Find in response"
+          aria-label={'Find in ' + subject}
+          placeholder={'Find in ' + subject}
           onFocus={(e) => e.target.select()}
           onChange={(e) => update({ search: e.target.value })}
         />
