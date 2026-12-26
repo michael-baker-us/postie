@@ -1,3 +1,4 @@
+import { useLocal } from './preferences'
 import { mod } from './ControlTooltip'
 import { useState, useMemo } from 'react'
 import {
@@ -46,12 +47,12 @@ export function Response({
   busy?: 'request' | 'download'
   capture: (pick: PickSource) => void
 }) {
-  const [tab, setTab] = useState('Body')
-  const [mode, setMode] = useState('Pretty')
+  const [tab, setTab] = useLocal('responseTab', 'Body')
+  const [mode, setMode] = useLocal('responseMode', 'Pretty')
   const [copied, setCopied] = useState(false)
-  const [wrap, setWrap] = useState(true)
+  const [wrap, setWrap] = useLocal('responseWrap', true)
   const [search, setSearch] = useState(0)
-  const [format, setFormat] = useState('')
+  const [format, setFormat] = useLocal('responseFormat', 'Auto')
   const pretty = useMemo(() => {
     try {
       return JSON.stringify(JSON.parse(result!.body), null, 2)
@@ -59,7 +60,7 @@ export function Response({
       return null
     }
   }, [result])
-  const language = format || (pretty ? 'JSON' : 'Text')
+  const language = format === 'Auto' ? (pretty ? 'JSON' : 'Text') : format
   const body = (mode === 'Pretty' && language === 'JSON' ? pretty : null) ?? result?.body ?? ''
   const tests = result?.tests || []
   const passed = tests.filter((t) => t.passed).length
@@ -180,10 +181,12 @@ export function Response({
             {mode === 'Pretty' && (
               <Dropdown
                 label="Response format"
-                value={language}
+                value={format}
                 change={setFormat}
-                options={['JSON', 'Text', 'JavaScript']}
-              />
+                options={['Auto', 'JSON', 'Text', 'JavaScript']}
+              >
+                {language}
+              </Dropdown>
             )}
             <div className="payloadActions">
               <button

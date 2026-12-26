@@ -1,3 +1,4 @@
+import { read, useLocal, useStoredState } from './preferences'
 import { ControlTooltip, mod } from './ControlTooltip'
 import { popoverTrigger, type PopoverName } from './Popover'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -125,30 +126,12 @@ const clone = (node: Entry): Entry => ({
   id: crypto.randomUUID(),
   ...(node.item && { item: node.item.map(clone) }),
 })
-function read<T>(key: string, fallback: T): T {
-  try {
-    return JSON.parse(localStorage.getItem('postie.' + key) ?? 'null') ?? fallback
-  } catch {
-    return fallback
-  }
-}
-function useLocal<T>(key: string, initial: T) {
-  return useStoredState(key, () => read(key, initial))
-}
-function useStoredState<T>(key: string, load: () => T) {
-  const [value, set] = useState<T>(load)
-  useEffect(() => {
-    localStorage.setItem('postie.' + key, JSON.stringify(value))
-  }, [key, value])
-  return [value, set] as const
-}
-
 function App({ initial }: { initial: Workspace }) {
   const [ws, setWs] = useState(initial)
   const currentWs = useRef(ws)
-  const [section, setSection] = useState('Collections')
+  const [section, setSection] = useLocal('sidebarSection', 'Collections')
   const [sidebarFilter, setSidebarFilter] = useState('')
-  const [statusFilters, setStatusFilters] = useState<TabStatus[]>([])
+  const [statusFilters, setStatusFilters] = useLocal<TabStatus[]>('collectionStatusFilters', [])
   const filteringCollections = section === 'Collections' && (!!sidebarFilter || statusFilters.length > 0)
   const groupList = useMemo(() => flatten(ws.collections), [ws.collections])
   const items = [...groupList, ...flatten(ws.environments)]
@@ -235,12 +218,12 @@ function App({ initial }: { initial: Workspace }) {
     change: (position) => setSplit((previous) => updateSplit(previous, position)),
   }
   const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
-  const [sidebar, setSidebar] = useState(true)
+  const [sidebar, setSidebar] = useLocal('sidebar', true)
   const [drafts, setDrafts] = useState<Record<string, Entry>>({})
   const saving = useRef<string | null>(null)
   const [results, setResults] = useState<Record<string, Result>>({})
   const [history, setHistory] = useState<RecordLine[]>([])
-  const [consoleOpen, showConsole] = useState(false)
+  const [consoleOpen, showConsole] = useLocal('consoleOpen', false)
   const [consoleHeight, setConsoleHeight] = useLocal<number | null>('consoleHeight', null)
   const tabStrip = useRef<HTMLDivElement>(null)
   const footer = useRef<HTMLElement>(null)
@@ -896,7 +879,7 @@ function App({ initial }: { initial: Workspace }) {
           section={section}
           setSection={(s) => {
             setSection(s)
-            setStatusFilters([])
+            if (s !== section) setStatusFilters([])
             setSidebar(s !== section || !sidebar)
           }}
           current={active}

@@ -67,6 +67,10 @@ Click **Filter by tab status** beside the Collections search field to narrow the
 
 With **Collections** visible, use the tree view button immediately to the right of **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
 
+After a reload, the sidebar and console stay open or closed as you left them. Postie also restores the selected sidebar section and collection status filters. Reloading clears search text and console output.
+
+The response tab, body view (**Pretty**, **Raw**, or **Preview**), word wrap and format selection apply across requests and reloads. Choose **Auto** in the Pretty format menu to detect JSON or text for each response.
+
 Postie remembers the selected request tab across requests and reloads in this browser. For example, if you select **Scripts → Post-response** and switch requests, you'll see the next request's post-response script. Opening a collection, folder, or environment leaves that selection unchanged.
 
 Use the grouping button beside **Keep tabs open** in the footer to cycle from **Custom** (the default) to **By collection**, **By folder**, and back to **Custom**. The tooltip shows the current mode and the next action. Postie remembers your choice locally.
