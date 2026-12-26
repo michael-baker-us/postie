@@ -1,0 +1,204 @@
+main {
+  flex: 1;
+  min-width: 0;
+  container: workspace / inline-size;
+}
+.tabstrip {
+  position: relative;
+  height: 43px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  gap: 5px;
+}
+.tabRows {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+}
+.openTabs {
+  height: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pinnedTabs {
+  flex: none;
+  max-width: 100%;
+  border-right: 1px solid var(--edge);
+}
+.tabRows:has(.openTabs:not(.pinnedTabs):not(:empty)) .pinnedTabs {
+  max-width: max(45%, calc(100% - 156px));
+}
+.filetab {
+  height: 100%;
+  flex: none;
+  min-width: 105px;
+  max-width: 208px;
+  border-right: 1px solid var(--line);
+  padding: 0 9px 0 14px;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mid);
+  cursor: pointer;
+  position: relative;
+  user-select: none;
+  touch-action: pan-y;
+}
+.filetab.previewTab > span,
+.tree .previewName {
+  font-style: italic;
+}
+.openTabs.reordering .filetab {
+  cursor: grabbing;
+}
+.openTabs.reordering .filetab > button {
+  pointer-events: none;
+}
+.openTabs.reordering .filetab > button:not(.dirty) {
+  opacity: 0;
+}
+.openTabs.reordering .moving {
+  opacity: 0.42;
+  outline: none;
+}
+.openTabs .insertBefore::after,
+.openTabs .insertAfter::after {
+  content: '';
+  position: absolute;
+  inset-block: 3px;
+  width: 3px;
+  border-radius: 4px;
+  background: var(--blue);
+  z-index: 1;
+}
+.openTabs .insertBefore::after {
+  left: 0;
+}
+.openTabs .insertAfter::after {
+  right: 0;
+}
+.openTabs .groupPending::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--blue);
+  transform-origin: left;
+  animation: tabHold var(--hold-time) linear;
+}
+@keyframes tabHold {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .openTabs .groupPending::before {
+    animation: none;
+  }
+}
+.openTabs .groupTarget,
+.openTabs .groupPending {
+  background: color-mix(in srgb, var(--blue) 9%, var(--bg));
+}
+.openTabs .groupTarget {
+  box-shadow: inset 0 0 0 2px var(--blue);
+  border-radius: 6px;
+}
+.tabDragPreview {
+  position: absolute;
+  z-index: 8;
+  top: calc(100% + 6px);
+  left: 0;
+  pointer-events: none;
+}
+.tabDragPreview > div {
+  padding: 7px 12px;
+  max-width: 230px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  box-shadow: 0 3px 14px #0002;
+  border-radius: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tabDragPreview :is(strong, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tabDragPreview small {
+  font-size: 11px;
+  color: var(--blue);
+}
+.tabDragPreview .ready {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--bg);
+}
+.tabDragPreview .ready small {
+  color: inherit;
+}
+.filetab > button {
+  padding: 3px;
+  opacity: 0;
+}
+.filetab.pinned {
+  gap: 5px;
+  padding: 0 7px 0 10px;
+  min-width: 98px;
+  max-width: min(156px, 100%);
+  background: var(--surface);
+}
+.filetab.pinned > button {
+  position: relative;
+  color: var(--blue);
+  opacity: 1;
+}
+.filetab.pinned > button.dirty:not(:hover) svg {
+  visibility: visible;
+}
+.filetab.pinned > button.dirty::after {
+  top: -1px;
+  right: -1px;
+}
+.filetab.current {
+  --tab-accent: var(--orange);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: inset 0 2px var(--tab-accent);
+}
+.filetab:hover > button,
+.filetab.current > button,
+.filetab > button.dirty {
+  opacity: 1;
+}
+.filetab:hover:not(.current) {
+  background: var(--surface);
+}
+.filetab > button.dirty:not(:hover) svg {
+  visibility: hidden;
+}
+.dirty:not(:hover):after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+.environment {
+  border-left: 1px solid var(--line);
+  height: 100%;
+  padding: 0 12px;
+  gap: 5px;
+  font-size: 12px;
+}
+.environment button:first-child {
+  gap: 9px;
+  color: var(--text);
+  min-width: 146px;
+  justify-content: flex-start;
+}
+.environment button:first-child svg:last-child {
+  margin-left: auto;
+}

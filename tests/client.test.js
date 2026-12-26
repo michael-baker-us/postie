@@ -10,9 +10,10 @@ const vite = await createServer({
 after(() => vite.close())
 const load = (name) => vite.ssrLoadModule('/src/' + name)
 const model = await load('model.ts')
+const client = await load('api.ts')
 
 test('content type and cURL handle imported body modes, empty fields, and disabled headers', async () => {
-  const { contentType, curlCommand } = await load('contentType.ts')
+  const { contentType, curlCommand } = await load('editor/contentType.ts')
   const request = {
     method: 'POST',
     url: '{{host}}',
@@ -44,7 +45,7 @@ test('content type and cURL handle imported body modes, empty fields, and disabl
   assert.match(curlCommand(entry), /--data-urlencode 'q=raw'/)
 })
 test('draft equality handles absent optional fields and legacy row encodings without mutation', async () => {
-  const { sameEntry } = await load('drafts.ts')
+  const { sameEntry } = await load('workspace/drafts.ts')
   const entry = { values: 'legacy' }
   assert.ok(sameEntry(entry, entry))
   assert.ok(sameEntry(entry, { ...entry }))
@@ -59,7 +60,8 @@ test('draft equality handles absent optional fields and legacy row encodings wit
   )
 })
 test('response paths quote special keys, skip inherited fields and preserve pretty printed line numbers', async () => {
-  const { fields, pathName, sourceName, describeConditions, serialize } = await load('captureFields.ts')
+  const { fields, pathName, sourceName, describeConditions, serialize } =
+    await load('capture/captureFields.ts')
   const body = Object.assign(Object.create({ hidden: 1 }), { 'key.name': [{}, null, 2] })
   assert.deepEqual(
     [...fields(body)].map((f) => [sourceName(f.source), f.line]),
@@ -84,7 +86,7 @@ test('response paths quote special keys, skip inherited fields and preserve pret
   assert.equal(serialize({ x: true }), '{"x":true}')
 })
 test('tab grouping disambiguates repeated folders, preserves order, and detaches the last tab', async () => {
-  const { groupRequests, groupDefaults, visibleTabs, moveTab, palette } = await load('tabGroups.ts')
+  const { groupRequests, groupDefaults, visibleTabs, moveTab, palette } = await load('tabs/tabGroups.ts')
   const roots = ['a', 'b'].map((id) => ({
     id,
     name: id,
@@ -117,7 +119,7 @@ test('tab grouping disambiguates repeated folders, preserves order, and detaches
   assert.deepEqual(moveTab(items, b, tab, false, true)[0].tabs, ['breq', 'areq'])
 })
 test('tab drop edges stay outside groups and a held center joins the target group', async () => {
-  const { tabDrop, groupDelay } = await load('tabDrag.ts')
+  const { tabDrop, groupDelay } = await load('tabs/tabDrag.ts')
   const group = { tabs: ['a', 'b'] }
   const slots = [{ id: 'x' }, { id: 'g', group, header: true }, { id: 'a', group }, { id: 'b', group }]
   const drag = {
@@ -143,7 +145,7 @@ test('tab drop edges stay outside groups and a held center joins the target grou
   assert.equal(drop(197).marker, 1)
 })
 test('tree moves reject self, ancestor, stale, and invalid root drops without mutating the tree', async () => {
-  const { moveTreeItem } = await load('treeDrag.ts')
+  const { moveTreeItem } = await load('workspace/treeDrag.ts')
   const tree = [{ id: 'root', item: [{ id: 'folder', item: [{ id: 'child', request: {} }] }] }]
   const before = structuredClone(tree)
   for (const [source, target, position] of [
@@ -163,7 +165,7 @@ test('tree moves reject self, ancestor, stale, and invalid root drops without mu
   assert.equal(tree[1].id, 'folder')
 })
 test('undo restores discarded members to existing and missing groups, clearing a dirty preview', async () => {
-  const { restoredTabs } = await load('changeHistory.tsx')
+  const { restoredTabs } = await load('workspace/changeHistory.tsx')
   const ws = { collections: ['a', 'b', 'c', 'd'].map((id) => ({ id })), environments: [] }
   const group = (id, ...tabs) => ({ id, tabs, collapsed: false })
   const current = {
@@ -188,15 +190,15 @@ test('the streaming client reports interrupted runs and truncated binary respons
   const fetch = t.mock.method(globalThis, 'fetch', () =>
     Promise.resolve(new Response('{}', { status: 500, statusText: 'Failed' })),
   )
-  await assert.rejects(model.api('load'), /Failed/)
+  await assert.rejects(client.api('load'), /Failed/)
   fetch.mock.mockImplementation(() => Promise.resolve(new Response('')))
   await assert.rejects(
-    model.run({}, signal, () => {}),
+    client.run({}, signal, () => {}),
     /ended unexpectedly/,
   )
   fetch.mock.mockImplementation(() => Promise.resolve(new Response('{"error":"halted"}\n')))
   await assert.rejects(
-    model.run({}, signal, () => {}),
+    client.run({}, signal, () => {}),
     /halted/,
   )
   const meta = JSON.stringify({ result: { bytes: 2 } })
@@ -206,7 +208,7 @@ test('the streaming client reports interrupted runs and truncated binary respons
     ),
   )
   await assert.rejects(
-    model.run({ download: true }, signal, () => {}),
+    client.run({ download: true }, signal, () => {}),
     /Incomplete/,
   )
 })
@@ -216,7 +218,7 @@ test('browser download releases the temporary URL after the save dialog opens', 
   const anchor = { click: t.mock.fn() }
   globalThis.document = { createElement: () => anchor }
   t.after(() => delete globalThis.document)
-  model.download('one.txt', 'ok')
+  client.download('one.txt', 'ok')
   assert.equal(anchor.download, 'one.txt')
   assert.equal(anchor.click.mock.callCount(), 1)
   t.mock.timers.tick(60000)

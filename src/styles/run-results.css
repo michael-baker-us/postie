@@ -1,0 +1,220 @@
+.modal.wide:has(.runResults) {
+  width: min(1080px, 94vw);
+}
+.runResults {
+  height: min(704px, 90vh - 56px);
+  padding: 0 20px;
+  font-variant-numeric: tabular-nums;
+}
+.runStatus {
+  gap: 12px;
+  padding: 13px 0;
+}
+.runStatus strong {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.runStatus [role='status'] {
+  font-size: 12px;
+  color: var(--mid);
+  overflow-wrap: anywhere;
+  max-height: 68px;
+  overflow: auto;
+}
+.runStats {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 15px;
+  background: var(--surface);
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--mid);
+}
+.runStats > div {
+  min-width: 0;
+}
+.runStats strong {
+  display: block;
+  color: var(--text);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  margin-top: 4px;
+  font-weight: 550;
+}
+.runStats .DELETE {
+  color: var(--red);
+}
+.runFilters,
+.runTitle,
+.runDetailBar,
+.runBodyTools,
+.runUrl {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.runFilters {
+  padding: 10px 0;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.runFilters button {
+  font-size: 12px;
+  padding: 5px 9px;
+}
+.runFilters button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+.runReview {
+  display: grid;
+  grid-template-columns: 38% minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.runReview.logsOnly {
+  display: block;
+  overflow: auto;
+}
+.runReview pre {
+  padding: 2px 12px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.runReview > .scroll {
+  padding: 0 10px 10px 0;
+  scrollbar-gutter: stable;
+}
+.runIteration {
+  position: sticky;
+  top: 0;
+  padding: 12px 9px 6px;
+  color: var(--mid);
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 550;
+}
+.runItem {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 11px 10px;
+  margin-top: 2px;
+  gap: 5px;
+  text-align: left;
+  font-weight: 400;
+  font-size: 12px;
+}
+.runItem[aria-pressed='true'] {
+  background: var(--surface);
+}
+.runTitle b {
+  width: auto;
+  font-size: 11px;
+}
+.runPath,
+.runUrl > span:first-child,
+.runOutcome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.runPath {
+  color: var(--mid);
+}
+.runPath strong {
+  color: var(--text);
+  font-weight: 570;
+}
+.runPath svg {
+  vertical-align: -2px;
+}
+.runUrl {
+  font-size: 11.5px;
+  gap: 7px;
+}
+.runUrl > span:first-child {
+  flex: 1;
+}
+.runUrl :is(.good, .bad) {
+  font-size: 11px;
+  padding: 1px 5px;
+}
+.runOutcome {
+  font-size: 11.5px;
+}
+.runInspector {
+  --gap: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  padding: 14px 0 0 16px;
+  container-type: inline-size;
+  overflow: auto;
+}
+.runDetailBar {
+  padding: 12px 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.runDetailBar .metrics {
+  gap: 10px;
+  font-size: 11.5px;
+}
+.runInspector .segmented button {
+  padding: 3px 9px;
+}
+.runInspector .tabs {
+  flex: none;
+  height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+.runInspector .code {
+  min-height: 100px;
+}
+.runBodyTools {
+  padding: 8px 0;
+  gap: 2px;
+}
+.runBodyTools > button[aria-pressed='true'] {
+  color: var(--blue);
+}
+.runInspector :is(.headerlist, .assertions) {
+  padding: 4px 0 14px;
+  font-size: 12px;
+  flex: 1 0 auto;
+  overflow: visible;
+}
+.runInspector .test {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.runInspector .test small {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+.runInspector .headerlist b {
+  width: 32%;
+}
+.runNotice,
+.sentUrl {
+  padding: 14px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: var(--mid);
+}
+.sentUrl {
+  font-family: JetBrains, monospace;
+}
+.sentUrl b {
+  margin-right: 10px;
+}

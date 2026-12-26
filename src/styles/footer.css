@@ -1,0 +1,203 @@
+footer {
+  flex: none;
+  height: 29px;
+  border-top: 1px solid var(--line);
+  padding: 0 9px;
+  font-size: 11.5px;
+  gap: 2px;
+}
+footer .vr {
+  height: 14px;
+}
+footer button {
+  padding: 4px 7px;
+  font-weight: 450;
+}
+/* Keep the hover target stable when a footer action swaps its icon. */
+footer button > svg {
+  pointer-events: none;
+}
+footer .localStatus {
+  color: var(--green);
+}
+/* Request */
+.editor,
+.panes,
+.responseContent,
+.request,
+.response,
+.bodyeditor,
+.empty,
+.form,
+.sequence,
+.runResults,
+.console {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.editor {
+  flex: 1;
+  --gap: 20px;
+}
+.sidebarControls,
+.layoutButtons {
+  display: flex;
+  gap: 2px;
+}
+.orientationToggle,
+.footerButton,
+.sidebarControls > div,
+.splitToggle {
+  position: relative;
+  display: flex;
+}
+.splitToggle button:disabled {
+  pointer-events: none;
+}
+.splitToggle button.resizing {
+  color: var(--blue);
+  opacity: 1;
+}
+.splitTip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  transform: translateX(-50%);
+  z-index: 8;
+  width: 222px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: 0 3px 14px #0002;
+  color: var(--mid);
+  font-size: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+.splitTip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--bg);
+  border-right: 1px solid var(--edge);
+  border-bottom: 1px solid var(--edge);
+}
+.controlTip {
+  position: fixed;
+  bottom: auto;
+  transform: none;
+  z-index: 100;
+  width: max-content;
+  max-width: min(260px, 100vw - 16px);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.controlTip strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.controlTip ~ footer .splitTip {
+  display: none;
+}
+.controlTip::after {
+  left: var(--arrow);
+}
+.controlTip[data-side='bottom']::after {
+  top: -5px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}
+.controlTip:not(:has(> kbd)) > div {
+  margin-top: 3px;
+}
+.splitRatio {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.splitTip strong {
+  color: var(--text);
+  font-weight: 650;
+}
+.splitMeter {
+  height: 4px;
+  margin-top: 6px;
+  background: var(--edge);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.splitMeter > div {
+  background: var(--blue);
+  height: 100%;
+}
+.splitAction {
+  margin-top: 7px;
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+}
+.splitTip:has(> kbd) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px 10px;
+}
+.splitTip:has(> kbd) > div {
+  grid-column: 1 / -1;
+}
+.splitTip kbd {
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0 5px;
+  background: var(--panel);
+}
+.orientationToggle .splitTip,
+.footerButton .splitTip {
+  width: max-content;
+  white-space: nowrap;
+}
+.footerButton button.active,
+.tabGrouping button.auto,
+.previewToggle button[aria-pressed='true'] {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 11%, transparent);
+}
+.footerButton button.active:hover,
+.tabGrouping button.auto:hover,
+.previewToggle button[aria-pressed='true']:hover {
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+}
+.footerButton .splitTip,
+.sidebarControls .splitTip {
+  left: 0;
+  transform: none;
+  width: max-content;
+  max-width: 260px;
+  text-align: left;
+}
+.footerButton .splitTip::after,
+.sidebarControls .splitTip::after {
+  left: 14px;
+}
+.footerButton button[aria-haspopup] + .splitTip,
+.footerButton:last-child .splitTip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.footerButton button[aria-haspopup] + .splitTip::after,
+.footerButton:last-child .splitTip::after {
+  left: calc(100% - 14px);
+}

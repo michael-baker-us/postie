@@ -1,0 +1,108 @@
+.requestHead,
+.request {
+  padding: 0 var(--gap);
+}
+.requestHead {
+  flex: none;
+}
+
+.request,
+.response {
+  min-width: 0;
+  container-type: inline-size;
+}
+.panes {
+  position: relative;
+  flex: 1;
+  --strip: 34px;
+  --tab-height: 43px;
+  --default-request: min(58%, clamp(222px, 36%, 383px));
+}
+.request {
+  flex: 0 0 clamp(var(--strip), var(--req, var(--default-request)), calc(100% - var(--strip)));
+  overflow: hidden;
+}
+.request.full,
+.request:has(~ .response.minimized) {
+  flex: 1;
+}
+.responseContent {
+  flex: 1;
+}
+.panes.vertical {
+  --default-request: 50%;
+  flex-direction: row;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+/* Both editors start below the taller set of controls. Padding stays inside
+   the measured box so resizing a toolbar doesn't trigger a feedback loop. */
+.vertical .bodyeditor > .code {
+  padding-top: max(0px, var(--response-top, 0px) - var(--request-top, 0px));
+}
+.vertical .responseContent > .code {
+  padding-top: max(0px, var(--request-top, 0px) - var(--response-top, 0px));
+}
+.vertical .response {
+  border-top: none;
+  border-left: 1px solid var(--edge);
+}
+.panes .minimized {
+  flex: 0 0 var(--strip);
+  padding: 0;
+  background: var(--panel);
+}
+.minimized > :not(.paneStrip) {
+  display: none;
+}
+.paneStrip {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 0;
+  gap: 8px;
+  color: var(--mid);
+  font-size: 12px;
+  font-weight: 550;
+  cursor: row-resize;
+  touch-action: none;
+}
+.vertical .paneStrip {
+  cursor: col-resize;
+  flex-direction: column;
+}
+.vertical .paneStrip span {
+  writing-mode: vertical-rl;
+}
+.paneStrip:hover:not(:disabled),
+.paneStrip:focus-visible {
+  background: color-mix(in srgb, var(--blue) 7%, var(--bg));
+  color: var(--blue);
+}
+.vertical .handle {
+  height: auto;
+  width: 9px;
+  margin: 0 -5px 0 -4px;
+  cursor: col-resize;
+}
+.handle:focus-visible,
+.dragging .handle {
+  outline: none;
+  background: color-mix(in srgb, var(--blue) 40%, transparent);
+}
+.dragging {
+  user-select: none;
+  cursor: row-resize;
+}
+.dragging.vertical {
+  cursor: col-resize;
+}
+.dragging iframe {
+  pointer-events: none;
+}
+.vertical .collapse {
+  transform: rotate(-90deg);
+}
+.vertical .reqTabs {
+  padding-top: 0;
+}

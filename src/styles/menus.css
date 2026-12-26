@@ -1,0 +1,94 @@
+/* Dialogs, menus and runner */
+.dismiss,
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  z-index: 10;
+  background: var(--bg);
+  min-width: 166px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 5px 20px #0002;
+}
+.menu.fixed {
+  position: fixed;
+  right: auto;
+}
+.menu button,
+.choices button {
+  width: 100%;
+  justify-content: flex-start;
+  font-weight: 450;
+  gap: 11px;
+  padding: 7px 10px;
+}
+.menu button.DELETE {
+  color: var(--red);
+}
+.menu.treeMenu {
+  display: grid;
+  width: max-content;
+  min-width: 134px;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 4px;
+  font-size: 12.5px;
+}
+.treeMenu button {
+  height: 29px;
+  gap: 8px;
+  padding: 0 9px;
+}
+.treeMenu.collectionMenu button {
+  height: 26px;
+}
+.treeMenu button .lucide {
+  width: 15px;
+  height: 15px;
+}
+.treeMenu hr {
+  margin: 3px 0;
+}
+.backdrop {
+  display: grid;
+  place-items: center;
+  background: #14182053;
+  z-index: 30;
+}
+.clearRows {
+  width: min(370px, 92vw);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 15px 60px #0003;
+}
+.clearRows::backdrop {
+  background: #14182053;
+}
+.clearRows strong {
+  font-size: 15px;
+}
+.clearRows p {
+  margin: 8px 0 18px;
+  color: var(--mid);
+}
+.clearRows button {
+  padding: 7px 12px;
+}
+.clearRows .removeRows {
+  color: var(--red);
+  background: var(--rose);
+}
+.clearRows .removeRows:hover:not(:disabled) {
+  background: var(--red);
+  color: var(--bg);
+}

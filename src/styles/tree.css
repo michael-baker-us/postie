@@ -1,0 +1,192 @@
+.noBranch {
+  visibility: hidden;
+}
+.treeview p button {
+  display: flex;
+  margin: 4px auto 0;
+}
+.treeview {
+  overflow: auto;
+  padding: 0 7px;
+  flex: 1;
+  font-size: 12.5px;
+}
+.treeview p {
+  text-align: center;
+  padding: 20px 0;
+}
+.tree {
+  height: 32px;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 5px;
+  position: relative;
+  z-index: 1;
+  color: var(--mid);
+}
+.tree:hover {
+  background: var(--surface);
+}
+.treeItem {
+  position: relative;
+}
+.treeItem:is([data-drop='before'], [data-drop='after'])::after {
+  content: '';
+  position: absolute;
+  left: var(--indent);
+  right: 3px;
+  top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--blue);
+  pointer-events: none;
+  z-index: 2;
+}
+.treeItem[data-drop='after']::after {
+  top: auto;
+  bottom: 0;
+}
+.treeItem[data-drop='inside'] > :is(.tree, .runRow) {
+  outline: 1px solid var(--blue);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--blue) 10%, var(--bg));
+}
+.tree[data-dragging],
+.sequence .treeItem:has(> .runRow[data-dragging]) {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+.treeDragPreview {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 12;
+  pointer-events: none;
+  max-width: 236px;
+  padding: 7px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--bg);
+  box-shadow: 0 4px 16px #0002;
+  font-size: 12px;
+}
+.treeDragPreview:empty {
+  display: none;
+}
+.treeDragPreview > * {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.treeDragPreview span {
+  color: var(--blue);
+}
+.tree span,
+.filetab span,
+.history span,
+.crumbs strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree span {
+  flex: 1;
+  color: var(--text);
+}
+.tree.top {
+  font-weight: 560;
+  height: 35px;
+}
+.tree.top span {
+  font-size: 13px;
+}
+.tree.selected {
+  background: var(--selected);
+  font-weight: 500;
+}
+.treeTab {
+  position: relative;
+  padding: 5px;
+  margin-right: -5px;
+  color: var(--blue);
+}
+.treeUnsaved {
+  width: 7px;
+  height: 7px;
+  background: var(--orange);
+}
+.treeUnsaved.inside {
+  background: transparent;
+  border: 1.5px solid var(--orange);
+}
+.treeTab .treeUnsaved {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  box-shadow: 0 0 0 1px var(--panel);
+}
+.tree > .treeUnsaved {
+  margin: 0 4px 0 8px;
+}
+.treeTab:hover:not(:disabled) {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+}
+.tree .method {
+  min-width: 40px;
+  text-align: right;
+  padding-right: 3px;
+}
+.method {
+  font-size: 10.5px;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+.hoverOnly {
+  opacity: 0;
+}
+.tree:hover .hoverOnly,
+.tree .hoverOnly[aria-expanded='true'],
+.gridrow:hover .hoverOnly,
+.hoverOnly:focus {
+  opacity: 1;
+}
+.tree .hoverOnly[aria-expanded='true'] {
+  background: var(--selected);
+  color: var(--text);
+}
+.branch {
+  position: relative;
+}
+.treeview.showLines .branch::before {
+  content: '';
+  position: absolute;
+  left: var(--indent);
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--line);
+}
+.add-empty {
+  margin-left: 45px;
+  font-size: 12px;
+  color: var(--blue);
+}
+.history,
+.overview,
+.found {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 8px 10px;
+}
+.history small {
+  margin-left: auto;
+}
+.history b,
+.overview b,
+.runItem b,
+.check b {
+  font-size: 11px;
+  width: 48px;
+  text-align: left;
+}

@@ -268,6 +268,23 @@ This version focuses on HTTP requests, text response viewing and file downloads.
 
 Only execute collections you trust. In the app, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. The collection SDK and Newman dependency trees include versions of Faker and csv-parse flagged by npm audit. Use trusted iteration data and review dependency advisories before using sensitive environments.
 
+## Repository layout
+
+`src/main.tsx` loads the local workspace and restores its session. `src/app/App.tsx` connects the feature modules. Shared data types and request helpers live in `src/model.ts`, browser HTTP and download code in `src/api.ts`, and stored preferences in `src/preferences.ts`.
+
+| Directory | Responsibility |
+| --- | --- |
+| `src/app/` | App layout, settings, dialogs, shortcuts, themes, and console |
+| `src/workspace/` | Collection tree, environments, search, imports, drafts, and undo history |
+| `src/editor/` | Request editing, sending, responses, autocomplete, and split views |
+| `src/capture/` | Response field selection, conditions, and variable capture |
+| `src/runner/` | Run configuration, request order, results, and inspection |
+| `src/tabs/` | Open tabs, groups, pinning, and drag behavior |
+| `src/ui/` | Shared controls, menus, and tooltips |
+| `src/styles/` | Feature styles in the order defined by `src/style.css`. The theme picker module loads the color palettes separately. |
+| `server/` | Local HTTP server, file storage, request worker, and Newman CLI |
+| `tests/`, `e2e/`, `scripts/` | Node tests, Playwright tests, and coverage tooling |
+
 ## Verification
 
 ```sh

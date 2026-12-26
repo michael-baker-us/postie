@@ -1,0 +1,23 @@
+import type { Entry, RecordLine, Result, Row, Workspace } from '../model'
+import type { TabState } from '../tabs/tabGroups'
+import type { ChangeStacks } from '../workspace/changeHistory'
+
+// Keep drafts, authentication state and responses in this browser tab only.
+export type Session = {
+  ws: Workspace
+  drafts: Record<string, Entry>
+  tabs: TabState
+  active: string
+  variables: Map<string, Row[]>
+  cookies: unknown
+  history: RecordLine[]
+  results: Record<string, Result>
+  stacks: ChangeStacks
+}
+
+export type AppProps = {
+  initial: Workspace
+  session?: Session
+  switchTo: (workspace: Workspace, current: Session) => void
+  inactiveDrafts: boolean
+}

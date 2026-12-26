@@ -1,0 +1,81 @@
+import { useEffect, useRef } from 'react'
+import type { Requests } from '../editor/useRequests'
+import type { WorkspaceState } from '../workspace/useWorkspace'
+import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
+import { runFooterShortcut } from './footerShortcuts'
+
+export function useShortcuts(
+  { dialog, close, save, action }: WorkspaceActions,
+  send: Requests['send'],
+  changes: WorkspaceState['changes'],
+  historyBlocked: boolean,
+) {
+  const footer = useRef<HTMLElement>(null)
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || changes.pending === 'restore') return
+      if (e.key === 'Escape') {
+        if (dialog) {
+          e.preventDefault()
+          close()
+        }
+        return
+      }
+      if (dialog || e.shiftKey || e.metaKey === e.ctrlKey) return
+      if (e.altKey) {
+        if (footer.current) runFooterShortcut(e, footer.current)
+        return
+      }
+      switch (e.key.toLowerCase()) {
+        case 's':
+          save()
+          break
+        case 'k':
+          action('search')
+          break
+        case 'n':
+          action('scratch')
+          break
+        case 'i':
+          action('import')
+          break
+        case 'enter':
+          send()
+          break
+        case ',':
+          action('settings')
+          break
+        default:
+          return
+      }
+      e.preventDefault()
+    }
+    function undoKeys(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.altKey || e.metaKey === e.ctrlKey || dialog) return
+      const key = e.key.toLowerCase()
+      if (key !== 'z' && !(key === 'y' && e.ctrlKey && !e.shiftKey)) return
+      const field = e.target
+      if (!(field instanceof Element)) return
+      // Leave temporary form/search fields and unapplied bulk text to their own editors.
+      if (
+        field.closest('.bulk, .cm-panels, .tabMenu, .crumbs input, .clearRows') ||
+        (field.matches('input,textarea,[contenteditable=true]') &&
+          !field.closest('.request, .requestHead'))
+      )
+        return
+      e.preventDefault()
+      e.stopPropagation()
+      if (!historyBlocked && !changes.pending) changes.step(key === 'z' && !e.shiftKey ? 'undo' : 'redo')
+    }
+    document.addEventListener('keydown', undoKeys, true)
+    // Let editors handle keys first, then claim Postie shortcuts before
+    // VS Code's integrated browser forwards unhandled events from window.
+    document.addEventListener('keydown', keys)
+    return () => {
+      document.removeEventListener('keydown', keys)
+      document.removeEventListener('keydown', undoKeys, true)
+    }
+  })
+
+  return footer
+}

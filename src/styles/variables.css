@@ -1,0 +1,109 @@
+/* Variable references and caret-anchored suggestions */
+.variable-token,
+.code .variable-token * {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 9%, transparent);
+  border-radius: 3px;
+}
+.app .unresolved,
+.code .unresolved * {
+  color: var(--red);
+  background: var(--rose);
+}
+.variables-popup {
+  position: fixed;
+  z-index: 23;
+  min-width: 248px;
+  max-width: min(390px, 90vw);
+  width: max-content;
+  max-height: min(310px, 43vh);
+  overflow: auto;
+  padding: 6px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow:
+    0 8px 24px #00000019,
+    0 1px 4px #00000008;
+  font:
+    13px/1.45 Inter,
+    system-ui,
+    sans-serif;
+}
+.variables-popup > div {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  gap: 3px 6px;
+  align-items: center;
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.variables-popup [role='option'] {
+  cursor: pointer;
+}
+.variables-popup [aria-selected='true'] {
+  background: var(--surface);
+}
+.variables-popup span,
+.variables-popup small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.variables-popup small {
+  grid-column: 2/-1;
+  color: var(--muted);
+  font-size: 12px;
+}
+.variables-popup button {
+  padding: 1px;
+  grid-column: 4;
+}
+.variables-popup .scope {
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.scope.Global {
+  color: var(--blue);
+}
+.scope.Environment {
+  color: var(--green);
+}
+.scope.Collection {
+  color: var(--yellow);
+}
+.scope.Unresolved {
+  color: var(--red);
+}
+.gridrow .variable-cell {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+.variable-cell > div,
+.variable-cell input {
+  position: absolute;
+  inset: 0;
+  white-space: pre;
+  padding: inherit;
+  width: 100%;
+  display: block;
+  line-height: 33px;
+}
+.variable-cell input {
+  color: transparent;
+  caret-color: var(--text);
+}
+.variable-cell input::selection {
+  background: color-mix(in srgb, var(--blue) 25%, transparent);
+}
+@container viewport (max-height: 740px) {
+  .variable-cell > div,
+  .variable-cell input {
+    line-height: 30px;
+  }
+}

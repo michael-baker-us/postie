@@ -1,0 +1,215 @@
+.crumbbar {
+  min-height: 54px;
+  gap: 9px;
+}
+.crumbs {
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+}
+.crumbs strong {
+  cursor: text;
+}
+.crumbs input {
+  border: 1px solid var(--blue);
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-weight: 600;
+}
+.crumbs button {
+  padding: 4px 0;
+  gap: 8px;
+  color: var(--mid);
+  font-weight: 400;
+  flex-shrink: 1;
+  overflow: hidden;
+}
+.crumbs button:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+.crumbs svg {
+  color: var(--sub);
+}
+.crumbbar .vr {
+  margin: 0 1px;
+}
+.split {
+  position: relative;
+}
+.split > button + button {
+  padding: 7px 3px;
+}
+.sendbar {
+  gap: 12px;
+  height: 43px;
+  flex: none;
+}
+.address {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  height: 100%;
+  overflow: hidden;
+}
+.verb {
+  font-size: 13.5px;
+  font-weight: 670;
+  position: relative;
+  height: 100%;
+}
+.verb:after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 0;
+  bottom: 10px;
+  background: var(--line);
+  width: 1px;
+}
+.dropdown {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  text-transform: none;
+}
+.select {
+  gap: 8px;
+  padding: 5px 8px;
+  color: inherit;
+  font-weight: inherit;
+}
+.select > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.select[aria-expanded='true'] {
+  background: var(--hover);
+}
+.dropdown svg {
+  flex: none;
+}
+.dropdown > input + svg {
+  pointer-events: none;
+  position: absolute;
+  right: 9px;
+  top: calc(50% - 7px);
+  color: var(--mid);
+}
+.capture .dropdown > input:not([type='checkbox']):has(+ svg) {
+  padding-right: 28px;
+}
+.dropdownList {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(520px, 100vw - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--text);
+  background: var(--bg);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 5px 20px #0002;
+  font:
+    450 13px/1.45 Inter,
+    sans-serif;
+  text-align: left;
+  white-space: normal;
+}
+.dropdownList [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 116px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  user-select: none;
+  cursor: pointer;
+}
+.dropdownList [aria-selected='true'] {
+  color: var(--blue);
+  font-weight: 550;
+}
+.dropdownList [data-active='true'] {
+  background: var(--hover);
+}
+.verb .dropdown {
+  height: 100%;
+}
+.verb .select {
+  height: 100%;
+  width: 104px;
+  justify-content: space-between;
+  padding: 0 15px;
+}
+.verb .select:hover:not(:disabled) {
+  color: inherit;
+}
+.verb .select svg {
+  color: var(--mid);
+}
+.url {
+  position: relative;
+  height: 100%;
+  flex: 1;
+  overflow: hidden;
+  margin: 0 13px;
+  font-size: 14px;
+}
+.url > div,
+.url input {
+  inset: 0;
+  position: absolute;
+  padding: 0;
+  display: block;
+  line-height: 41px;
+  white-space: pre;
+  width: 100%;
+  letter-spacing: 0;
+}
+.url input {
+  color: transparent;
+  caret-color: var(--text);
+}
+.url input::selection {
+  background: color-mix(in srgb, var(--blue) 25%, transparent);
+}
+mark {
+  background: color-mix(in srgb, var(--blue) 10%, var(--bg));
+  color: var(--blue);
+  border-radius: 3px;
+  padding: 1px 0;
+}
+.send .menu {
+  width: max-content;
+}
+.downloaded {
+  text-align: center;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+.downloaded strong {
+  color: var(--text);
+}
+.send {
+  height: 100%;
+}
+.send > button {
+  height: 100%;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 7px 0 0 7px;
+  width: 84px;
+}
+.send > button + button {
+  width: 34px;
+  border-left: 1px solid color-mix(in srgb, var(--action-ink) 28%, transparent);
+  border-radius: 0 7px 7px 0;
+}

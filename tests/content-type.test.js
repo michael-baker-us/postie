@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createServer } from 'node:http'
 import { execute } from '../server/run.js'
+import { serve } from './fixtures.js'
 
 test('body formats, explicit overrides and disabled Content-Type reach the wire', async (t) => {
   const received = []
-  const server = createServer(async (req, res) => {
+  const { url } = await serve(t, async (req, res) => {
     let data = ''
     for await (const chunk of req) data += chunk
     received.push({
@@ -15,9 +15,6 @@ test('body formats, explicit overrides and disabled Content-Type reach the wire'
     })
     res.end('ok')
   })
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  t.after(() => server.close())
-  const url = 'http://127.0.0.1:' + server.address().port
   const raw = (language) => ({ mode: 'raw', raw: '{}', options: { raw: { language } } })
   const form = (mode) => ({ mode, [mode]: [{ key: 'name', value: 'hello there', type: 'text' }] })
   const manual = { key: 'cOnTent-type', value: 'application/vnd.postie+json' }

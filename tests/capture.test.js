@@ -1,14 +1,14 @@
 import { resolveCapture } from '../server/resolveCapture.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createServer } from 'node:http'
 import { execute } from '../server/run.js'
 import { exportFile } from '../server/export.js'
+import { serve } from './fixtures.js'
 
 test('capture rules update between requests, preserve custom tests and skip missing or failed responses', async (t) => {
   const key = 'x.y"]}; throw Error("unexpected") //'
   let calls = 0
-  const server = createServer((req, res) => {
+  const { url } = await serve(t, (req, res) => {
     const i = calls++
     if (i === 3) res.statusCode = 401
     if (i === 0 || i === 3) res.setHeader('X-Cursor', 'cursor-' + i)
@@ -23,9 +23,6 @@ test('capture rules update between requests, preserve custom tests and skip miss
             }),
     )
   })
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  t.after(() => server.close())
-  const url = 'http://127.0.0.1:' + server.address().port
   const request = {
     id: 'fetch',
     name: 'Fetch',
@@ -113,10 +110,7 @@ test('conditional captures follow matching items across reordered responses in l
     { items: [{ ...good, id: null }], version: 5 },
   ]
   let index = 0
-  const server = createServer((req, res) => res.end(JSON.stringify(responses[index++])))
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  t.after(() => server.close())
-  const url = 'http://127.0.0.1:' + server.address().port
+  const { url } = await serve(t, (req, res) => res.end(JSON.stringify(responses[index++])))
   item.request.url = url
   const collection = { id: 'conditional', name: 'Conditions', item: [item] }
   const portable = exportFile(collection, url).data

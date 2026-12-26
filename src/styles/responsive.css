@@ -1,0 +1,146 @@
+@container (width < 920px) {
+  .metrics button span {
+    display: none;
+  }
+  .tabs {
+    gap: 17px;
+  }
+  .editor {
+    --gap: 16px;
+  }
+}
+@container (width < 790px) {
+  .environment button:first-child {
+    min-width: 0;
+  }
+  .environment {
+    padding: 0 5px;
+  }
+  .metrics {
+    gap: 9px;
+  }
+  .metrics span svg,
+  .metrics .vr {
+    display: none;
+  }
+  .tabs {
+    gap: 13px;
+  }
+  .tabs button {
+    font-size: 12px;
+  }
+}
+@container (width < 665px) {
+  .horizontal .responseHeader:has(.tabs) {
+    height: 76px;
+    flex-wrap: wrap-reverse;
+    align-content: flex-end;
+    padding-top: 5px;
+  }
+  .horizontal .responsebar:has(.tabs) {
+    height: 36px;
+    flex: 0 0 100%;
+  }
+  .horizontal .metrics {
+    width: 100%;
+  }
+  .horizontal .metrics b {
+    margin-right: auto;
+  }
+
+  .crumbbar {
+    min-height: 45px;
+  }
+  .tabs {
+    gap: 11px;
+  }
+  .editor {
+    --gap: 11px;
+  }
+  .verb .select {
+    width: 78px;
+    padding: 0 9px;
+  }
+  .send > button {
+    width: 60px;
+  }
+  .send > button + button {
+    width: 28px;
+  }
+  .gridrow > * {
+    padding: 0 7px;
+  }
+  .modes button:not(.select) {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@container viewport (max-width: 1300px) {
+  header .search {
+    position: static;
+    transform: none;
+    width: 23vw;
+  }
+}
+@container viewport (max-width: 1020px) {
+  nav {
+    width: 64px;
+  }
+  nav button {
+    font-size: 9px;
+  }
+  aside {
+    width: 215px;
+  }
+  .treeview {
+    font-size: 12px;
+  }
+  .tree .method {
+    min-width: 30px;
+    font-size: 9px;
+  }
+  .tree {
+    gap: 4px;
+  }
+  .tree:not(:hover) .hoverOnly[aria-expanded='false']:not(:focus) {
+    display: none;
+  }
+  /* Keep the tab shortcut under the pointer as the actions button appears. */
+  .treeTab {
+    order: 1;
+    margin-right: 2px;
+  }
+  .tree > .treeUnsaved {
+    order: 1;
+    margin-right: 10px;
+  }
+  .workspace span,
+  .workspace svg:last-child {
+    display: none;
+  }
+  header {
+    gap: 5px;
+  }
+  header .search {
+    flex-shrink: 1;
+  }
+}
+@container viewport (max-width: 760px) {
+  header .search kbd {
+    display: none;
+  }
+}
+@container viewport (max-height: 740px) {
+  .panes.horizontal {
+    --default-request: min(210px, 58%);
+  }
+  .gridrow {
+    height: 31px;
+  }
+  .rowtitle {
+    height: 36px;
+  }
+  .crumbbar {
+    min-height: 47px;
+  }
+}

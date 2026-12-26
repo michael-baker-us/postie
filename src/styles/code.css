@@ -1,0 +1,145 @@
+.code {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.code .cm-editor {
+  height: 100%;
+  font-size: 13px;
+}
+.code .cm-focused {
+  outline: none;
+}
+.code .cm-editor .cm-scroller {
+  font-family: JetBrains, monospace;
+  line-height: 1.65;
+  letter-spacing: 0;
+}
+.code .cm-gutters {
+  color: var(--sub);
+  background: var(--bg);
+  border: 0;
+}
+:is(.bodyeditor, .responseContent) > .code {
+  --payload-digits: max(var(--request-digits, 0ch), var(--response-digits, 0ch));
+}
+.code .cm-gutters .cm-lineNumbers .cm-gutterElement {
+  min-width: max(42px, var(--payload-digits, 0ch) + 14px);
+  padding: 0 9px 0 4px;
+}
+.code .cm-foldGutter .cm-gutterElement {
+  padding: 0 5px;
+  width: 24px;
+}
+.fold {
+  display: inline-block;
+  transform: rotate(45deg);
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  margin-bottom: 3px;
+}
+.fold::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.fold.closed {
+  transform: rotate(-45deg);
+}
+.code .cm-activeLine {
+  background: var(--panel);
+}
+.code .cm-cursor {
+  border-color: var(--text);
+}
+.code .cm-panels {
+  background: var(--surface);
+  color: var(--text);
+}
+.code .cm-editor .cm-foldPlaceholder {
+  background: var(--surface);
+  color: var(--mid);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.code .cm-editor .cm-foldPlaceholder:hover {
+  background: var(--hover);
+  color: var(--blue);
+}
+.code .cm-editor .cm-panel.cm-search {
+  font:
+    12px Inter,
+    sans-serif;
+  padding: 6px 26px 6px 10px;
+  background: var(--panel);
+}
+.code .cm-editor .cm-search label {
+  font-size: 12px;
+  cursor: pointer;
+}
+.code .cm-editor .cm-search .cm-button,
+.code .cm-editor .cm-search .cm-textfield {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  font: inherit;
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+.code .cm-editor .cm-search .cm-button:hover {
+  background: var(--hover);
+}
+.code .cm-editor .cm-search .cm-textfield:focus {
+  border-color: var(--blue);
+}
+.code .cm-editor .cm-search button[name='close'] {
+  font-size: 18px;
+  width: 24px;
+  height: 24px;
+  top: 8px;
+}
+.code .cm-selectionBackground,
+.code .cm-focused .cm-selectionBackground {
+  background: color-mix(in srgb, var(--blue) 26%, transparent) !important;
+}
+.code .cm-line {
+  padding-left: 3px;
+}
+.empty {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--muted);
+}
+.headerlist,
+.assertions {
+  overflow: auto;
+  padding: 12px var(--gap, 16px);
+}
+.headerlist > div,
+.test,
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.headerlist b {
+  width: 200px;
+  flex: none;
+}
+.test small {
+  color: var(--red);
+}
+iframe {
+  border: 0;
+  flex: 1;
+  background: white;
+}

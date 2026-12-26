@@ -8,11 +8,8 @@ import { randomUUID } from 'node:crypto'
 import { storage } from './storage.js'
 import { exportFile } from './export.js'
 import { globals } from './variables.js'
+import { home, origin } from './config.js'
 
-const origin = 'http://127.0.0.1:' + Number(process.env.PORT || 3210)
-const home = path.resolve(
-  process.env.POSTIE_HOME || fileURLToPath(new URL('../workspace', import.meta.url)),
-)
 const usage = `npm run newman -- --list
 npm run newman -- <collection> [-e <environment or JSON path>] [Newman run options]
 npm run export -- <collection> [-e <environment>]

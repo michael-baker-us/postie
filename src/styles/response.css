@@ -1,0 +1,174 @@
+/* Response */
+.handle {
+  flex: none;
+  height: 9px;
+  margin: -4px 0 -5px;
+  position: relative;
+  z-index: 2;
+  cursor: row-resize;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+.handle::after {
+  content: '';
+  width: 30px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--sub);
+}
+.vertical .handle::after {
+  width: 3px;
+  height: 30px;
+}
+.handle:hover::after,
+.handle:focus-visible::after,
+.dragging .handle::after {
+  background: var(--blue);
+}
+.response {
+  flex: 1;
+  border-top: 1px solid var(--edge);
+  position: relative;
+  overflow: hidden;
+}
+.responseHeader {
+  height: 44px;
+  flex: none;
+  padding: 0 52px 0 var(--gap);
+  border-bottom: 1px solid var(--line);
+}
+.responsebar {
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+}
+/* Keep the tabs on the same baseline. Only the metrics wrap when the
+   combined width of the labels, counts and response details no longer fits. */
+.vertical .responseHeader {
+  position: relative;
+  height: auto;
+  flex-wrap: wrap;
+  column-gap: 14px;
+  padding: 0 46px 0 var(--gap);
+  border-bottom: 0;
+}
+.vertical .responseHeader::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--tab-height);
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.vertical .responsebar {
+  flex: 1 0 auto;
+  max-width: 100%;
+  height: var(--tab-height);
+  padding-bottom: 1px;
+  overflow: hidden;
+}
+.vertical .tabs,
+.vertical .metrics {
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.vertical .tabs button {
+  font-size: 12px;
+}
+.vertical .tabs button.active::after {
+  bottom: 0;
+}
+.vertical .metrics {
+  min-height: 34px;
+}
+/* Keep the mode selectors level by moving response details below them in narrow panes. */
+.vertical .responseContent:has(> .toolbar) .responseHeader {
+  flex-wrap: nowrap;
+}
+@container (width < 600px) {
+  .vertical .responseContent:has(> .toolbar) .responseHeader {
+    display: contents;
+  }
+  .vertical .responseContent:has(> .toolbar) .responsebar {
+    flex: none;
+    padding-inline: var(--gap) 42px;
+  }
+  .vertical .responseContent:has(> .toolbar) .metrics {
+    order: 1;
+    margin-inline: var(--gap);
+    padding-bottom: 8px;
+  }
+  .vertical .responseContent > :is(.code, iframe) {
+    order: 2;
+  }
+}
+.collapse {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+}
+.metrics {
+  gap: 13px;
+  font-size: 12px;
+  color: var(--mid);
+  white-space: nowrap;
+}
+.metrics span {
+  gap: 5px;
+}
+.metrics .vr {
+  height: 15px;
+  margin: 0 0 0 1px;
+}
+.metrics button {
+  padding: 5px 0;
+  gap: 6px;
+}
+.metrics button:hover:not(:disabled) {
+  background: transparent;
+  color: var(--blue);
+}
+.good,
+.bad {
+  padding: 2px 7px;
+  font-weight: 560;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.good {
+  color: var(--green);
+  background: var(--mint);
+}
+.bad,
+.error {
+  background: var(--rose);
+  color: var(--red);
+}
+.tabs .good,
+.tabs .bad {
+  font-size: 11px;
+  padding: 1px 5px;
+}
+.segmented {
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 3px;
+  gap: 2px;
+  margin-right: 4px;
+}
+.segmented :is(button, label) {
+  font-size: 12px;
+  font-weight: 450;
+  padding: 3px 11px;
+  border-radius: 4px;
+}
+.segmented :is(button, label).chosen {
+  box-shadow:
+    0 1px 3px #0002,
+    0 0 0 1px #00000006;
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 530;
+}

@@ -1,0 +1,380 @@
+import {
+  AppWindow,
+  Box,
+  Check,
+  ChevronRight,
+  Clock3,
+  Folder,
+  FolderOpen,
+  Layers,
+  ListFilter,
+  MoreHorizontal,
+  Pin,
+  Plus,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
+import type { Action, Entry, RecordLine } from '../model'
+import type { TabState } from '../tabs/tabGroups'
+import { Method } from '../ui/Method'
+import type { Trigger } from '../ui/Popover'
+import { CollectionFilters, filterTree, tabStatuses, type TabStatus } from './CollectionFilters'
+import { useTreeDrag, type TreeDrop } from './treeDrag'
+import { TreeMenu, type TreeMenuTarget } from './TreeMenu'
+import type { SidebarState } from './useSidebar'
+
+export function Sidebar({
+  navigation,
+  roots,
+  current,
+  tabs,
+  unsaved,
+  open,
+  action,
+  more,
+  move,
+  env,
+  history,
+}: {
+  navigation: SidebarState
+  roots: Entry[]
+  current: string
+  tabs: TabState
+  unsaved: ReadonlySet<string>
+  open: (id: string, browse?: boolean) => void
+  action: Action
+  more: Trigger
+  move: (drop: TreeDrop) => void
+  env: string
+  history: RecordLine[]
+}) {
+  const {
+    section,
+    selectSection: setSection,
+    visibleBranches: expanded,
+    toggleBranch: toggle,
+    showTreeLines,
+    sidebarFilter: filter,
+    setSidebarFilter: setFilter,
+    statusFilters,
+    setStatusFilters,
+    sidebar,
+    setWidth,
+  } = navigation
+  const foldersOnly = section === 'Collections' && navigation.collectionView === 'folders'
+  const sidebarOffset = useRef(0)
+  const [menu, setMenu] = useState<TreeMenuTarget>()
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filterButton = useRef<HTMLButtonElement>(null)
+  const [folded, setFolded] = useState<string[]>([])
+  const collections = section === 'Collections'
+  const drag = useTreeDrag(roots, move)
+  const statuses = tabStatuses(tabs, unsaved)
+  const query = filter.toLowerCase()
+  const active = collections && statusFilters.length > 0
+  const filtering = !!query || active
+  const results =
+    section !== 'History' && (filtering || (collections && filtersOpen))
+      ? filterTree(roots, query, collections ? statusFilters : [], statuses)
+      : undefined
+  function search(value: string) {
+    setFolded([])
+    setFilter(value)
+  }
+  function selectFilters(value: TabStatus[]) {
+    setFolded([])
+    setStatusFilters(value)
+  }
+  function toggleRow(id: string) {
+    if (!filtering) toggle(id)
+    else setFolded((old) => (old.includes(id) ? old.filter((v) => v !== id) : [...old, id]))
+  }
+  function containsDraft(node: Entry): boolean {
+    if (filtering && !results?.visible.has(node.id)) return false
+    return unsaved.has(node.id) || !!node.item?.some(containsDraft)
+  }
+  function tree(nodes: Entry[], depth = 0): ReactNode {
+    return nodes
+      .filter((node) => (filtering ? results?.visible.has(node.id) : !foldersOnly || node.item))
+      .map((n) => {
+        const hasBranch = n.item && (!active || n.item.some((child) => results?.visible.has(child.id)))
+        const show =
+          hasBranch &&
+          (drag.opened.has(n.id) || (filtering ? !folded.includes(n.id) : expanded.has(n.id)))
+        const pinned = statuses.Pinned.has(n.id)
+        const preview = tabs.previewId === n.id
+        const isOpen = collections && statuses.Open.has(n.id)
+        const tabLabel = pinned ? 'Pinned tab' : preview ? 'Preview tab' : 'Open tab'
+        const dirty = unsaved.has(n.id)
+        // Show hidden edits at the nearest visible branch, including direct
+        // requests under an expanded parent in the folders-only view.
+        const hiddenEdits =
+          unsaved.size > 0 &&
+          n.item &&
+          (!show
+            ? n.item.some(containsDraft)
+            : !filtering &&
+              foldersOnly &&
+              n.item.some((child) => child.request && unsaved.has(child.id)))
+        const changes = dirty ? 'Unsaved changes' : hiddenEdits ? 'Unsaved changes inside' : undefined
+        const status = [isOpen && tabLabel, changes].filter(Boolean).join(' · ')
+        const marker = changes && (
+          <i
+            className={dirty ? 'treeUnsaved' : 'treeUnsaved inside'}
+            data-tip={changes}
+            aria-hidden="true"
+          />
+        )
+        function context(e: React.MouseEvent<HTMLElement>) {
+          e.preventDefault()
+          e.stopPropagation()
+          setMenu({
+            node: n,
+            trigger: e.currentTarget,
+            point: e.type === 'contextmenu' ? { x: e.clientX, y: e.clientY } : undefined,
+          })
+        }
+        return (
+          <div
+            key={n.id}
+            className="treeItem"
+            data-drop={drag.preview?.target?.id === n.id ? drag.preview.position : undefined}
+            style={{ '--indent': depth * 15 + 13 + 'px' } as React.CSSProperties}
+          >
+            <div
+              role="button"
+              data-tree-id={n.id}
+              data-dragging={drag.preview?.source.id === n.id || undefined}
+              onPointerDown={collections ? (event) => drag.start(event, n) : undefined}
+              aria-current={current === n.id ? 'true' : undefined}
+              aria-expanded={hasBranch ? show : undefined}
+              aria-description={status || undefined}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.currentTarget === e.target) open(n.id, collections)
+              }}
+              onContextMenu={context}
+              onClick={(e) => (hasBranch ? toggleRow(n.id) : open(n.id, collections && e.detail < 2))}
+              style={{ paddingLeft: depth * 15 + 6 + 'px' }}
+              className={'tree ' + (current === n.id ? 'selected ' : '') + (!depth ? 'top' : '')}
+            >
+              {n.item ? (
+                <>
+                  <ChevronRight size={14} className={!hasBranch ? 'noBranch' : show ? 'rotated' : ''} />
+                  {depth === 0 ? <Box size={16} /> : show ? <FolderOpen /> : <Folder />}
+                </>
+              ) : (
+                <Method entry={n} />
+              )}
+              <span className={preview ? 'previewName' : undefined}>{n.name}</span>
+              {n.id === env && <Check className="GET" />}
+              {isOpen ? (
+                <button
+                  className="treeTab"
+                  data-tip={status + ' · Show ' + n.name}
+                  aria-label={'Show tab for ' + n.name}
+                  aria-description={changes}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    open(n.id, true)
+                  }}
+                >
+                  {pinned ? <Pin size={14} /> : <AppWindow size={14} />}
+                  {marker}
+                </button>
+              ) : (
+                marker
+              )}
+              <button
+                data-tip=""
+                aria-label={'Actions for ' + n.name}
+                className="hoverOnly"
+                aria-expanded={menu?.node.id === n.id}
+                onClick={context}
+              >
+                <MoreHorizontal />
+              </button>
+            </div>
+            {n.item && show && (
+              <div className="branch">
+                {tree(n.item, depth + 1)}
+                {!n.item.length && (
+                  <button className="add-empty" data-tree-id={n.id} onClick={() => action('request', n)}>
+                    Add request
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )
+      })
+  }
+  return (
+    <>
+      <nav>
+        {[
+          { name: 'Collections', Icon: Box },
+          { name: 'Environments', Icon: Layers },
+          { name: 'History', Icon: Clock3 },
+        ].map(({ name, Icon }) => (
+          <button
+            key={name}
+            className={section === name ? 'current' : ''}
+            onClick={() => {
+              search('')
+              setFiltersOpen(false)
+              setSection(name)
+            }}
+          >
+            <Icon size={18} />
+            {name}
+          </button>
+        ))}
+      </nav>
+      <aside
+        onKeyDown={(event) => {
+          if (collections && filtersOpen && event.key === 'Escape') {
+            setFiltersOpen(false)
+            filterButton.current?.focus()
+          }
+        }}
+      >
+        <div className="sideTitle">
+          <strong>{section}</strong>
+          <div className="spacer" />
+          {section === 'History' ? (
+            <button data-tip="" aria-label="Clear history" onClick={() => action('clear')}>
+              <Trash2 />
+            </button>
+          ) : (
+            <>
+              <button
+                data-tip=""
+                aria-label={collections ? 'New collection' : 'New environment'}
+                onClick={() => action(collections ? 'collection' : 'environment')}
+              >
+                <Plus size={18} />
+              </button>
+              <button data-tip="" aria-label="More actions" {...more}>
+                <MoreHorizontal size={18} />
+              </button>
+            </>
+          )}
+        </div>
+        <div className="sidebarSearch">
+          {drag.preview?.folder && (
+            <div className="rootDrop" data-active={drag.preview.position === 'root' || undefined}>
+              <Box size={15} /> Make collection
+            </div>
+          )}
+          <label className="filter">
+            <Search size={15} />
+            <input placeholder="Filter" value={filter} onChange={(e) => search(e.target.value)} />
+            {filter && (
+              <button data-tip="" aria-label="Clear search" onClick={() => search('')}>
+                <X />
+              </button>
+            )}
+          </label>
+          {collections && (
+            <button
+              ref={filterButton}
+              className={'filterButton' + (active ? ' active' : '')}
+              data-tip=""
+              aria-label="Filter by tab status"
+              aria-expanded={filtersOpen}
+              aria-controls={filtersOpen ? 'collection-filters' : undefined}
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              <ListFilter size={16} />
+            </button>
+          )}
+        </div>
+        {collections && results && (
+          <CollectionFilters
+            expanded={filtersOpen}
+            selected={statusFilters}
+            change={selectFilters}
+            counts={results.counts}
+          />
+        )}
+        <div
+          className={collections && showTreeLines ? 'treeview showLines' : 'treeview'}
+          {...drag.handlers}
+        >
+          {section === 'History' ? (
+            history.length ? (
+              history.map(
+                (r, i) =>
+                  (r.name + ' ' + r.url).toLowerCase().includes(query) && (
+                    <button className="history" key={i} onClick={() => action('history', r.snapshot)}>
+                      <b className={r.method}>{r.method}</b>
+                      <span>{r.name}</span>
+                      <small>{r.code || 'Error'}</small>
+                    </button>
+                  ),
+              )
+            ) : (
+              <p>No requests sent yet.</p>
+            )
+          ) : (
+            tree(roots)
+          )}
+          {section !== 'History' && (filtering ? !results?.visible.size : !roots.length) && (
+            <p>
+              {filtering ? 'No matches' : 'Use + to get started.'}
+              {active && (
+                <button
+                  className="blue"
+                  onClick={() => {
+                    search('')
+                    selectFilters([])
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+      </aside>
+      <div className="treeDragPreview" ref={drag.ghost} aria-hidden="true">
+        {drag.preview && (
+          <>
+            <strong>{drag.preview.source.name}</strong>
+            <span>{drag.preview.label}</span>
+          </>
+        )}
+      </div>
+      {menu && (
+        <TreeMenu
+          menu={menu}
+          close={() => setMenu(undefined)}
+          open={open}
+          action={action}
+          collections={collections}
+          roots={roots}
+        />
+      )}
+      {sidebar && (
+        <div
+          className="sideHandle"
+          data-tip="Drag to resize the sidebar"
+          onPointerDown={(e) => {
+            const panel = e.currentTarget.parentElement!.querySelector('aside')!
+            sidebarOffset.current = e.clientX - panel.getBoundingClientRect().width
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
+              setWidth(Math.max(200, Math.min(420, (e.clientX - sidebarOffset.current) / scale)))
+            }
+          }}
+        />
+      )}
+    </>
+  )
+}

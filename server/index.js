@@ -10,11 +10,7 @@ import { workspaces } from './workspaces.js'
 import { importFile } from './collectionFormat.js'
 import { exportFile } from './export.js'
 import { demo, firstRequest, development } from './demo.js'
-
-const root = fileURLToPath(new URL('../', import.meta.url))
-const port = Number(process.env.PORT || 3210)
-const origin = 'http://127.0.0.1:' + port
-const home = path.resolve(process.env.POSTIE_HOME || path.join(root, 'workspace'))
+import { root, port, origin, home } from './config.js'
 
 export function run(options, res, startWorker = fork) {
   // Isolate script execution and make cancellation terminate ongoing requests as well.

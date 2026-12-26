@@ -2,13 +2,12 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { join } from 'node:path'
-import { tmpdir } from 'node:os'
 import { workspaces } from '../server/workspaces.js'
 import { storage } from '../server/storage.js'
+import { tempDirectory } from './fixtures.js'
 
 function setup(t) {
-  const root = fs.mkdtempSync(join(tmpdir(), 'postie-spaces-'))
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const root = tempDirectory(t)
   return { root, spaces: workspaces(root) }
 }
 
@@ -78,4 +77,21 @@ test('broken metadata and copied workspace IDs do not block other workspaces or 
   assert.equal(spaces.list().filter((entry) => entry.error).length, 1)
   assert.deepEqual(spaces.open(id).load(), saved)
   assert.equal(spaces.open().load().workspaceId, 'default')
+})
+
+test('partial workspaces seed only the missing directory and discovery skips unrelated files', (t) => {
+  for (const dir of ['collections', 'environments']) {
+    const root = tempDirectory(t)
+    fs.mkdirSync(join(root, dir))
+    const spaces = workspaces(root)
+    const data = spaces.open().load()
+    assert.equal(data[dir].length, 0)
+    assert.throws(() => spaces.create(null), /workspace name/)
+    assert.throws(() => spaces.create('x'.repeat(81)), /workspace name/)
+    const child = join(root, 'workspaces', 'other')
+    fs.mkdirSync(child, { recursive: true })
+    assert.equal(spaces.list().length, 1)
+    fs.writeFileSync(join(child, '_workspace.json'), '{"id":2,"name":false}')
+    assert.match(spaces.list()[1].error, /Invalid workspace/)
+  }
 })

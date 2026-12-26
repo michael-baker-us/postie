@@ -1,0 +1,157 @@
+.popover-code {
+  width: min(580px, 92vw);
+}
+.snippetHeading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mid);
+}
+.snippetHeading strong {
+  color: var(--text);
+}
+.snippetHeading span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.snippet pre {
+  margin: 0;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  min-height: 72px;
+  overflow: auto;
+}
+.check.snippetToggle {
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
+}
+.snippetToggle small {
+  display: block;
+  margin-top: 3px;
+  color: var(--mid);
+  font-size: 12px;
+  font-weight: 400;
+}
+.snippetToggle input[role='switch'] {
+  appearance: none;
+  width: 32px;
+  height: 18px;
+  border-radius: 12px;
+  background: var(--muted);
+  padding: 3px;
+}
+.snippetToggle input::before {
+  display: block;
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+}
+.snippetToggle input:checked {
+  background: var(--blue);
+}
+.snippetToggle input:checked::before {
+  transform: translateX(14px);
+}
+.snippetToggle input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.snippetToggle:has(:disabled),
+.snippetToggle input:disabled {
+  cursor: default;
+}
+.snippetToggle input:disabled {
+  opacity: 0.5;
+}
+.modal.wide {
+  width: min(960px, 94vw);
+}
+.modalTitle {
+  height: 56px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  padding: 0 16px 0 22px;
+  flex: none;
+}
+.form {
+  gap: 16px;
+  padding: 22px;
+  overflow: auto;
+}
+.form > textarea {
+  min-height: 95px;
+  resize: vertical;
+}
+.form code {
+  padding: 9px;
+  background: var(--surface);
+  border-radius: 5px;
+}
+.form p {
+  color: var(--mid);
+}
+.buttons {
+  justify-content: flex-end;
+  gap: 12px;
+}
+.choices {
+  padding: 8px;
+  overflow: auto;
+}
+.choices button {
+  color: var(--text);
+  padding: 11px;
+}
+.shortcut {
+  justify-content: space-between;
+}
+.shortcutList {
+  gap: 0;
+  padding-block: 14px 18px;
+}
+.shortcutList strong {
+  font-size: 12px;
+  color: var(--mid);
+  margin-bottom: 4px;
+}
+.shortcutList .shortcut {
+  padding: 4px 0;
+}
+.shortcutList .shortcut + strong {
+  margin-top: 18px;
+}
+.shortcutList .shortcut:last-child {
+  border-bottom: none;
+}
+@container viewport (max-height: 700px) {
+  .shortcutList .shortcut {
+    padding-block: 2px;
+  }
+  .shortcutList .shortcut + strong {
+    margin-top: 10px;
+  }
+}
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--blue);
+  cursor: pointer;
+  border: 1px dashed var(--blue);
+  border-radius: 7px;
+  padding: 28px 0;
+}
+.drop input {
+  display: none;
+}
+.scroll {
+  min-height: 0;
+  overflow: auto;
+}

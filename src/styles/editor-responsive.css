@@ -1,0 +1,159 @@
+@container workspace (width < 520px) {
+  .horizontal .payloadToolbar {
+    gap: 2px;
+  }
+  .horizontal .payloadToolbar .select,
+  .horizontal .payloadActions > button {
+    padding: 4px;
+  }
+}
+@container (width < 520px) {
+  .vertical .payloadToolbar {
+    gap: 2px;
+  }
+  .vertical .payloadToolbar .select,
+  .vertical .payloadActions > button {
+    padding: 4px;
+  }
+  .horizontal .responseHeader:has(.tabs) {
+    padding: 4px 10px 0;
+  }
+  .vertical .responseHeader {
+    padding-inline: 10px 40px;
+  }
+  .vertical .collapse {
+    right: 6px;
+  }
+  .responsebar .tabs {
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .horizontal .metrics {
+    padding-right: 36px;
+  }
+  .segmented :is(button, label) {
+    padding: 3px 6px;
+  }
+  .gridrow {
+    grid-template-columns: 30px 1fr 1.25fr 1fr 30px;
+  }
+  .gridrow > * {
+    font-size: 12px;
+  }
+  .auth {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .scripts {
+    flex-direction: column;
+  }
+  .scripts > div:first-child {
+    display: flex;
+    width: auto;
+    overflow-x: auto;
+  }
+  .scripts > div:first-child button {
+    width: auto;
+    padding: 5px 8px;
+  }
+  .headerlist b {
+    width: 35%;
+  }
+}
+@container (width < 420px) {
+  .encodingPrefix {
+    display: none;
+  }
+}
+@container (width < 238px) {
+  .segmented.bodyModes {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    margin-right: 0;
+  }
+  .vertical .payloadToolbar .segmented :is(label, button) {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+  .toolbar .segmented {
+    flex-wrap: wrap;
+    margin-right: 0;
+  }
+  .toolbar .segmented button {
+    flex-grow: 1;
+  }
+}
+@container (width < 145px) {
+  .segmented.bodyModes {
+    grid-template-columns: 1fr;
+  }
+}
+@container (width < 380px) {
+  .responsebar .tabs,
+  .tabs {
+    gap: 12px;
+  }
+  .tabs button {
+    font-size: 11.5px;
+  }
+  .metrics {
+    gap: 6px;
+    font-size: 11px;
+  }
+  .metrics .good,
+  .metrics .bad {
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+  .payloadToolbar .select {
+    gap: 3px;
+  }
+  .gridtable {
+    min-width: 330px;
+  }
+}
+
+.generated span:not(:first-child) {
+  display: block;
+  line-height: 32px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.generated span:nth-child(4) {
+  font-size: 11px;
+}
+.settings-icon {
+  display: none;
+}
+@container (width < 390px) {
+  .reqTabs {
+    gap: 8px;
+  }
+  .reqTabs button {
+    gap: 3px;
+  }
+  .settings-icon {
+    display: block;
+  }
+  .settings-label {
+    display: none;
+  }
+}
+@container (width < 600px) {
+  .gridrow.generated {
+    height: auto;
+    min-height: 34px;
+  }
+  .generated span:not(:first-child) {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    height: auto;
+    padding-block: 5px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

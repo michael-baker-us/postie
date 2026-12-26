@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import type { Entry, Info } from '../model'
+import { read, useLocal, useStoredState } from '../preferences'
+import type { TabStatus } from './CollectionFilters'
+import type { CollectionView, SidebarMode } from './SidebarControls'
+
+export function useSidebar(pref: (key: string) => string, folders: Info[]) {
+  const [section, setSection] = useLocal(pref('sidebarSection'), 'Collections')
+  const [sidebarFilter, setSidebarFilter] = useState('')
+  const [statusFilters, setStatusFilters] = useLocal<TabStatus[]>(pref('collectionStatusFilters'), [])
+  const filteringCollections = section === 'Collections' && (!!sidebarFilter || statusFilters.length > 0)
+  const [expanded, expand] = useLocal(pref('expanded'), ['store', 'products', 'orders'])
+  const [collectionView, setCollectionView] = useLocal<CollectionView>(pref('collectionView'), 'manual')
+  const [showTreeLines, setShowTreeLines] = useLocal('showCollectionTreeLines', true)
+  function changeCollectionView(view: CollectionView) {
+    setSidebarFilter('')
+    setStatusFilters([])
+    setCollectionView(view)
+  }
+  // Presets are projections of the tree. Keep the last custom branches independent.
+  const visibleBranches = new Set(
+    collectionView === 'collections'
+      ? []
+      : collectionView === 'folders'
+        ? folders.filter(({ node }) => node.item?.some((child) => child.item)).map(({ node }) => node.id)
+        : expanded,
+  )
+  function toggleBranch(id: string) {
+    const next = new Set(visibleBranches)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    expand([...next])
+    setCollectionView('manual')
+  }
+  function reveal(path: Entry[]) {
+    if (!path.length) return
+    setCollectionView('manual')
+    expand((old) => [...new Set([...old, ...path.map((n) => n.id)])])
+  }
+  const [sidebarMode, setSidebarMode] = useStoredState<SidebarMode>('sidebar', () => {
+    const saved = read<SidebarMode | boolean>('sidebar', 'full')
+    // The previous collapsed setting left the navigation rail visible.
+    if (saved === false || saved === 'rail') return 'rail'
+    return saved === 'hidden' ? 'hidden' : 'full'
+  })
+  const sidebar = sidebarMode === 'full'
+  const [width, setWidth] = useLocal('width', 264)
+
+  function selectSection(s: string) {
+    setSection(s)
+    if (s !== section) setStatusFilters([])
+    setSidebarMode(s === section && sidebar ? 'rail' : 'full')
+  }
+  return {
+    section,
+    setSection,
+    selectSection,
+    sidebarFilter,
+    setSidebarFilter,
+    statusFilters,
+    setStatusFilters,
+    filteringCollections,
+    collectionView,
+    changeCollectionView,
+    visibleBranches,
+    toggleBranch,
+    reveal,
+    showTreeLines,
+    setShowTreeLines,
+    sidebarMode,
+    setSidebarMode,
+    sidebar,
+    width,
+    setWidth,
+  }
+}
+export type SidebarState = ReturnType<typeof useSidebar>

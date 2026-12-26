@@ -21,9 +21,7 @@ export type Match = {
 }
 export type JsonSource = { kind: 'json'; path: JsonPath; match?: Match }
 export type CaptureSource =
-  | JsonSource
-  | { kind: 'header'; header: string; index: number }
-  | { kind: 'body' }
+  JsonSource | { kind: 'header'; header: string; index: number } | { kind: 'body' }
 export type Capture = { source: CaptureSource; scope: 'environment' | 'collection'; key: string }
 export type RequestBody = {
   mode: string
@@ -43,14 +41,17 @@ export type Entry = {
   auth?: Auth
   params?: Row[]
   pathVariables?: Row[]
-  protocolProfileBehavior?: { disabledSystemHeaders?:Record<string,boolean>; disableBodyPruning?:boolean }
+  protocolProfileBehavior?: {
+    disabledSystemHeaders?: Record<string, boolean>
+    disableBodyPruning?: boolean
+  }
   info?: { name: string }
 }
 export type Workspace = {
   workspaceId: string
   workspaceName: string
   example?: boolean
-  dynamicVariables: Record<string,string>
+  dynamicVariables: Record<string, string>
   origin: string
   collections: Entry[]
   environments: Entry[]
@@ -78,6 +79,12 @@ export type Result = {
   tests: { name: string; passed: boolean; skipped?: boolean; error?: string }[]
   logs: string[]
 }
+export type Action = (action: string, entry?: Entry) => void
+export type RecordLine = { snapshot: Entry } & Pick<
+  Result,
+  'method' | 'url' | 'id' | 'name' | 'code' | 'ms' | 'logs' | 'error'
+>
+
 export type Config = { timeout: number; redirects: boolean }
 export type DetailRule = 'all' | 'failed' | 'none' | string[]
 export type RunDetails = { request: DetailRule; response: DetailRule }
@@ -116,7 +123,11 @@ export const description = (r: Row) =>
   typeof r.description === 'string' ? r.description : r.description?.content || ''
 export const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 export const displaySize = (n: number) =>
-  n < 1024 ? n + ' B' : n < 1024 ** 2 ? (n / 1024).toFixed(2) + ' KB' : (n / 1024 ** 2).toFixed(2) + ' MiB'
+  n < 1024
+    ? n + ' B'
+    : n < 1024 ** 2
+      ? (n / 1024).toFixed(2) + ' KB'
+      : (n / 1024 ** 2).toFixed(2) + ' MiB'
 export const failed = (r: Result) => !!r.error || r.tests.some((t) => !t.passed && !t.skipped)
 export function parseUrl(url: string, old: Row[] = [], saved: Row[] = []) {
   const query = url.split('#')[0].match(/\?(.*)/)?.[1]
@@ -143,59 +154,4 @@ export function urlWithParams(url: string, params: Row[]) {
     .map((r) => r.key + '=' + r.value)
     .join('&')
   return path.split('?')[0] + (query ? '?' + query : '') + (hash.length ? '#' + hash.join('#') : '')
-}
-export function download(name: string, content: string | Blob) {
-  const a = document.createElement('a')
-  const blob = typeof content === 'string' ? new Blob([content], { type: 'text/plain' }) : content
-  a.href = URL.createObjectURL(blob)
-  a.download = name
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
-}
-async function post(action: string, data: unknown, signal?: AbortSignal) {
-  const response = await fetch('/api/' + action, {
-    method: 'POST',
-    signal,
-    headers: { 'Content-Type': 'application/json', 'X-Postie': 'local' },
-    body: JSON.stringify(data),
-  })
-  if (!response.ok) throw Error((await response.json()).error || response.statusText)
-  return response
-}
-export async function api(action: string, data: unknown = {}) {
-  return (await post(action, data)).json()
-}
-export async function run(
-  input: Execution | null,
-  signal: AbortSignal,
-  report: (r: Result) => void,
-): Promise<{ values: Row[]; variables: Row[]; cookies: unknown }> {
-  const response = await post(input ? 'run' : 'example', input, signal)
-  const prefix = Number(response.headers.get('X-Postie-Metadata-Length'))
-  if (input?.download && prefix) {
-    // Slice the browser-managed Blob so only metadata enters the JS heap as text.
-    const data = await response.blob()
-    const { result, done } = JSON.parse(await data.slice(0, prefix).text())
-    const file = data.slice(prefix, data.size, 'application/octet-stream')
-    if (file.size !== result.bytes) throw Error('Incomplete response download')
-    signal.throwIfAborted()
-    download(result.filename, file)
-    report(result)
-    return done
-  }
-  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
-  let buffer = ''
-  while (true) {
-    const { value, done } = await reader.read()
-    if (done) throw Error('Request ended unexpectedly')
-    buffer += value
-    const lines = buffer.split('\n')
-    buffer = lines.pop()!
-    for (const line of lines) {
-      const message = JSON.parse(line)
-      if (message.error) throw Error(message.error)
-      if (message.result) report(message.result)
-      if (message.done) return message.done
-    }
-  }
 }

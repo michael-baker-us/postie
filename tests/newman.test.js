@@ -2,20 +2,18 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { join } from 'node:path'
-import { tmpdir } from 'node:os'
-import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 import { storage } from '../server/storage.js'
 import { importFile } from '../server/collectionFormat.js'
+import { tempDirectory, serve } from './fixtures.js'
 
 const cli = fileURLToPath(new URL('../server/cli.js', import.meta.url))
 const newman = fileURLToPath(import.meta.resolve('newman/bin/newman.js'))
 
 function setup(t, port) {
-  const cwd = fs.mkdtempSync(join(tmpdir(), 'postie-test-'))
-  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
+  const cwd = tempDirectory(t)
   const root = join(cwd, 'workspace')
   const env = { ...process.env, POSTIE_HOME: root, PORT: String(port), TMPDIR: cwd }
   const run = (...args) => promisify(execFile)(process.execPath, args, { cwd, env })
@@ -24,15 +22,13 @@ function setup(t, port) {
 
 test('Newman executes the saved tree and standalone exports, preserving scripts and request data', async (t) => {
   const received = []
-  const server = createServer(async (req, res) => {
+  const { port } = await serve(t, async (req, res) => {
     let body = ''
     for await (const part of req) body += part
     received.push({ url: req.url, headers: req.headers, body })
     res.end('ok')
   })
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  t.after(() => server.close())
-  const { db, run, cwd } = setup(t, server.address().port)
+  const { db, run, cwd } = setup(t, port)
   const collection = importFile({
     info: { name: 'Test API', _postman_id: 'test', schema: 'v2.0' },
     auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{token}}' }] },
@@ -155,14 +151,8 @@ for (const signal of ['SIGINT', 'SIGTERM'])
     'CLI forwards ' + signal + ' to Newman and cleans up its run directory',
     { timeout: 15000 },
     async (t) => {
-      const server = createServer()
-      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-      t.after(() => {
-        server.closeAllConnections()
-        server.close()
-      })
-      const { cwd, db, root } = setup(t, server.address().port)
-      const url = 'http://127.0.0.1:' + server.address().port
+      const { server, port, url } = await serve(t)
+      const { cwd, db, root } = setup(t, port)
       db.save({
         ...db.load(),
         collections: [

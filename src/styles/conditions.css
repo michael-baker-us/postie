@@ -1,0 +1,171 @@
+.noFields {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  color: var(--mid);
+}
+.captureBody .buttons {
+  min-height: 54px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  padding: 9px 16px;
+  color: var(--mid);
+  flex: none;
+}
+.captureScroll {
+  padding: 14px 18px;
+  gap: 14px;
+  overflow: auto;
+}
+.captureScroll > * {
+  flex: none;
+}
+.capture p,
+.capture small {
+  font-size: 12px;
+  color: var(--mid);
+}
+.sourceLine code {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
+  flex: 1;
+  min-width: 0;
+}
+.sourceLine > span {
+  color: var(--mid);
+  font-size: 12px;
+}
+.sourceLine code {
+  overflow-wrap: anywhere;
+}
+.sourceLine button,
+.conditionBottom button {
+  font-size: 12px;
+}
+.captureMode {
+  justify-content: space-between;
+}
+.captureMode strong {
+  font-weight: 550;
+}
+.captureMode .segmented {
+  margin: 0;
+}
+.captureMode button {
+  padding: 5px 10px;
+}
+.captureMode + p {
+  margin-top: 4px;
+}
+.conditionBox {
+  margin-top: 10px;
+  background: var(--panel);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  gap: 9px;
+  font-size: 12px;
+}
+.conditionRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.15fr) 26px;
+  align-items: center;
+  gap: 7px;
+}
+.capture .conditionBox input:not([type='checkbox']),
+.capture .conditionBox .select {
+  height: 32px;
+  font-size: 12px;
+  padding-left: 7px;
+}
+.conditionBox :is(.conditionTop, .conditionBottom) .select {
+  color: var(--blue);
+  font-weight: 550;
+  height: 26px;
+  border: none;
+  padding-left: 2px;
+  background: transparent;
+  max-width: 190px;
+}
+.conditionBottom > button {
+  padding: 3px 0;
+}
+
+.capturePreview {
+  padding: 11px 13px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  background: var(--panel);
+}
+.capturePreview > div {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.capturePreview.ready {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 5%, var(--bg));
+  border-color: color-mix(in srgb, var(--green) 20%, var(--bg));
+}
+.capturePreview.warning,
+.capture .notice {
+  color: var(--yellow);
+}
+.capturePreview code {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text);
+  max-height: 76px;
+  overflow: auto;
+}
+.capturePreview p {
+  margin-top: 4px;
+}
+.variableTarget {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 10px;
+}
+@container capture (width < 420px) {
+  .variableTarget {
+    grid-template-columns: 1fr;
+  }
+}
+.variableTarget label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  min-width: 0;
+}
+.useVariable {
+  color: var(--mid);
+  font-size: 12px;
+  margin-top: -8px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.useVariable button {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  padding: 2px 6px;
+  max-width: 100%;
+}
+.useVariable code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.captureTiming {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.capture .buttons small {
+  min-width: 0;
+}

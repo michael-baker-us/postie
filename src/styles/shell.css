@@ -1,0 +1,174 @@
+/* Navigation */
+header,
+footer,
+.layout,
+nav,
+aside,
+main,
+.sideTitle,
+.tree,
+.filter,
+.tabstrip,
+.openTabs,
+.filetab,
+.environment,
+.search,
+.brand,
+.crumbbar,
+.crumbs,
+.sendbar,
+.address,
+.split,
+.tabs,
+.rowtitle,
+.responseHeader,
+.responsebar,
+.metrics,
+.metrics span,
+.payloadToolbar,
+.segmented,
+.gridrow > span,
+.modalTitle,
+.buttons,
+.shortcut,
+.pair,
+.runStatus,
+.consoleTitle {
+  display: flex;
+  align-items: center;
+}
+header {
+  flex: none;
+  height: 46px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 10px 0 14px;
+  gap: 6px;
+  position: relative;
+  font-size: 12.5px;
+}
+header button {
+  height: 28px;
+  padding: 4px 6px;
+}
+.brand {
+  font-size: 18px;
+  font-weight: 690;
+  gap: 7px;
+  letter-spacing: -0.6px;
+  margin-right: 4px;
+}
+.brand img {
+  width: 26px;
+  height: 26px;
+}
+.workspace,
+.runner {
+  color: var(--text);
+  gap: 6px;
+}
+.workspace {
+  margin-right: 4px;
+  max-width: min(17vw, 196px);
+}
+.workspace span,
+.spacePicker .choices span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.spacePicker .choices span {
+  flex: 1;
+}
+.spacePicker {
+  min-height: 0;
+  overflow: auto;
+}
+.spaceRow {
+  display: flex;
+  border-radius: 5px;
+}
+.spaceRow:has([aria-current='true']) {
+  background: var(--surface);
+}
+.spacePicker .spaceRow button:first-child {
+  flex: 1;
+}
+.spacePicker .spaceRow button[aria-current='true'] {
+  font-weight: 600;
+}
+.spacePicker .spaceRow button + button {
+  width: auto;
+}
+.spaceFiles button {
+  padding: 4px;
+}
+.spacePicker .addSpace {
+  padding: 8px 10px;
+  margin: 0 5px 5px;
+  gap: 9px;
+  font-size: 12.5px;
+}
+.popover .spacePicker .spaceFiles {
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  gap: 7px;
+  padding: 8px 15px 14px;
+  font-size: 12px;
+}
+.spaceFiles > div {
+  display: flex;
+  align-items: center;
+}
+.spaceFiles code {
+  user-select: all;
+  font-size: 11.5px;
+}
+.spacePicker > p {
+  margin: 0;
+  padding: 9px 15px;
+  font-size: 12px;
+}
+.changeButtons {
+  display: flex;
+  gap: 1px;
+  margin-right: 4px;
+}
+.changeButtons button:disabled {
+  opacity: 0.4;
+}
+header .soft {
+  font-size: 12px;
+  padding: 4px 8px;
+  gap: 4px;
+}
+header .search {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 400;
+  padding: 4px 6px 4px 9px;
+  background: var(--surface);
+  color: var(--muted);
+  width: min(21vw, 300px);
+  border-radius: 6px;
+  gap: 6px;
+}
+header kbd {
+  font-size: 10px;
+  line-height: 16px;
+}
+.runner {
+  font-weight: 550;
+}
+.layout {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+nav,
+aside,
+main {
+  flex-direction: column;
+  align-items: stretch;
+}

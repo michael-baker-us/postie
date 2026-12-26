@@ -1,0 +1,231 @@
+import { Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { CaptureForm } from '../capture/Capture'
+import { useCapture } from '../capture/useCapture'
+import { Editor } from '../editor/Editor'
+import { Response } from '../editor/Response'
+import { useRequests } from '../editor/useRequests'
+import { VariableProvider } from '../editor/Variables'
+import { TabStrip } from '../tabs/TabStrip'
+import { ControlTooltip } from '../ui/ControlTooltip'
+import { popoverTrigger, type PopoverName } from '../ui/Popover'
+import { sameEntry } from '../workspace/drafts'
+import { Sidebar } from '../workspace/Sidebar'
+import { useWorkspace } from '../workspace/useWorkspace'
+import { useWorkspaceActions } from '../workspace/useWorkspaceActions'
+import { Footer, Header } from './AppChrome'
+import { AppDialogs } from './AppDialogs'
+import { ConsolePanel } from './ConsolePanel'
+import type { AppProps } from './session'
+import { useSettings } from './useSettings'
+import { useShortcuts } from './useShortcuts'
+
+export function App(props: AppProps) {
+  const { initial, session, switchTo } = props
+  const tabStrip = useRef<HTMLDivElement>(null)
+  const [dialog, dialogSet] = useState('')
+  const [toast, notify] = useState('')
+  const timer = useRef<number>(0)
+  const [running, setRunning] = useState(false)
+  function message(text: string) {
+    notify(text)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => notify(''), 3500)
+  }
+  function popup(name: PopoverName) {
+    return popoverTrigger(name, dialog, dialogSet)
+  }
+  function close() {
+    if (!running) dialogSet('')
+  }
+
+  const settings = useSettings()
+  const {
+    theme,
+    appSize,
+    autocomplete,
+    layout,
+    consoleOpen,
+    showConsole,
+    consoleHeight,
+    setConsoleHeight,
+  } = settings
+  const workspace = useWorkspace(props, close, message)
+  const {
+    ws,
+    workspaceName,
+    navigation,
+    tabs,
+    changes,
+    entry,
+    drafts,
+    env,
+    environment,
+    history,
+    setHistory,
+    parents,
+    collectionRows,
+    info,
+    requestView,
+    updateDraft,
+  } = workspace
+  const { section, sidebarMode, width } = navigation
+  const { active, shownTabs, open, keepOpen } = tabs
+  const actions = useWorkspaceActions(workspace, dialog, dialogSet, close)
+  const { action, save, moveInTree } = actions
+  const requests = useRequests(workspace, session, settings.config, actions)
+  const { busy, sending, send, results } = requests
+  const { capture, captureSource, captureLine, setCaptureLine, saveCapture } = useCapture(
+    workspace,
+    actions,
+  )
+  const result = results[active]
+  const capturing = dialog === 'capture'
+  const historyBlocked = busy || running || !!dialog
+
+  const footer = useShortcuts(actions, send, changes, historyBlocked)
+  return (
+    <div
+      className="app"
+      data-theme={theme.displayed.id}
+      data-mode={theme.displayed.mode}
+      data-size={appSize}
+      inert={changes.pending === 'restore'}
+    >
+      <ControlTooltip />
+
+      <Header
+        workspaceName={workspaceName}
+        popup={popup}
+        changes={changes}
+        historyBlocked={historyBlocked}
+        action={action}
+        theme={theme}
+      />
+      <div
+        className="layout"
+        data-sidebar={sidebarMode}
+        style={{ '--side': width / 16 + 'rem' } as React.CSSProperties}
+      >
+        <Sidebar
+          navigation={navigation}
+          current={active}
+          tabs={shownTabs}
+          unsaved={new Set(Object.keys(drafts))}
+          roots={section === 'Collections' ? ws.collections : ws.environments}
+          open={(id, browse) => {
+            if (!browse) keepOpen(id)
+            open(id, { browse })
+          }}
+          action={action}
+          more={popup('more')}
+          move={moveInTree}
+          env={env}
+          history={history}
+        />
+        <main>
+          <TabStrip tabStrip={tabStrip} workspace={workspace} actions={actions} popup={popup} />
+          {entry ? (
+            <VariableProvider
+              enabled={autocomplete}
+              dynamic={initial.dynamicVariables}
+              origin={initial.origin}
+              environment={environment?.values}
+              collection={collectionRows}
+            >
+              <Editor
+                key={active}
+                requestView={requestView}
+                layout={layout}
+                entry={entry}
+                savedParams={info?.node.params}
+                parents={parents}
+                open={open}
+                save={save}
+                send={send}
+                busy={busy}
+                code={popup('code')}
+                message={message}
+                runner={() => action('run', entry.item ? entry : parents[0])}
+                settings={popup('requestSettings')}
+                capture={
+                  result?.code && !result?.filename && !busy ? (rule) => capture({ rule }) : undefined
+                }
+                change={(n) => {
+                  if (sameEntry(n, entry)) return
+                  changes.record({ label: 'edit ' + entry.name, edit: active })
+                  keepOpen(active)
+                  updateDraft(n, info?.node)
+                }}
+              >
+                <Response
+                  result={result}
+                  busy={sending}
+                  capture={capture}
+                  capturing={capturing}
+                  captureLine={capturing ? captureLine : undefined}
+                />
+              </Editor>
+            </VariableProvider>
+          ) : (
+            <div className="empty">
+              <img width={52} src="/postie.svg" />
+              <h2>Postie</h2>
+              <button className="solid" onClick={() => action('scratch')}>
+                <Plus /> New request
+              </button>
+              <button onClick={() => action('import')}>Import collection</button>
+            </div>
+          )}
+          {capturing && entry && result && (
+            <CaptureForm
+              key={captureSource.id}
+              highlight={setCaptureLine}
+              result={result}
+              pick={captureSource}
+              environment={environment}
+              collection={collectionRows ?? []}
+              rules={entry.captures}
+              draft={!!drafts[active]}
+              close={close}
+              save={saveCapture}
+            />
+          )}
+        </main>
+      </div>
+      {consoleOpen && (
+        <ConsolePanel
+          tabStrip={tabStrip}
+          height={consoleHeight}
+          resize={setConsoleHeight}
+          close={() => showConsole(false)}
+          clear={() => setHistory([])}
+        >
+          {history.map((r, i) => (
+            <pre key={i}>
+              {r.method} {r.url} · {r.code} {r.ms} ms{'\n'}
+              {[...r.logs, r.error].filter(Boolean).join('\n')}
+            </pre>
+          ))}
+          {!history.length && <p>Send a request to view logs.</p>}
+        </ConsolePanel>
+      )}
+
+      <Footer footer={footer} navigation={navigation} tabs={tabs} settings={settings} popup={popup} />
+      <AppDialogs
+        workspace={workspace}
+        actions={actions}
+        settings={settings}
+        requests={requests}
+        running={running}
+        setRunning={setRunning}
+        switchTo={switchTo}
+      />
+      {toast && (
+        <div className="toast" role="status" onClick={() => notify('')}>
+          {toast}
+        </div>
+      )}
+    </div>
+  )
+}

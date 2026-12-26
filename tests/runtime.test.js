@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import runtime from 'postman-runtime'
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
-import { createServer } from 'node:http'
 import { execute } from '../server/run.js'
 import { demo } from '../server/demo.js'
+import { serve } from './fixtures.js'
 
 test('demo resources handle pagination, edits, deletes and invalid IDs without storing changes', () => {
   const call = (url, method = 'GET', body) =>
@@ -22,13 +22,10 @@ test('demo resources handle pagination, edits, deletes and invalid IDs without s
 
 test('worker sends request metadata separately from binary data and reports errors over IPC', async (t) => {
   const bytes = Buffer.from([0, 255, 2, 1])
-  const http = createServer((req, res) => {
+  const { url: origin } = await serve(t, (req, res) => {
     res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''my%20file.bin")
     res.end(bytes)
   })
-  await new Promise((r) => http.listen(0, '127.0.0.1', r))
-  t.after(() => http.close())
-  const origin = 'http://127.0.0.1:' + http.address().port
   const collection = {
     name: 'worker',
     item: [{ id: 'one', name: 'one', request: { method: 'GET', url: origin } }],
