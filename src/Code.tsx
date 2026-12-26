@@ -206,6 +206,20 @@ export function Code({
         userEvent: 'postie.sync',
       })
   }, [value])
+  // The default gutter fits three digits. Keep both payloads aligned when
+  // CodeMirror needs extra space for a larger document on either side.
+  useLayoutEffect(() => {
+    const lines = editor.current!.state.doc.lines
+    const box = host.current!
+    if (lines < 1000 || !box.matches('.bodyeditor > .code, .responseContent > .code')) return
+    const panes = box.closest<HTMLElement>('.panes')
+    if (!panes) return
+    const property = isResponse ? '--response-digits' : '--request-digits'
+    panes.style.setProperty(property, String(lines).length + 'ch')
+    return () => {
+      panes.style.removeProperty(property)
+    }
+  }, [value, isResponse])
   useLayoutEffect(() => {
     if (search) openSearchPanel(editor.current!)
   }, [search])

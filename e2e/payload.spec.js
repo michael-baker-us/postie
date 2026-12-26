@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('payload numbers align with the text and across side-by-side editors', async ({ page }) => {
+test('payload numbers and text align in both stacked and side-by-side editors', async ({ page }) => {
   await page.goto('/')
   await page.locator('.filetab').getByText('Create product').click()
   await page.locator('.request').getByRole('button', { name: 'Body', exact: true }).click()
@@ -36,7 +36,30 @@ test('payload numbers align with the text and across side-by-side editors', asyn
       )
       .toBe(true)
   }
-  await check(false)
+  const checkStacked = async () => {
+    await check(false)
+    // Compare the right edge of the digits and the start of the payload text.
+    const positions = await page.locator('.panes .cm-editor').evaluateAll((editors) => {
+      const bounds = (node) => {
+        const range = document.createRange()
+        range.selectNodeContents(node)
+        return range.getClientRects()[0]
+      }
+      return editors.map((editor) => {
+        const number = [...editor.querySelectorAll('.cm-lineNumbers .cm-gutterElement')].find(
+          (el) => getComputedStyle(el).visibility !== 'hidden',
+        )
+        return { number: bounds(number).right, text: bounds(editor.querySelector('.cm-line')).left }
+      })
+    })
+    expect(positions[0]).toEqual(positions[1])
+  }
+  await page.locator('.panes').screenshot({ path: 'test-results/payload-stacked.png' })
+  for (const width of [1440, 1120, 900]) {
+    await page.setViewportSize({ width, height: 900 })
+    await checkStacked()
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
   const divider = page.getByRole('separator', { name: 'Resize request and response' })
   const host = await page.locator('.panes').boundingBox()
@@ -62,7 +85,13 @@ test('payload numbers align with the text and across side-by-side editors', asyn
   await page.getByLabel('Expand response').click()
   await check()
   await page.getByRole('button', { name: 'Switch to stacked view' }).click()
-  await check(false)
+  await checkStacked()
+  // Only one editor needs a four-digit line number gutter.
+  await page.locator('.bodyeditor .cm-content').click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.insertText(JSON.stringify(Array(1000).fill(1), null, 2))
+  await expect(page.locator('.bodyeditor .cm-lineNumbers')).toContainText('1002')
+  await checkStacked()
 })
 
 test('body modes match the response selector, support arrow keys and fit narrow panes', async ({

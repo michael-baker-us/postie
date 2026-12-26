@@ -1593,6 +1593,13 @@ textarea:focus {
 .bodyeditor {
   height: 100%;
 }
+/* Both payload editors start at the pane edge. Only the controls are inset. */
+.request-content:has(.bodyeditor > .code) {
+  margin-inline: calc(-1 * var(--gap));
+}
+.bodyeditor:has(> .code) > :not(.code) {
+  margin-inline: var(--gap);
+}
 .modes {
   flex: none;
   min-height: 42px;
@@ -1820,8 +1827,11 @@ textarea:focus {
   background: var(--bg);
   border: 0;
 }
+:is(.bodyeditor, .responseContent) > .code {
+  --payload-digits: max(var(--request-digits, 0ch), var(--response-digits, 0ch));
+}
 .code .cm-gutters .cm-lineNumbers .cm-gutterElement {
-  min-width: 42px;
+  min-width: max(42px, var(--payload-digits, 0ch) + 14px);
   padding: 0 9px 0 4px;
 }
 .code .cm-foldGutter .cm-gutterElement {
