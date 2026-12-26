@@ -158,6 +158,7 @@ test('filtering reveals requests temporarily and the view control fits the narro
   await expect(branch(page, 'Get all products')).toBeVisible()
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()
   await expect(button).toHaveCount(0)
+  await page.getByRole('button', { name: 'Hide navigation rail' }).click()
   await page.getByRole('button', { name: 'Expand sidebar' }).click()
   await expect(button).toHaveAccessibleName('Show collections only')
   await page.locator('nav').getByText('Environments').click()

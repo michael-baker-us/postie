@@ -14,7 +14,7 @@ function shortcut(digit: number, label: string) {
 
 // Keep the numbers fixed even when the sidebar controls are hidden.
 export const footerShortcuts = {
-  sidebar: shortcut(1, 'Toggle sidebar'),
+  sidebar: shortcut(1, 'Cycle sidebar and navigation rail'),
   view: shortcut(2, 'Cycle collection tree view'),
   preview: shortcut(3, 'Toggle Keep tabs open'),
   grouping: shortcut(4, 'Cycle tab grouping'),

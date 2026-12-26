@@ -14,7 +14,6 @@ import {
   Settings,
   Moon,
   Sun,
-  PanelLeft,
   Keyboard,
   HardDrive,
   Layers,
@@ -63,7 +62,9 @@ import { footerShortcuts, runFooterShortcut } from './footerShortcuts'
 import type { TabStatus } from './CollectionFilters'
 import {
   FooterButton,
+  SidebarButton,
   SidebarControls,
+  type SidebarMode,
   KeepTabsOption,
   type CollectionView,
   type TabBehavior,
@@ -220,7 +221,13 @@ function App({ initial }: { initial: Workspace }) {
     change: (position) => setSplit((previous) => updateSplit(previous, position)),
   }
   const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
-  const [sidebar, setSidebar] = useLocal('sidebar', true)
+  const [sidebarMode, setSidebarMode] = useStoredState<SidebarMode>('sidebar', () => {
+    const saved = read<SidebarMode | boolean>('sidebar', 'full')
+    // The previous collapsed setting left the navigation rail visible.
+    if (saved === false || saved === 'rail') return 'rail'
+    return saved === 'hidden' ? 'hidden' : 'full'
+  })
+  const sidebar = sidebarMode === 'full'
   const [drafts, setDrafts] = useState<Record<string, Entry>>({})
   const saving = useRef<string | null>(null)
   const [results, setResults] = useState<Record<string, Result>>({})
@@ -876,7 +883,8 @@ function App({ initial }: { initial: Workspace }) {
         </button>
       </header>
       <div
-        className={'layout ' + (!sidebar ? 'hideSide' : '')}
+        className="layout"
+        data-sidebar={sidebarMode}
         style={{ '--side': width + 'px' } as React.CSSProperties}
       >
         <Sidebar
@@ -884,7 +892,7 @@ function App({ initial }: { initial: Workspace }) {
           setSection={(s) => {
             setSection(s)
             if (s !== section) setStatusFilters([])
-            setSidebar(s !== section || !sidebar)
+            setSidebarMode(s === section && sidebar ? 'rail' : 'full')
           }}
           current={active}
           tabs={shownTabs}
@@ -1051,14 +1059,7 @@ function App({ initial }: { initial: Workspace }) {
         </ConsolePanel>
       )}
       <footer ref={footer}>
-        <FooterButton
-          shortcut="sidebar"
-          label={sidebar ? 'Collapse sidebar' : 'Expand sidebar'}
-          expanded={sidebar}
-          onClick={() => setSidebar(!sidebar)}
-        >
-          <PanelLeft size={15} />
-        </FooterButton>
+        <SidebarButton mode={sidebarMode} change={setSidebarMode} />
         <SidebarControls
           tabs={sidebar ? tabBehavior : undefined}
           grouping={grouping}

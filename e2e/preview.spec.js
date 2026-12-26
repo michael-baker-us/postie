@@ -85,6 +85,7 @@ test('collapsing the sidebar hides Keep tabs open and preserves both tab prefere
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()
   await expect(toggle(page)).toBeHidden()
   await expect(grouping).toBeVisible()
+  await page.getByRole('button', { name: 'Hide navigation rail' }).click()
   await page.getByRole('button', { name: 'Expand sidebar' }).click()
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
   await expect(grouping).toBeVisible()

@@ -1,6 +1,18 @@
 import type { Trigger } from './Popover'
 import type { ReactNode, MouseEvent } from 'react'
-import { AppWindow, Box, Check, ChevronsDownUp, Folder, FolderTree, Group, ListTree } from 'lucide-react'
+import {
+  AppWindow,
+  Box,
+  Check,
+  ChevronsDownUp,
+  Folder,
+  FolderTree,
+  Group,
+  ListTree,
+  PanelLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from 'lucide-react'
 import type { TabGrouping } from './tabGroups'
 import { footerShortcuts, ShortcutKey, useFooterTooltip, type FooterAction } from './footerShortcuts'
 
@@ -51,6 +63,34 @@ export function FooterButton({
         </div>
       )}
     </div>
+  )
+}
+
+const sidebarModes = {
+  full: { action: 'Collapse sidebar', next: 'rail', Icon: PanelLeft },
+  rail: { action: 'Hide navigation rail', next: 'hidden', Icon: PanelLeftClose },
+  hidden: { action: 'Expand sidebar', next: 'full', Icon: PanelLeftOpen },
+} as const
+export type SidebarMode = keyof typeof sidebarModes
+
+export function SidebarButton({
+  mode,
+  change,
+}: {
+  mode: SidebarMode
+  change: (mode: SidebarMode) => void
+}) {
+  const { action, next, Icon } = sidebarModes[mode]
+  return (
+    <FooterButton
+      shortcut="sidebar"
+      label={action}
+      expanded={mode === 'full'}
+      active={mode !== 'full'}
+      onClick={() => change(next)}
+    >
+      <Icon size={15} />
+    </FooterButton>
   )
 }
 

@@ -427,7 +427,8 @@ aside {
   width: clamp(200px, var(--side), 28vw);
   padding: 0 0 6px;
 }
-.hideSide aside {
+.layout[data-sidebar='rail'] > aside,
+.layout[data-sidebar='hidden'] > :is(nav, aside) {
   display: none;
 }
 .sideHandle {

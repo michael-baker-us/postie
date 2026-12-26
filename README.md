@@ -67,7 +67,9 @@ Click **Filter by tab status** beside the Collections search field to narrow the
 
 With **Collections** visible, use the tree view button immediately to the right of **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
 
-After a reload, the sidebar and console stay open or closed as you left them. Postie also restores the selected sidebar section and collection status filters. Reloading clears search text and console output.
+The leftmost footer button cycles through the full sidebar, the navigation rail only, and both hidden. It stays blue in both collapsed views. Use **Cmd+Option+1** or **Ctrl+Alt+1** for the same cycle. Click a section on the rail to open it directly.
+
+Postie restores the sidebar view, width, selected section, collection status filters and console visibility after a reload. Reloading clears search text and console output.
 
 The response tab, body view (**Pretty**, **Raw**, or **Preview**), word wrap and format selection apply across requests and reloads. Choose **Auto** in the Pretty format menu to detect JSON or text for each response.
 

@@ -16,18 +16,41 @@ test('sidebar section, visibility and console layout survive reloads in both dir
   await page.getByLabel('Resize console').press('ArrowUp')
   const height = (await consolePanel.boundingBox()).height
   await page.reload()
-  await expect(footer.getByLabel('Expand sidebar')).toHaveAttribute('aria-expanded', 'false')
+  await expect(footer.getByLabel('Hide navigation rail')).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('nav')).toBeVisible()
   await expect(sidebar).toBeHidden()
   await expect(footer.getByLabel('Hide console')).toHaveClass(/active/)
   await expect(consolePanel).toBeVisible()
   expect((await consolePanel.boundingBox()).height).toBe(height)
+  await footer.getByLabel('Hide navigation rail').click()
+  await page.reload()
+  await expect(footer.getByLabel('Expand sidebar')).toHaveClass(/active/)
+  await expect(page.locator('nav')).toBeHidden()
+  await expect(sidebar).toBeHidden()
+  await expect(page.locator('.sideHandle')).toHaveCount(0)
   await page.keyboard.press('ControlOrMeta+Alt+Digit1')
+  await expect(sidebar).toBeVisible()
   await expect(sidebar.locator('.sideTitle strong')).toHaveText('Environments')
   await consolePanel.getByLabel('Close console').click()
   await page.reload()
   await expect(sidebar.locator('.sideTitle strong')).toHaveText('Environments')
   await expect(footer.getByLabel('Show console')).toBeVisible()
   await expect(consolePanel).toHaveCount(0)
+})
+
+test('the previous collapsed preference opens in rail mode and restores the saved width', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('postie.sidebar', 'false')
+    localStorage.setItem('postie.width', '315')
+  })
+  await page.goto('/')
+  await expect(page.locator('aside')).toBeHidden()
+  await expect(page.getByLabel('Hide navigation rail')).toHaveClass(/active/)
+  await page.locator('nav').getByText('Collections').click()
+  await expect(page.locator('aside')).toHaveCSS('width', '315px')
+  await expect(page.getByLabel('Collapse sidebar')).not.toHaveClass(/active/)
 })
 
 test('status filters survive collapsing Collections from the navigation rail and refreshing', async ({
@@ -40,7 +63,7 @@ test('status filters survive collapsing Collections from the navigation rail and
   await page.getByPlaceholder('Filter', { exact: true }).fill('orders')
   await collections.click()
   await page.reload()
-  await expect(page.getByLabel('Expand sidebar')).toBeVisible()
+  await expect(page.getByLabel('Hide navigation rail')).toHaveClass(/active/)
   await collections.click()
   await expect(page.getByLabel('Remove Open filter')).toBeVisible()
   await expect(page.getByPlaceholder('Filter', { exact: true })).toHaveValue('')
