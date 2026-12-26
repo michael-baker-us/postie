@@ -21,7 +21,6 @@ import {
   ChevronsDownUp,
   FolderOpen,
   Globe,
-  Copy,
   SquareTerminal,
 } from 'lucide-react'
 import {
@@ -39,7 +38,7 @@ import {
   type Result,
 } from './model'
 import { VariableProvider } from './Variables'
-import { curlCommand } from './contentType'
+import { CodeSnippet } from './CodeSnippet'
 import { sameEntry } from './drafts'
 import { Editor, type RequestView } from './Editor'
 import {
@@ -247,7 +246,6 @@ function App({ initial }: { initial: Workspace }) {
   const [sending, setSending] = useState<'request' | 'download'>()
   const busy = !!sending
   const [running, setRunning] = useState(false)
-  const [copied, setCopied] = useState(false)
   const control = useRef<AbortController | null>(null)
   const cookies = useRef<unknown>(undefined)
   const variables = useRef(new Map<string, Row[]>())
@@ -411,7 +409,6 @@ function App({ initial }: { initial: Workspace }) {
           : '',
     )
     setTarget(node)
-    setCopied(false)
     dialogSet(action)
   }
   async function persist(next: Workspace, change: Change) {
@@ -797,7 +794,6 @@ function App({ initial }: { initial: Workspace }) {
   useEffect(() => {
     document.title = (entry ? entry.name + ' • ' : '') + 'Postie'
   }, [entry?.name])
-  const curl = dialog === 'code' && entry?.request ? curlCommand(entry) : ''
   return (
     <div className="app" data-theme={theme} inert={changes.pending === 'restore'}>
       <ControlTooltip />
@@ -1284,22 +1280,8 @@ function App({ initial }: { initial: Workspace }) {
                 Download JSON
               </button>
             </div>
-          ) : dialog === 'code' ? (
-            <div className="form">
-              <strong>cURL</strong>
-              <p>URL, headers and body with variable placeholders.</p>
-              <pre>{curl}</pre>
-              <button
-                className="solid"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(curl)
-                  setCopied(true)
-                }}
-              >
-                <Copy />
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-            </div>
+          ) : dialog === 'code' && entry?.request ? (
+            <CodeSnippet entry={entry} environment={environment} origin={initial.origin} />
           ) : (
             <form
               className="form"

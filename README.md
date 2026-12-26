@@ -25,6 +25,10 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click the terminal icon in the footer to view console logs. Save with Cmd+S or Ctrl+S.
 4. Open **Runner** to run a collection or folder. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
 
+## Copy a cURL snippet
+
+Open **Generate code** beside Save. The cURL snippet keeps `{{variable}}` names by default. Turn on **Use environment values** to preview and copy the active environment’s values in the URL, headers and body. Disabled or missing variables stay as placeholders. The command can include secrets in plain text, so the switch resets when you close the dialog.
+
 ## Download a response
 
 Open the arrow beside **Send** and choose **Send and Download** for large responses or binary files. Postie sends the current request once and hands the original response bytes to your browser for download. It uses the server’s suggested filename when available. Headers, cookies and test results remain available in the response pane. The next regular **Send** opens the body viewer again.

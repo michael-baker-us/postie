@@ -50,10 +50,36 @@ export function contentType(entry: Entry) {
   return { auto, manual, disabled, omitted }
 }
 
-export function curlCommand(entry: Entry) {
+// Resolve only local environment values. Never execute scripts or generate new
+// dynamic values just to preview a snippet.
+function snippetResolver(environment: Entry, origin: string) {
+  const values = new Map([['postieOrigin', origin]])
+  for (const row of environment.values ?? []) {
+    if (row.key && !row.disabled) values.set(row.key, String(row.value ?? ''))
+  }
+
+  const stack = new Set<string>()
+  // Bound expansion even for imported variables that refer to each other repeatedly.
+  let budget = 10000
+  function resolve(text: string): string {
+    return text.replace(/\{\{([^{}\r\n]+)\}\}/g, (token, key) => {
+      const value = values.get(key)
+      if (value === undefined || stack.has(key) || stack.size >= 32 || --budget < 0) return token
+      stack.add(key)
+      const expanded = resolve(value)
+      stack.delete(key)
+      return expanded
+    })
+  }
+  return resolve
+}
+
+export function curlCommand(entry: Entry, environment?: Entry, origin = '') {
   const req = entry.request!
   const { auto, manual, disabled, omitted } = contentType(entry)
-  const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'"
+  const resolve = environment ? snippetResolver(environment, origin) : (s: string) => s
+  // Quote after substitution so apostrophes in values cannot end a shell argument.
+  const quote = (s: string) => "'" + resolve(s).replaceAll("'", "'\\''") + "'"
   const parts = ['curl --request ' + req.method, '--url ' + quote(req.url)]
   for (const h of req.header) if (!h.disabled) parts.push('--header ' + quote(h.key + ': ' + h.value))
   const body = req.body
