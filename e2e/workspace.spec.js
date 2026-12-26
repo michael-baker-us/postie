@@ -130,3 +130,31 @@ test('download a Newman collection and a separate environment with a plaintext w
     enabled: true,
   })
 })
+
+test('New only offers creation while workspace actions stay in their own menus', async ({ page }) => {
+  await page.goto('/')
+  const header = page.locator('header')
+  await header.getByRole('button', { name: 'New', exact: true }).click()
+  const create = page.getByRole('dialog', { name: 'Create new' })
+  await expect(create.locator('.choices button')).toHaveText([
+    'HTTP request',
+    'Collection',
+    'Folder',
+    'Environment',
+  ])
+  await create.getByText('HTTP request').click()
+  await expect(page.getByLabel('Request URL')).toHaveValue('')
+  await header.getByRole('button', { name: 'Import' }).click()
+  await expect(page.getByRole('dialog', { name: 'Import' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  const actions = page.getByRole('dialog', { name: 'Workspace actions' })
+  await page.getByLabel('More actions').click()
+  await expect(actions.getByText('Collapse all')).toBeVisible()
+  await expect(actions.getByText('Import')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.locator('nav').getByText('Environments').click()
+  await page.getByLabel('More actions').click()
+  await expect(actions.getByText('Import')).toBeVisible()
+  await expect(actions.getByText('Collapse all')).toHaveCount(0)
+})

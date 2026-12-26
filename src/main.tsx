@@ -1113,19 +1113,23 @@ function App({ initial }: { initial: Workspace }) {
                 <Layers />
                 Environment
               </button>
-              <button onClick={() => action('import')}>
-                <ArrowDownToLine />
-                Import
-              </button>
-              <button
-                onClick={() => {
-                  changeCollectionView('collections')
-                  close()
-                }}
-              >
-                <ChevronsDownUp />
-                Collapse all
-              </button>
+              {dialog === 'more' && (
+                <button onClick={() => action('import')}>
+                  <ArrowDownToLine />
+                  Import
+                </button>
+              )}
+              {dialog === 'more' && section === 'Collections' && (
+                <button
+                  onClick={() => {
+                    changeCollectionView('collections')
+                    close()
+                  }}
+                >
+                  <ChevronsDownUp />
+                  Collapse all
+                </button>
+              )}
             </div>
           ) : dialog === 'shortcuts' ? (
             <div className="form shortcutList">
