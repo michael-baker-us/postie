@@ -1,4 +1,4 @@
-import { ChevronRight, Folder, GripVertical, RotateCcw } from 'lucide-react'
+import { ChevronRight, Folder, GripVertical, ListTree, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { flatten, type Entry, type RunDetails } from './model'
 import { moveTreeItem, useTreeDrag, type TreeDrop } from './treeDrag'
@@ -69,8 +69,9 @@ export function RunOrder({ order }: { order: ReturnType<typeof useRunOrder> }) {
   const drag = useTreeDrag(roots, move, 'runner')
   if (!root)
     return (
-      <div className="sequence">
-        <p>Choose a collection or folder to run.</p>
+      <div className="empty">
+        <ListTree size={32} />
+        Select a collection to see its requests.
       </div>
     )
   const numbers = new Map([...ids].map((id, i) => [id, i + 1]))

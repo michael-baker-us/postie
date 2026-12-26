@@ -35,8 +35,13 @@ export function ConsolePanel({
       setMaximum(Math.max(0, bottom - tabStrip.current!.getBoundingClientRect().bottom))
     }
     measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(tabStrip.current!)
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
   }, [tabStrip])
 
   // Only commit a completed resize. A close gesture or a smaller window

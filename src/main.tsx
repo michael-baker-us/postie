@@ -15,6 +15,7 @@ import {
   Moon,
   Sun,
   Keyboard,
+  ALargeSmall,
   HardDrive,
   Layers,
   Eye,
@@ -197,6 +198,7 @@ function App({ initial }: { initial: Workspace }) {
     expand((old) => [...new Set([...old, ...path.map((n) => n.id)])])
   }
   const [theme, setTheme] = useLocal('theme', 'light')
+  const [appSize, setAppSize] = useLocal<'Small' | 'Medium' | 'Large'>('appSize', 'Medium')
   const [config, setConfig] = useLocal<Config>('config', { timeout: 30000, redirects: true })
   const [sideBySide, setSideBySide] = useLocal('sideBySide', false)
   const direction = sideBySide ? 'vertical' : 'horizontal'
@@ -257,7 +259,6 @@ function App({ initial }: { initial: Workspace }) {
   const draft = drafts[active]
   const entry = draft && info?.node.item ? { ...draft, item: info.node.item } : draft || info?.node
   const parents = info?.parents || []
-  const collection = parents[0] || entry
   const scopeId = parents[0]?.id || 'temp'
   const collectionRows = variables.current.get(scopeId) ?? (drafts[scopeId] || parents[0])?.variable
   const tabNodes = tabIds([...shownTabs.pinned, ...shownTabs.tabs])
@@ -836,7 +837,7 @@ function App({ initial }: { initial: Workspace }) {
     document.title = (entry ? entry.name + ' • ' : '') + 'Postie'
   }, [entry?.name])
   return (
-    <div className="app" data-theme={theme} inert={changes.pending === 'restore'}>
+    <div className="app" data-theme={theme} data-size={appSize} inert={changes.pending === 'restore'}>
       <ControlTooltip />
       <header>
         <div className="brand">
@@ -871,10 +872,7 @@ function App({ initial }: { initial: Workspace }) {
           <kbd>{cmd} K</kbd>
         </button>
         <div className="spacer" />
-        <button
-          className="runner"
-          onClick={() => action('run', collection?.item ? collection : undefined)}
-        >
+        <button className="runner" onClick={() => action('run')}>
           <Play size={15} />
           Runner
         </button>
@@ -894,7 +892,7 @@ function App({ initial }: { initial: Workspace }) {
       <div
         className="layout"
         data-sidebar={sidebarMode}
-        style={{ '--side': width + 'px' } as React.CSSProperties}
+        style={{ '--side': width / 16 + 'rem' } as React.CSSProperties}
       >
         <Sidebar
           section={section}
@@ -931,12 +929,14 @@ function App({ initial }: { initial: Workspace }) {
             data-tip="Drag to resize the sidebar"
             onPointerDown={(e) => {
               const panel = e.currentTarget.parentElement!.querySelector('aside')!
-              sidebarOffset.current = e.clientX - panel.offsetWidth
+              sidebarOffset.current = e.clientX - panel.getBoundingClientRect().width
               e.currentTarget.setPointerCapture(e.pointerId)
             }}
             onPointerMove={(e) => {
-              if (e.currentTarget.hasPointerCapture(e.pointerId))
-                setWidth(Math.max(200, Math.min(420, e.clientX - sidebarOffset.current)))
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
+                setWidth(Math.max(200, Math.min(420, (e.clientX - sidebarOffset.current) / scale)))
+              }
             }}
           />
         )}
@@ -1105,6 +1105,16 @@ function App({ initial }: { initial: Workspace }) {
         <FooterButton shortcut="shortcuts" label="Keyboard shortcuts" {...popup('shortcuts')}>
           <Keyboard size={16} />
         </FooterButton>
+        <FooterButton
+          shortcut="size"
+          label={'App size · ' + appSize}
+          active={appSize !== 'Medium'}
+          onClick={() =>
+            setAppSize(appSize === 'Medium' ? 'Large' : appSize === 'Large' ? 'Small' : 'Medium')
+          }
+        >
+          <ALargeSmall size={17} />
+        </FooterButton>
       </footer>
       {dialog && dialog !== 'capture' && (
         <Modal name={dialog} title={labels[dialog]} close={close} wide={dialog === 'run'}>
@@ -1115,7 +1125,7 @@ function App({ initial }: { initial: Workspace }) {
           ) : dialog === 'run' ? (
             <Runner
               ws={ws}
-              group={target}
+              group={target && folders.find(({ node }) => node.id === target.id)}
               env={env}
               drafts={drafts}
               config={config}

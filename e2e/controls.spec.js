@@ -1,3 +1,4 @@
+import { choose } from './dropdown'
 import { expect, test } from '@playwright/test'
 
 test('settings use Postie number controls, checkbox styling and tooltips in both themes', async ({
@@ -38,6 +39,7 @@ test('runner validates number limits and JSON data without browser dialogs', asy
   await page.goto('/')
   await page.getByLabel('Toggle theme').click()
   await page.getByText('Runner', { exact: true }).click()
+  await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
   const panel = page.getByRole('dialog')
   const iterations = panel.getByLabel('Iterations', { exact: true })
   const delay = panel.getByLabel('Delay (ms)', { exact: true })

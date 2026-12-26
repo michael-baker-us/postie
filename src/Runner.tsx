@@ -1,6 +1,6 @@
 import { Dropdown, folderOption } from './Dropdown'
 import { NumberField, useNumberField } from './NumberField'
-import { useState, useRef } from 'react'
+import { useMemo, useState, useRef } from 'react'
 import { RunOrder, useRunOrder, directions, detailLabels } from './RunOrder'
 import { Play, Upload, X } from 'lucide-react'
 import {
@@ -9,6 +9,7 @@ import {
   type DetailRule,
   type Workspace,
   type Entry,
+  type Info,
   type Execution,
   type Result,
   type Config,
@@ -30,17 +31,22 @@ export function Runner({
 }: {
   ws: Workspace
   env: string
-  group?: Entry
+  group?: Info
   drafts: Record<string, Entry>
   execute: Execute
   config: Config
   running: (value: boolean) => void
 }) {
-  const folders = flatten(ws.collections).filter((i) => i.node.item)
-  const [folder, setFolder] = useState(group?.id || folders[0]?.node.id)
+  const [collectionId, setCollectionId] = useState(group?.parents[0]?.id ?? group?.node.id ?? '')
+  const [folderId, setFolderId] = useState(group?.parents.length ? group.node.id : '')
   const [envId, setEnv] = useState(env)
-  const info = folders.find((i) => i.node.id === folder)
-  const order = useRunOrder(info?.node)
+  const collection = ws.collections.find((node) => node.id === collectionId)
+  const folders = useMemo(
+    () => flatten(collection?.item ?? []).filter(({ node }) => node.item),
+    [collection],
+  )
+  const scope = folderId ? folders.find(({ node }) => node.id === folderId)?.node : collection
+  const order = useRunOrder(scope)
   const iterations = useNumberField(1, 1, 1000)
   const delay = useNumberField(0, 0, 60000)
   const [stop, setStop] = useState(false)
@@ -76,8 +82,7 @@ export function Runner({
   const [duration, setDuration] = useState(0)
   const environment = ws.environments.find((n) => n.id === envId)
   async function start() {
-    if (!info) return
-    const collection = selected(info.parents[0] || info.node, order.ids, drafts)
+    if (!collection || !scope || !order.ids.size) return
     const control = new AbortController()
     setController(control)
     running(true)
@@ -89,7 +94,7 @@ export function Runner({
     try {
       await execute(
         {
-          collection,
+          collection: selected(collection, order.ids, drafts),
           runOrder: order.custom ? [...order.ids] : undefined,
           runDetails: order.details,
           environment,
@@ -114,7 +119,7 @@ export function Runner({
   return status ? (
     <RunResults
       key={started}
-      name={info?.node.name ?? ''}
+      name={scope?.name ?? ''}
       environment={environment?.name ?? 'No environment'}
       paths={order.requests}
       iterations={iterations.value}
@@ -134,16 +139,37 @@ export function Runner({
         <div className="form">
           <strong>Run configuration</strong>
           <label>
-            Collection or folder
+            Collection
             <Dropdown
-              label="Collection or folder"
-              value={folder ?? ''}
-              options={folders.map(folderOption)}
+              label="Collection"
+              value={collectionId}
+              options={ws.collections.map((node) => [node.id, node.name])}
               change={(id) => {
-                setFolder(id)
+                setCollectionId(id)
+                setFolderId('')
                 order.reset()
               }}
-            />
+            >
+              {!collection ? (
+                <span>{ws.collections.length ? 'Select a collection' : 'No collections'}</span>
+              ) : undefined}
+            </Dropdown>
+          </label>
+          <label>
+            Folder
+            <Dropdown
+              label="Folder"
+              value={folderId}
+              options={folders.length ? [['', 'Entire collection'], ...folders.map(folderOption)] : []}
+              change={(id) => {
+                setFolderId(id)
+                order.reset()
+              }}
+            >
+              {!folders.length ? (
+                <span>{collection ? 'No folders' : 'Select a collection first'}</span>
+              ) : undefined}
+            </Dropdown>
           </label>
           <label>
             Environment
@@ -244,7 +270,7 @@ export function Runner({
             disabled={!order.ids.size || !iterations.valid || !delay.valid || (!!file && !data)}
             onClick={start}
           >
-            <Play /> Run {info?.node.name}
+            <Play /> Run {scope?.name ?? 'collection'}
           </button>
         </div>
       </div>

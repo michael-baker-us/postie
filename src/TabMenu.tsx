@@ -142,7 +142,7 @@ export function TabMenu({
             : 'Tab options'
       }
       className="menu fixed tabMenu"
-      style={{ left, top }}
+      style={{ '--tab-x': left + 'px', top } as React.CSSProperties}
       onKeyDown={(e) => e.stopPropagation()}
     >
       {mode === 'tab' ? (

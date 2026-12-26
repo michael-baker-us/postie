@@ -149,7 +149,11 @@ test('a collection becomes a folder in the runner and export, then converts back
   expect(nested.id).toBe('payments')
   expect(nested.item.map((n) => n.name)).toEqual(['List payments', 'Get payment'])
   await page.getByText('Runner', { exact: true }).click()
-  await choose(page.getByLabel('Collection or folder'), 'Storefront API / Authentication / Payments API')
+  await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
+  await choose(
+    page.getByRole('combobox', { name: 'Folder', exact: true }),
+    'Authentication / Payments API',
+  )
   await expect(
     page.getByRole('dialog').getByRole('checkbox', { name: 'GET List payments' }),
   ).toBeChecked()

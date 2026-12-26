@@ -23,7 +23,7 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 1. Open **Storefront API → Products → Get all products** with **Development** selected. The unmodified starter example displays a live response from a built-in loopback endpoint on first load. Workspace scripts only run when you send a request or start a run.
 2. Change the limit in **Params** and press **Send**. Inspect the response under **Body**, **Headers**, and **Test Results**. The sample API handles writes without retaining changes.
 3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click the terminal icon in the footer to view console logs. Save with Cmd+S or Ctrl+S.
-4. Open **Runner** to run a collection or folder. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
+4. Open **Runner** and choose a **Collection**. Leave **Folder** on **Entire collection** or select a folder to run only its requests and subfolders. Choosing **Run** from the sidebar fills in the selection for you. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
 
 ### Run order
 
@@ -61,7 +61,7 @@ Click **Search Postie** or press **Cmd+K** or **Ctrl+K** to search by name or UR
 
 Select the environment name to switch environments. The eye button beside it opens a quick look at the active variables with secrets masked. Click the same button again or click outside to dismiss the panel.
 
-Use **Cmd+Option** on Mac or **Ctrl+Alt** on Windows and Linux with the number keys **1–9** to activate footer buttons in order. Press **Cmd+Option+9** or **Ctrl+Alt+9** for the full shortcut list. Hover over any footer button to see its shortcut. Hidden and disabled buttons keep their numbers and their shortcuts are inactive.
+Use **Cmd+Option** on Mac or **Ctrl+Alt** on Windows and Linux with the number keys **1–9** and **0** to activate footer buttons in order. Press **Cmd+Option+9** or **Ctrl+Alt+9** for the full shortcut list. Hover over any footer button to see its shortcut. Hidden and disabled buttons keep their numbers and their shortcuts are inactive.
 
 By default, browsing Collections reuses one preview tab with an italic title. Sending or editing a request keeps its tab open, even after you save. You can also double-click a request or its tab, choose **Keep this tab open** from the tab menu, pin it, or add it to a group.
 
@@ -78,6 +78,8 @@ A solid orange dot in the sidebar marks unsaved changes to that item. A hollow o
 Click **Filter by tab status** beside the Collections search field to narrow the tree to **Open**, **Pinned**, **Unsaved**, **Grouped**, or **Preview** items. Select multiple filters to match all of them. For example, **Pinned** and **Unsaved** together show pinned items with edits. You can also search by name or URL. Press Escape to close the panel and use the × on each tag to remove a filter. Clearing the filters restores the previous tree view.
 
 With **Collections** visible, use the tree view button immediately to the right of **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
+
+The **App size** button at the far right cycles through Medium (100%), Large (110%), and Small (90%). Use **Cmd+Option+0** or **Ctrl+Alt+0** to cycle without moving focus. Postie remembers your choice on this device.
 
 The leftmost footer button cycles through the full sidebar, the navigation rail only, and both hidden. It stays blue in both collapsed views. Use **Cmd+Option+1** or **Ctrl+Alt+1** for the same cycle. Click a section on the rail to open it directly.
 

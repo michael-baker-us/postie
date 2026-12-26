@@ -92,11 +92,12 @@ test('each footer button shows the matching key in its tooltip and the shortcuts
   await page.setViewportSize({ width: 760, height: 640 })
   await page.goto('/')
   const buttons = page.locator('footer button')
-  await expect(buttons).toHaveCount(9)
+  await expect(buttons).toHaveCount(10)
   const mac = await page.evaluate(() => navigator.platform.toLowerCase().includes('mac'))
   const keys = []
-  for (let n = 1; n <= 9; n++) {
-    const button = buttons.nth(n - 1)
+  for (let i = 0; i < 10; i++) {
+    const n = (i + 1) % 10
+    const button = buttons.nth(i)
     await expect(button).toHaveAttribute('aria-keyshortcuts', (mac ? 'Meta' : 'Control') + '+Alt+' + n)
     await button.hover()
     const tip = page.getByRole('tooltip')
@@ -111,7 +112,7 @@ test('each footer button shows the matching key in its tooltip and the shortcuts
   await press(page, 9)
   const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
   await expect(dialog).toBeVisible()
-  expect((await dialog.locator('kbd').allTextContents()).slice(-9)).toEqual(keys)
+  expect((await dialog.locator('kbd').allTextContents()).slice(-10)).toEqual(keys)
   await expect(dialog.locator('kbd').last()).toBeInViewport({ ratio: 1 })
   await dialog.screenshot({ path: 'test-results/shortcuts.png' })
 })
@@ -136,5 +137,90 @@ test('Ctrl+Alt shortcuts work in the body editor and ignore held keys', async ({
   await expect(editor).toBeFocused()
   expect(await editor.innerText()).toBe(body)
   await page.keyboard.press('Control+Alt+Digit9')
-  await expect(page.getByRole('dialog').locator('kbd').last()).toHaveText('Ctrl+Alt+9')
+  await expect(page.getByRole('dialog').locator('kbd').last()).toHaveText('Ctrl+Alt+0')
+})
+
+test('app size cycles the full interface, keeps the editor focused and survives reloads', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(page.getByText('200 OK')).toBeVisible()
+  const button = page.locator('footer').getByRole('button', { name: /App size/ })
+  const measure = () =>
+    page.evaluate(() => [
+      ...['header', 'nav button', 'footer'].map(
+        (selector) => document.querySelector(selector).getBoundingClientRect().height,
+      ),
+      ...['.treeview', '.filetab', '.response .cm-editor'].map((selector) =>
+        parseFloat(getComputedStyle(document.querySelector(selector)).fontSize),
+      ),
+      document.querySelector('aside').getBoundingClientRect().width,
+      document.querySelector('footer button svg').getBoundingClientRect().width,
+    ])
+  await expect(button).toHaveAccessibleName('App size · Medium')
+  const medium = await measure()
+  expect(medium[0]).toBe(46)
+  await button.click()
+  await expect(page.getByRole('tooltip')).toContainText('App size · Large')
+  const large = await measure()
+  for (const [i, value] of medium.entries()) expect(large[i]).toBeGreaterThan(value)
+  await page.reload()
+  await expect(button).toHaveAccessibleName('App size · Large')
+  await expect(page.getByText('200 OK')).toBeVisible()
+  expect(await measure()).toEqual(large)
+  const url = page.getByLabel('Request URL')
+  await url.focus()
+  await press(page, 0)
+  await expect(url).toBeFocused()
+  await expect(button).toHaveAccessibleName('App size · Small')
+  const small = await measure()
+  for (const [i, value] of medium.entries()) expect(small[i]).toBeLessThan(value)
+  await button.click()
+  await expect(button).toHaveAccessibleName('App size · Medium')
+  expect(await measure()).toEqual(medium)
+})
+
+test('the size button and popovers stay in bounds on narrow windows at each size', async ({ page }) => {
+  await page.setViewportSize({ width: 760, height: 600 })
+  await page.goto('/')
+  await expect(page.getByText('200 OK')).toBeVisible()
+  const button = page.locator('footer').getByRole('button', { name: /App size/ })
+  for (const size of ['Large', 'Small', 'Medium']) {
+    await button.click()
+    await expect(button).toHaveAccessibleName('App size · ' + size)
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('tooltip')).toBeInViewport({ ratio: 1 })
+    await page.screenshot({ path: 'test-results/size-' + size + '.png' })
+    const settings = page.locator('header').getByLabel('Settings', { exact: true })
+    await expect(settings).toBeInViewport({ ratio: 1 })
+    await settings.click()
+    await expect(page.getByRole('dialog')).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Escape')
+  }
+})
+
+test('resizing the sidebar and maximizing the console respect the app size', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('200 OK')).toBeVisible()
+  await press(page, 0)
+  const handle = page.locator('.sideHandle')
+  const start = await handle.boundingBox()
+  await page.mouse.move(start.x + 2, start.y + 40)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 42, start.y + 40)
+  await page.mouse.up()
+  expect((await handle.boundingBox()).x).toBeCloseTo(start.x + 40, 0)
+  await press(page, 0)
+  await press(page, 5)
+  await page.getByRole('separator', { name: 'Resize console' }).press('End')
+  await press(page, 0)
+  await press(page, 0)
+  await expect
+    .poll(async () => {
+      const tabs = await page.locator('.tabstrip').boundingBox()
+      const panel = await page.locator('.console').boundingBox()
+      return panel.y - tabs.y - tabs.height
+    })
+    .toBeCloseTo(0, 0)
+  await expect(page.locator('footer')).toBeInViewport({ ratio: 1 })
 })

@@ -46,7 +46,7 @@ test('runner lists fit a small viewport and Escape only dismisses the innermost 
   await page.goto('/')
   await page.getByText('Runner', { exact: true }).click()
   const dialog = page.getByRole('dialog')
-  const collection = dialog.getByLabel('Collection or folder')
+  const collection = dialog.getByLabel('Collection', { exact: true })
   await collection.click()
   const list = dialog.getByRole('listbox')
   await expect(list).toBeVisible()

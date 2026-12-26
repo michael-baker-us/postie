@@ -11,6 +11,20 @@
 * {
   box-sizing: border-box;
 }
+:root {
+  --ui-scale: 1;
+  font-size: calc(100% * var(--ui-scale));
+}
+:root:has(.app[data-size='Small']) {
+  --ui-scale: 0.9;
+}
+:root:has(.app[data-size='Large']) {
+  --ui-scale: 1.1;
+}
+#root {
+  container: viewport / size;
+  height: 100dvh;
+}
 body {
   margin: 0;
   overflow: hidden;
@@ -49,7 +63,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  min-width: 760px;
+  min-width: min(760px, 100vw);
   letter-spacing: -0.13px;
 }
 .app[data-theme='dark'] {
@@ -173,6 +187,9 @@ input[type='search']::-webkit-search-cancel-button {
 svg.lucide {
   stroke-width: 1.75;
   flex: none;
+}
+svg.lucide:not([width='24']) {
+  zoom: var(--ui-scale);
 }
 svg.lucide[width='24'] {
   width: 16px;
@@ -1168,12 +1185,14 @@ footer .localStatus {
 .sidebarControls .splitTip::after {
   left: 14px;
 }
-.footerButton button[aria-haspopup] + .splitTip {
+.footerButton button[aria-haspopup] + .splitTip,
+.footerButton:last-child .splitTip {
   left: auto;
   right: 0;
   transform: none;
 }
-.footerButton button[aria-haspopup] + .splitTip::after {
+.footerButton button[aria-haspopup] + .splitTip::after,
+.footerButton:last-child .splitTip::after {
   left: calc(100% - 14px);
 }
 .requestHead,
@@ -2481,7 +2500,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .shortcutList .shortcut:last-child {
   border-bottom: none;
 }
-@media (max-height: 700px) {
+@container viewport (max-height: 700px) {
   .shortcutList .shortcut {
     padding-block: 2px;
   }
@@ -2521,8 +2540,8 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 }
 .runConfig .form {
   flex: 1;
-  padding: 20px;
-  gap: 13px;
+  padding: 16px 20px;
+  gap: 10px;
 }
 .runConfig .select {
   padding: 7px 9px;
@@ -3097,14 +3116,14 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     gap: 0;
   }
 }
-@media (max-width: 1300px) {
+@container viewport (max-width: 1300px) {
   header .search {
     position: static;
     transform: none;
     width: 23vw;
   }
 }
-@media (max-width: 1020px) {
+@container viewport (max-width: 1020px) {
   nav {
     width: 64px;
   }
@@ -3146,7 +3165,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
     width: 24vw;
   }
 }
-@media (max-height: 740px) {
+@container viewport (max-height: 740px) {
   .panes.horizontal {
     --default-request: min(210px, 58%);
   }
@@ -3264,7 +3283,7 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .variable-cell input::selection {
   background: #3287ee40;
 }
-@media (max-height: 740px) {
+@container viewport (max-height: 740px) {
   .variable-cell > div,
   .variable-cell input {
     line-height: 30px;
@@ -4161,7 +4180,9 @@ main:has(> .captureWorkspace) .tabstrip {
 .menu.tabMenu {
   margin: 0;
   padding: 5px;
-  width: 256px;
+  --menu-width: 256px;
+  width: var(--menu-width);
+  left: clamp(8px, var(--tab-x), 100vw - var(--menu-width) - 8px);
   max-height: calc(100dvh - 112px);
   overflow: auto;
   color: var(--text);

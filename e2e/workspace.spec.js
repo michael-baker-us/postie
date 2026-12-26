@@ -13,6 +13,7 @@ test('open workspace, run tests and inspect results', async ({ page }) => {
   await page.getByText('Test Results').click()
   await expect(page.getByText('PASS', { exact: true })).toHaveCount(2)
   await page.getByText('Runner', { exact: true }).click()
+  await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
   await page.getByText('Run Storefront API').click()
   await expect(page.getByText('Run complete')).toBeVisible()
   await expect(page.getByText('10 requests')).toBeVisible()

@@ -183,7 +183,7 @@ function TabRow({
       update(replaceTab(rest, target.id, group))
       setPopup({
         slot: { id: group.id, group, header: true },
-        left: Math.max(8, Math.min(current.x, window.innerWidth - 264)),
+        left: current.x,
         top: current.row.bottom + 4,
       })
     } else if (target !== origin) {
@@ -230,7 +230,7 @@ function TabRow({
       }
       const rect = event.currentTarget.getBoundingClientRect()
       const x = 'clientX' in event && event.clientX ? event.clientX : rect.left
-      setPopup({ slot, left: Math.max(8, Math.min(x, window.innerWidth - 264)), top: rect.bottom + 4 })
+      setPopup({ slot, left: x, top: rect.bottom + 4 })
     }
     function select() {
       if (header && group) {
