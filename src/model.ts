@@ -1,0 +1,150 @@
+export type Row = {
+  key: string
+  value: string
+  description?: string | { content: string }
+  disabled?: boolean
+  type?: string
+  secret?: boolean
+}
+export type Auth = { type: string; [key: string]: any }
+export type RequestBody = {
+  mode: string
+  raw?: string
+  options?: { raw: { language: string } }
+  [key: string]: any
+}
+export type Entry = {
+  id: string
+  name: string
+  item?: Entry[]
+  values?: Row[]
+  variable?: Row[]
+  event?: { listen: string; script: { exec: string[] | string; type?: string } }[]
+  request?: { url: string; method: string; header: Row[]; body?: RequestBody; auth?: Auth }
+  auth?: Auth
+  params?: Row[]
+  pathVariables?: Row[]
+  info?: { name: string }
+}
+export type Workspace = {
+  example?: boolean
+  dynamicVariables: Record<string,string>
+  origin: string
+  collections: Entry[]
+  environments: Entry[]
+  revision: string
+  root: string
+}
+export type Result = {
+  id: string
+  name: string
+  iteration: number
+  method: string
+  url: string
+  code?: number
+  status: string
+  body: string
+  headers: Row[]
+  ms: number
+  bytes: number
+  error?: string
+  skipped?: boolean
+  tests: { name: string; passed: boolean; skipped?: boolean; error?: string }[]
+  logs: string[]
+}
+export type Config = { timeout: number; redirects: boolean }
+export type Execution = {
+  cookies?: unknown
+  collection: Entry
+  environment?: Entry
+  iterations?: number
+  delay?: number
+  stop?: boolean
+  data?: object[]
+} & Config
+export type Info = { node: Entry; parents: Entry[] }
+export function flatten(items: Entry[], parents: Entry[] = []): Info[] {
+  return items.flatMap((node) => [{ node, parents }, ...flatten(node.item || [], [...parents, node])])
+}
+export function selected(node: Entry, ids: Set<string>, drafts: Record<string, Entry>): Entry {
+  const entry = drafts[node.id] || node
+  if (!node.item) return entry
+  return {
+    ...entry,
+    item: node.item
+      .map((child) => selected(child, ids, drafts))
+      .filter((child) => (child.item ? child.item.length : ids.has(child.id))),
+  }
+}
+export const newRequest = (name = 'Untitled Request'): Entry => ({
+  id: crypto.randomUUID(),
+  name,
+  request: { method: 'GET', url: '', header: [] },
+})
+export const description = (r: Row) =>
+  typeof r.description === 'string' ? r.description : r.description?.content || ''
+export const methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
+export const displaySize = (n: number) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(2) + ' KB')
+export const failed = (r: Result) => !!r.error || r.tests.some((t) => !t.passed && !t.skipped)
+export function parseUrl(url: string, old: Row[] = []) {
+  const query = url.split('#')[0].match(/\?(.*)/)?.[1]
+  const active = old.filter((r) => !r.disabled)
+  const rows = query
+    ? query.split('&').map((field) => {
+        const [key, ...rest] = field.split('=')
+        const idx = active.findIndex((r) => r.key === key)
+        return { ...(idx >= 0 ? active.splice(idx, 1)[0] : {}), key, value: rest.join('=') }
+      })
+    : []
+  return rows.concat(old.filter((r) => r.disabled))
+}
+export function urlWithParams(url: string, params: Row[]) {
+  const [path, ...hash] = url.split('#')
+  const query = params
+    .filter((r) => !r.disabled && (r.key || r.value))
+    .map((r) => r.key + '=' + r.value)
+    .join('&')
+  return path.split('?')[0] + (query ? '?' + query : '') + (hash.length ? '#' + hash.join('#') : '')
+}
+export function download(name: string, text: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+}
+async function post(action: string, data: unknown, signal?: AbortSignal) {
+  const response = await fetch('/api/' + action, {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'application/json', 'X-Postie': 'local' },
+    body: JSON.stringify(data),
+  })
+  if (!response.ok) throw Error((await response.json()).error || response.statusText)
+  return response
+}
+export async function api(action: string, data: unknown = {}) {
+  return (await post(action, data)).json()
+}
+export async function run(
+  input: Execution | null,
+  signal: AbortSignal,
+  report: (r: Result) => void,
+): Promise<{ values: Row[]; variables: Row[]; cookies: unknown }> {
+  const response = await post(input ? 'run' : 'example', input, signal)
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) throw Error('Request ended unexpectedly')
+    buffer += value
+    const lines = buffer.split('\n')
+    buffer = lines.pop()!
+    for (const line of lines) {
+      const message = JSON.parse(line)
+      if (message.error) throw Error(message.error)
+      if (message.result) report(message.result)
+      if (message.done) return message.done
+    }
+  }
+}

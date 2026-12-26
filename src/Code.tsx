@@ -1,0 +1,172 @@
+import { useLayoutEffect, useRef } from 'react'
+import { useVariablePicker, missing } from './Variables'
+import {
+  Decoration,
+  MatchDecorator,
+  ViewPlugin,
+  EditorView,
+  lineNumbers,
+  keymap,
+  highlightActiveLine,
+  drawSelection,
+} from '@codemirror/view'
+import { Compartment, EditorState } from '@codemirror/state'
+import { json } from '@codemirror/lang-json'
+import { javascript } from '@codemirror/lang-javascript'
+import {
+  syntaxHighlighting,
+  HighlightStyle,
+  foldGutter,
+  foldKeymap,
+  bracketMatching,
+} from '@codemirror/language'
+import { searchKeymap, openSearchPanel } from '@codemirror/search'
+import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { tags as t } from '@lezer/highlight'
+
+const colors = HighlightStyle.define([
+  { tag: t.propertyName, color: 'var(--property)' },
+  { tag: [t.string, t.regexp], color: 'var(--string)' },
+  { tag: [t.number, t.bool, t.null], color: 'var(--number)' },
+  { tag: [t.keyword, t.function(t.variableName)], color: 'var(--purple)' },
+  { tag: t.comment, color: 'var(--muted)', fontStyle: 'italic' },
+])
+type Props = {
+  value: string
+  language?: string
+  change?: (value: string) => void
+  wrap?: boolean
+  search?: number
+  variables?: boolean
+  autoFocus?: boolean
+}
+export function Code({ value, language, change, wrap, search, variables, autoFocus }: Props) {
+  const picker = useVariablePicker()
+  const tokens = useRef(new Compartment())
+  function suggest(explicit = false) {
+    const view = editor.current!
+    const { head, empty } = view.state.selection.main
+    if (!view.hasFocus || !empty) return picker.close()
+    picker.suggest(
+      view.state.doc.toString(),
+      head,
+      (from) => view.coordsAtPos(from),
+      (from, to, insert) => {
+        view.dispatch({
+          changes: { from, to, insert },
+          selection: { anchor: from + insert.length },
+          scrollIntoView: true,
+          userEvent: 'input.complete',
+        })
+      },
+      explicit,
+    )
+  }
+  const show = useRef(suggest)
+  show.current = suggest
+  const host = useRef<HTMLDivElement>(null)
+  const editor = useRef<EditorView | null>(null)
+  const update = useRef(change)
+  update.current = change
+  useLayoutEffect(() => {
+    const view = new EditorView({
+      parent: host.current!,
+      doc: value,
+      extensions: [
+        lineNumbers(),
+        tokens.current.of([]),
+        foldGutter({
+          markerDOM(open) {
+            const node = document.createElement('span')
+            node.className = 'fold ' + (open ? '' : 'closed')
+            return node
+          },
+        }),
+        syntaxHighlighting(colors),
+        drawSelection(),
+        bracketMatching(),
+        keymap.of([...searchKeymap, ...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
+        language === 'json' ? json() : language === 'javascript' ? javascript() : [],
+        wrap ? EditorView.lineWrapping : [],
+        change
+          ? [
+              history(),
+              highlightActiveLine(),
+              EditorView.updateListener.of((u) => {
+                if (u.docChanged) update.current?.(u.state.doc.toString())
+                if (
+                  variables &&
+                  u.docChanged &&
+                  u.transactions.some((tr) => tr.isUserEvent('input') || tr.isUserEvent('delete')) &&
+                  !u.transactions.some((tr) => tr.isUserEvent('input.complete'))
+                ) {
+                  queueMicrotask(() => {
+                    if (editor.current === u.view) show.current()
+                  })
+                }
+              }),
+            ]
+          : [
+              EditorState.readOnly.of(true),
+              EditorView.editable.of(false),
+              EditorView.contentAttributes.of({ tabindex: '0' }),
+            ],
+      ],
+    })
+    editor.current = view
+    if (autoFocus) view.focus()
+    return () => {
+      editor.current = null
+      view.destroy()
+    }
+  }, [language, wrap, !!change, variables, autoFocus])
+  useLayoutEffect(() => {
+    if (!variables) return
+    const matcher = new MatchDecorator({
+      regexp: /\{\{([^{}\n]+)\}\}/g,
+      decoration: ([, name]) =>
+        Decoration.mark({
+          class: missing(picker.byName.get(name)) ? 'variable-token unresolved' : 'variable-token',
+          attributes: { 'data-variable': name },
+        }),
+    })
+    const marks = ViewPlugin.fromClass(
+      class {
+        decorations
+        constructor(view: EditorView) {
+          this.decorations = matcher.createDeco(view)
+        }
+        update(u: import('@codemirror/view').ViewUpdate) {
+          this.decorations = matcher.updateDeco(u, this.decorations)
+        }
+      },
+      { decorations: (plugin) => plugin.decorations },
+    )
+    editor.current!.dispatch({ effects: tokens.current.reconfigure(marks) })
+  }, [variables, picker.byName, language, wrap])
+  useLayoutEffect(() => {
+    const view = editor.current!
+    if (view.state.doc.toString() !== value)
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
+  }, [value])
+  useLayoutEffect(() => {
+    if (search) openSearchPanel(editor.current!)
+  }, [search])
+  return (
+    <>
+      <div
+        ref={host}
+        className="code"
+        {...(variables ? picker.aria : {})}
+        onBlur={picker.close}
+        onPointerDown={picker.close}
+        onMouseMove={
+          variables ? (e) => picker.hover((e.target as Element).closest('[data-variable]')) : undefined
+        }
+        onMouseLeave={() => picker.hover(null)}
+        onKeyDownCapture={variables ? (e) => picker.keydown(e, () => suggest(true)) : undefined}
+      />
+      {picker.menu}
+    </>
+  )
+}

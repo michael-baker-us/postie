@@ -1,0 +1,8 @@
+{
+  "id": "customers",
+  "name": "Customers",
+  "order": [
+    "list-customers",
+    "get-customer"
+  ]
+}

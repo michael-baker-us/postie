@@ -1,0 +1,103 @@
+import { test, expect } from '@playwright/test'
+test('open workspace, run tests and inspect results', async ({ page }) => {
+  page.on('pageerror', (e) => console.error(e.message))
+  await page.goto('/')
+  await expect(page.getByText('200 OK')).toBeVisible()
+  await page.screenshot({ path: 'test-results/workspace.png' })
+  await page.setViewportSize({ width: 1100, height: 720 })
+  await page.screenshot({ path: 'test-results/small.png' })
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByText('200 OK')).toBeVisible()
+  await page.getByText('Test Results').click()
+  await expect(page.getByText('PASS', { exact: true })).toHaveCount(2)
+  await page.getByText('Runner', { exact: true }).click()
+  await page.getByText('Run Storefront API').click()
+  await expect(page.getByText('Run complete')).toBeVisible()
+  await expect(page.getByText('10 requests')).toBeVisible()
+})
+test('save query changes, reload, and run scripts from the editor', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Value 2', { exact: true }).fill('2')
+  await expect(page.getByLabel('Request URL')).toHaveValue('{{baseUrl}}/products?page=1&limit=2')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saved to local files')).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel('Value 2', { exact: true })).toHaveValue('2')
+  await page.getByRole('button', { name: 'Scripts' }).click()
+  const editor = page.locator('.scripts .cm-content')
+  await editor.click()
+  await page.keyboard.insertText('pm.environment.set("testKey","saved");')
+  await page.getByRole('button', { name: 'Post-response' }).click()
+  await expect(editor).toContainText('Status code is 200')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByText('200 OK')).toBeVisible()
+  await page.getByTitle('Environment quick look').click()
+  await expect(page.getByText('testKey')).toBeVisible()
+})
+test('import environment and collection, then send a request with inherited scripts', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByText('Import', { exact: true }).click()
+  const file = (name, value) => ({
+    name,
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(value)),
+  })
+  await page
+    .locator('input[type=file]')
+    .setInputFiles([
+      file('qa.json', { name: 'Local QA', values: [{ key: 'api', value: '{{postieOrigin}}/demo' }] }),
+      file('suite.json', {
+        info: { name: 'My Collection' },
+        event: [
+          {
+            listen: 'test',
+            script: {
+              exec: ['pm.test("Check total", () => pm.expect(pm.response.json().total).to.eql(2));'],
+            },
+          },
+        ],
+        item: [{ name: 'Get purchases', request: { method: 'GET', url: { raw: '{{api}}/orders' } } }],
+      }),
+    ])
+  await expect(page.getByLabel('Request URL')).toHaveValue('{{api}}/orders')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await page.getByText('Test Results').click()
+  await expect(page.getByText('Check total')).toBeVisible()
+  await expect(page.getByText('PASS', { exact: true })).toHaveCount(1)
+})
+test('create a collection, folder and POST request, move it and reload', async ({ page }) => {
+  await page.goto('/')
+  const create = async (name) => {
+    await page.getByLabel('Name', { exact: true }).fill(name)
+    await page.getByRole('dialog').getByText('Save', { exact: true }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await page.getByTitle('New collection').click()
+  await create('Local tests')
+  await page.getByTitle('Actions for Local tests').click()
+  await page.getByText('Add folder', { exact: true }).click()
+  await create('Shopping')
+  await page.getByTitle('Actions for Shopping').click()
+  await page.locator('.menu').getByText('Add request', { exact: true }).click()
+  await create('Send order')
+  await page.getByLabel('HTTP method').selectOption('POST')
+  await page.getByLabel('Request URL').fill('{{postieOrigin}}/demo/orders')
+  await page.getByText('Body', { exact: true }).first().click()
+  await page.getByText('raw', { exact: true }).first().click()
+  await page.locator('.bodyeditor .cm-content').click()
+  await page.keyboard.insertText('{"note":"Hello!"}')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saved to local files')).toBeVisible()
+  await page.getByTitle('Actions for Send order').click()
+  await page.getByText('Move to…').click()
+  await page.getByRole('dialog').locator('select').selectOption({ label: 'Local tests' })
+  await page.getByRole('dialog').getByText('Save', { exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.crumbs')).not.toContainText('Shopping')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByText('201 Created')).toBeVisible()
+  await expect(page.locator('.response .cm-content')).toContainText('Hello!')
+})

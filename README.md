@@ -1,0 +1,101 @@
+# Postie
+
+Postie is a local HTTP client with a Postman-style editor and a collection runner. A Node process bound to loopback serves the UI, writes the workspace, and sends requests. There are no accounts, shared workspaces, telemetry, or sync services. The app bundles its fonts and icons.
+
+## Run locally
+
+Use Node 22.13 or newer and npm.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open [Postie](http://127.0.0.1:3210). For development, use `npm run dev` and refresh after UI changes. Restart the process after editing the server. Override the default workspace directory or port when launching the app.
+
+```sh
+POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
+```
+
+## First request
+
+1. Open **Storefront API → Products → Get all products** with **Development** selected. The unmodified starter example displays a live response from a built-in loopback endpoint on first load. Workspace scripts only run when you send a request or start a run.
+2. Change the limit in **Params** and press **Send**. Inspect the response under **Body**, **Headers**, and **Test Results**. The sample API handles writes without retaining changes.
+3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Open **Console** in the footer for logs. Save with Cmd+S or Ctrl+S.
+4. Open **Runner** to run a collection or folder. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
+
+## Bring your own API
+
+Use **Import** to drop or select one or more Postman v2.0 or v2.1 collection JSON files and environment exports. You can also paste one JSON document. Check the active environment at the top right. Review imported scripts, credentials, and target URLs before sending requests. Use the sidebar menu on any collection or folder to open its scripts and inherited authorization settings.
+
+The request editor supports query parameters, headers, raw and form bodies, basic auth, bearer tokens, API keys, and inherited auth. The execution engine uses [Postman Runtime](https://github.com/postmanlabs/postman-runtime) and the Postman Collection SDK. For example, a pre-request script can set a header.
+
+```js
+pm.request.headers.upsert({ key: "X-Trace", value: pm.variables.replaceIn("{{$guid}}") })
+```
+
+A post-response script can check the result and update an environment variable.
+
+```js
+pm.test("Returns an array", () => {
+  pm.response.to.have.status(200)
+  pm.expect(pm.response.json().data).to.be.an("array")
+})
+pm.environment.set("lastCount", String(pm.response.json().data.length))
+```
+
+The selected environment persists changes on successful run completion. Collection variable changes from scripts and HTTP cookies last for the page session. Clear cookies under **Settings**. Request history, logs, and response bodies stay in memory. Tab IDs, theme, and UI preferences use local browser storage.
+
+## Variable autocomplete
+
+Type `{{` in the URL, a parameter, a header, or a request body. Keep typing to filter names, or type `{{$` to find generators. Use ↑ and ↓ to move through matches, Enter or Tab to insert a complete token, and Escape to dismiss. Ctrl+Space opens suggestions at the caret. You can turn off **Variable autocomplete** in Settings.
+
+The prompt marks environment, collection, and global entries with E, C, and G. A warning marks overridden definitions. Hover over a completed reference to see its scope and value. Secret values stay masked until you click the eye or hold Cmd or Ctrl. Red references are empty or unknown to the editor. Runner data and script-created values may only be available at execution time.
+
+Postie uses the installed Postman SDK's [dynamic variables](https://learning.postman.com/docs/tests-and-scripts/variables-list/). `{{$uuid}}` is a Postie alias for `{{$guid}}`. For example, a JSON body can use the following placeholders.
+
+```json
+{
+  "requestId": "{{$uuid}}",
+  "createdAt": "{{$isoTimestamp}}",
+  "email": "{{$randomExampleEmail}}"
+}
+```
+
+Each occurrence is evaluated at send time, including each runner iteration. To reuse a single generated value across several fields, set it once in a pre-request script with `pm.variables.set("requestId", pm.variables.replaceIn("{{$guid}}"))` and use `{{requestId}}` in those fields.
+
+## Files and Git
+
+By default, Postie stores data in `workspace/`. New workspaces include sample collections and a Development environment. The special global `{{postieOrigin}}` resolves to the current loopback server.
+
+```text
+workspace/
+  collections/
+    storefront-api/
+      _collection.json
+      products/
+        _folder.json
+        get-all-products.request.json
+  environments/
+    development.environment.json
+```
+
+Commit the collection tree and its metadata files. Request files have stable IDs. Folder metadata holds the ordered child IDs, shared scripts, and authorization. Editing one request normally changes just that file. Rename, move, or reorder items from their sidebar menus. After pulling changes, choose **Local Workspace → Reload from disk**. A revision check blocks writes over newer on-disk changes.
+
+Environment files are plaintext and ignored by Git in the default workspace. A new workspace creates its own `.gitignore` when one is absent. Verify ignore rules if reusing a directory. Put credentials in an environment and use placeholders such as `{{token}}` in collections. Literal secrets in request headers, bodies, scripts, examples, collection variables, or auth settings can enter Git. Secret fields only mask values in the UI.
+
+## Scope and trust
+
+This version focuses on HTTP requests and text responses. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or Postman cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Request execution caps response bodies at 10 MiB and scripts at 5 seconds.
+
+Only execute collections you trust. Scripts run through the Postman sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The current Postman SDK dependency tree includes an older version of Faker flagged by npm audit. Review dependency advisories before using sensitive environments.
+
+## Verification
+
+```sh
+npm test
+npm run test:ui
+```
+
+The first command tests workspace persistence, imports, variables, scripts, and cookies against local servers. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.

@@ -1,0 +1,149 @@
+import { dynamicVariables } from './variables.js'
+import http from 'node:http'
+import { isDeepStrictEqual } from 'node:util'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fork } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { storage } from './storage.js'
+import { importFile } from './postman.js'
+import { demo, firstRequest, development } from './demo.js'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const db = storage(path.resolve(process.env.POSTIE_HOME || path.join(root, 'workspace')))
+const dev = process.argv.includes('--dev')
+const vite =
+  dev &&
+  (await (await import('vite')).createServer({ server: { middlewareMode: true }, appType: 'custom' }))
+const port = Number(process.env.PORT || 3210)
+const origin = 'http://127.0.0.1:' + port
+
+function run(options, res) {
+  // Isolate script execution and make cancellation terminate ongoing requests as well.
+  const child = fork(new URL('worker.js', import.meta.url), [], {
+    env: {},
+    execArgv: [
+      '--permission',
+      '--allow-worker',
+      '--allow-fs-read=' + path.join(root, 'node_modules'),
+      '--allow-fs-read=' + path.join(root, 'server'),
+      '--allow-fs-read=' + path.join(root, 'package.json'),
+    ],
+  })
+  res.writeHead(200, { 'Content-Type': 'application/x-ndjson' })
+  const write = (value) => res.write(JSON.stringify(value) + '\n')
+  const finish = (error) => {
+    if (res.writableEnded) return
+    if (error) write({ error })
+    res.end()
+  }
+  const timeout = setTimeout(() => finish('Run timed out'), 1800000)
+  res.on('close', () => {
+    clearTimeout(timeout)
+    child.kill()
+  })
+  child.on('message', (message) => {
+    write(message)
+    if (!message.result) finish()
+  })
+  child.on('error', (e) => finish(e.message))
+  child.on('exit', () => finish('The request process stopped unexpectedly.'))
+  child.send({ ...options, origin })
+}
+
+async function body(req) {
+  const chunks = []
+  let size = 0
+  for await (const chunk of req) {
+    if ((size += chunk.length) > 50 * 1024 * 1024) throw Error('File exceeds 50 MB')
+    chunks.push(chunk)
+  }
+  return size ? JSON.parse(Buffer.concat(chunks).toString()) : {}
+}
+
+const types = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+}
+const server = http.createServer(async (req, res) => {
+  const json = (data, status = 200) => {
+    res.writeHead(status, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(data))
+  }
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  try {
+    if (!['localhost:' + port, '127.0.0.1:' + port].includes(req.headers.host))
+      return json({ error: 'Invalid host' }, 403)
+    const url = new URL(req.url, origin)
+    const route = url.pathname
+    if (route.startsWith('/demo/')) {
+      const [status, value] = demo(url, req.method, await body(req))
+      return json(value, status)
+    }
+    if (route.startsWith('/api/')) {
+      if (
+        req.method !== 'POST' ||
+        req.headers.origin !== 'http://' + req.headers.host ||
+        req.headers['x-postie'] !== 'local' ||
+        req.headers['sec-fetch-site'] !== 'same-origin'
+      )
+        return json({ error: 'Open Postie locally' }, 403)
+      const input = await body(req)
+      if (route === '/api/load') {
+        const data = db.load()
+        const store = data.collections.find((n) => n.id === 'store')
+        const product = store?.item.find((n) => n.id === 'products')
+        const sample = product?.item?.find((n) => n.id === 'list-products')
+        const demoEnv = data.environments.find((n) => n.id === 'development')
+        const example =
+          isDeepStrictEqual(sample, firstRequest) &&
+          isDeepStrictEqual(demoEnv, development) &&
+          !store.event &&
+          !product.event &&
+          !store.auth &&
+          !product.auth
+        return json({ ...data, example, dynamicVariables, origin })
+      }
+      if (route === '/api/save') return json({ revision: db.save(input) })
+      if (route === '/api/import') {
+        const used = new Set(input.ids)
+        return json(input.files.map((file) => importFile(file, used)))
+      }
+      if (route === '/api/run') return run(input, res)
+      // Never execute a request or script from the workspace on page load.
+      if (route === '/api/example')
+        return run(
+          { collection: { name: 'Storefront API', item: [firstRequest] }, environment: development },
+          res,
+        )
+      return json({ error: 'Unknown action' }, 404)
+    }
+    if (vite) {
+      if (route === '/') {
+        const html = await vite.transformIndexHtml(
+          '/',
+          fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
+        )
+        res.setHeader('Content-Type', 'text/html')
+        return res.end(html)
+      }
+      return vite.middlewares(req, res, () => json({}, 404))
+    }
+    const file = route === '/' ? 'index.html' : route.slice(1)
+    if (
+      !/^(index\.html|postie\.svg|assets\/[\w.-]+)$/.test(file) ||
+      !fs.existsSync(path.join(root, 'dist', file))
+    )
+      return json({ error: 'Run npm run build first' }, 404)
+    res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream')
+    fs.createReadStream(path.join(root, 'dist', file)).pipe(res)
+  } catch (error) {
+    json({ error: error.message }, 400)
+  }
+})
+server.listen(port, '127.0.0.1', () => console.log('Postie running at ' + origin))

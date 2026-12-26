@@ -1,0 +1,195 @@
+import { useState, useMemo } from 'react'
+import {
+  Copy,
+  Search,
+  WrapText,
+  Save,
+  Check,
+  AlertCircle,
+  Send,
+  Clock3,
+  HardDrive,
+  Braces,
+} from 'lucide-react'
+import { displaySize, download, type Result } from './model'
+import { Code } from './Code'
+import { Dropdown } from './Editor'
+
+export function Assertions({ result }: { result: Result }) {
+  return (
+    <div className="assertions">
+      {result.error && <p className="error">{result.error}</p>}
+      {result.tests.map((t, i) => (
+        <div key={i} className="test">
+          <b className={t.skipped ? '' : t.passed ? 'GET' : 'DELETE'}>
+            {t.skipped ? 'SKIP' : t.passed ? 'PASS' : 'FAIL'}
+          </b>
+          {t.name}
+          {t.error && <small>{t.error}</small>}
+        </div>
+      ))}
+      {!result.tests.length && !result.error && <p>Add tests in Scripts → Post-response.</p>}
+    </div>
+  )
+}
+
+export function Response({ result, busy }: { result?: Result; busy: boolean }) {
+  const [tab, setTab] = useState('Body')
+  const [mode, setMode] = useState('Pretty')
+  const [copied, setCopied] = useState(false)
+  const [wrap, setWrap] = useState(false)
+  const [search, setSearch] = useState(0)
+  const [format, setFormat] = useState('')
+  const pretty = useMemo(() => {
+    try {
+      return JSON.stringify(JSON.parse(result!.body), null, 2)
+    } catch {
+      return null
+    }
+  }, [result])
+  const language = format || (pretty ? 'JSON' : 'Text')
+  const body = (mode === 'Pretty' && language === 'JSON' ? pretty : null) ?? result?.body ?? ''
+  const tests = result?.tests || []
+  const passed = tests.filter((t) => t.passed).length
+  const headers = result?.headers || []
+  const selectedHeaders =
+    tab === 'Cookies' ? headers.filter((r) => r.key.toLowerCase() === 'set-cookie') : headers
+  return (
+    <>
+      <div className="responsebar">
+        {result && !busy ? (
+          <div className="tabs">
+            {['Body', 'Cookies', 'Headers', 'Test Results'].map((n) => (
+              <button className={n === tab ? 'active' : ''} key={n} onClick={() => setTab(n)}>
+                {n}
+                {n === 'Headers' && <em>({headers.length})</em>}
+                {n === 'Test Results' && tests.length > 0 && (
+                  <span className={passed === tests.length ? 'good' : 'bad'}>
+                    {passed}/{tests.length}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <strong>Response</strong>
+        )}
+        <div className="spacer" />
+        {result?.code && !busy && (
+          <div className="metrics">
+            <b className={result.code < 400 ? 'good' : 'bad'}>
+              {result.code} {result.status}
+            </b>
+            <span title="Response time">
+              <Clock3 size={14} />
+              {result.ms} ms
+            </span>
+            <span title="Body size">
+              <HardDrive size={14} />
+              {displaySize(result.bytes)}
+            </span>
+            <div className="vr" />
+            <button
+              title="Save response to file"
+              onClick={() => download(result.name + (pretty ? '.json' : '.txt'), body)}
+            >
+              <Save size={16} />
+              <span>Save Response</span>
+            </button>
+          </div>
+        )}
+      </div>
+      {busy || !result || result.skipped ? (
+        <div className="empty">
+          <Send size={32} />
+          {busy
+            ? 'Sending request…'
+            : result?.skipped
+              ? 'Request skipped'
+              : 'Send a request to get a response'}
+        </div>
+      ) : tab === 'Test Results' ? (
+        <Assertions result={result} />
+      ) : !result.code ? (
+        <div className="empty">
+          <AlertCircle size={30} />
+          {result.error || 'No response'}
+        </div>
+      ) : tab !== 'Body' ? (
+        <div className="headerlist">
+          {selectedHeaders.map((r, i) => (
+            <div key={i}>
+              <b>{r.key}</b>
+              <span>{r.value}</span>
+            </div>
+          ))}
+          {!selectedHeaders.length && <p>No {tab.toLowerCase()} returned.</p>}
+        </div>
+      ) : (
+        <>
+          {result.error && <div className="error">{result.error}</div>}
+          <div className="toolbar">
+            <div className="segmented">
+              {['Pretty', 'Raw', 'Preview'].map((m) => (
+                <button key={m} onClick={() => setMode(m)} className={m === mode ? 'chosen' : ''}>
+                  {m}
+                </button>
+              ))}
+            </div>
+            {mode === 'Pretty' && (
+              <Dropdown
+                label="Response format"
+                value={language}
+                change={setFormat}
+                options={['JSON', 'Text', 'JavaScript']}
+              >
+                <Braces size={15} />
+                {language}
+              </Dropdown>
+            )}
+            <div className="spacer" />
+            {mode !== 'Preview' && (
+              <button title="Wrap lines" className={wrap ? 'blue' : ''} onClick={() => setWrap(!wrap)}>
+                <WrapText />
+              </button>
+            )}
+            <button
+              title="Copy response"
+              onClick={async () => {
+                await navigator.clipboard.writeText(body)
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1600)
+              }}
+            >
+              {copied ? <Check /> : <Copy />}
+            </button>
+            {mode !== 'Preview' && (
+              <button title="Search response" onClick={() => setSearch((v) => v + 1)}>
+                <Search />
+              </button>
+            )}
+          </div>
+          {mode === 'Preview' ? (
+            <iframe
+              title="Preview"
+              sandbox=""
+              srcDoc={
+                '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:;">' +
+                (pretty
+                  ? '<pre>' + pretty.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</pre>'
+                  : body)
+              }
+            />
+          ) : (
+            <Code
+              search={search}
+              wrap={wrap}
+              value={body}
+              language={mode === 'Pretty' ? language.toLowerCase() : 'text'}
+            />
+          )}
+        </>
+      )}
+    </>
+  )
+}

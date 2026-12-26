@@ -1,0 +1,222 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { createServer } from 'node:http'
+import { storage } from '../server/storage.js'
+import { importFile } from '../server/postman.js'
+import { execute } from '../server/run.js'
+
+function setup(t) {
+  const root = fs.mkdtempSync(join(tmpdir(), 'postie-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  return { root, db: storage(root) }
+}
+const store = (data) => data.collections.find((c) => c.id === 'store')
+const products = (data) => store(data).item[0]
+function snapshot(root) {
+  return new Map(
+    fs
+      .readdirSync(root, { recursive: true })
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => [f, fs.statSync(join(root, f)).ino]),
+  )
+}
+test('editing a request only writes that file and a competing save cannot overwrite it', (t) => {
+  const { root, db } = setup(t)
+  const before = snapshot(root)
+  const changes = db.load(),
+    stale = db.load()
+  products(changes).item[0].request.header.push({ key: 'X-Example', value: 'test' })
+  db.save(changes)
+  const after = snapshot(root)
+  assert.deepEqual(
+    [...before.keys()].filter((f) => before.get(f) !== after.get(f)),
+    ['collections/storefront-api/products/get-all-products.request.json'],
+  )
+  assert.throws(() => db.save(stale), /changed on disk/)
+  assert.equal(products(db.load()).item[0].request.header.at(-1).value, 'test')
+})
+test('round trips nested folders, duplicate names, ordering and removal', (t) => {
+  const { db, root } = setup(t)
+  const data = db.load()
+  const folder = products(data)
+  folder.item.reverse()
+  folder.item.unshift({ ...folder.item[0], id: 'second' })
+  folder.name = '../Renamed'
+  db.save(data)
+  assert.deepEqual(products(db.load()), folder)
+  assert.ok(
+    fs.existsSync(join(root, 'collections/storefront-api/renamed/delete-product-2.request.json')),
+  )
+  const next = db.load()
+  store(next).item.shift()
+  db.save(next)
+  assert.equal(fs.existsSync(join(root, 'collections/storefront-api/renamed')), false)
+})
+test('imports raw URL, path variables, disabled rows, v2 auth and environment values', () => {
+  const c = importFile({
+    info: { name: 'Example' },
+    item: [
+      {
+        name: 'Lookup',
+        request: {
+          auth: { type: 'basic', basic: { username: 'api', password: '{{password}}' } },
+          url: {
+            raw: '{{host}}/items/:id?q=1',
+            variable: [{ key: 'id', value: '2' }],
+            query: [
+              { key: 'q', value: '1' },
+              { key: 'p', value: '2', disabled: true },
+            ],
+          },
+        },
+      },
+    ],
+  })
+  assert.equal(c.item[0].request.url, '{{host}}/items/:id?q=1')
+  assert.equal(c.item[0].pathVariables[0].key, 'id')
+  assert.ok(c.item[0].params[1].disabled)
+  assert.equal(c.item[0].request.auth.basic[0].value, 'api')
+  assert.ok(importFile({ name: 'Test', values: [{ key: 'token', enabled: false }] }).values[0].disabled)
+  assert.throws(() => importFile({}), /Postman/)
+})
+test('runs imported collection and folder scripts with data, auth, logs and assertion failures', async (t) => {
+  const server = createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json')
+    res.end(
+      JSON.stringify({
+        url: req.url,
+        auth: req.headers.authorization,
+        iteration: req.headers['x-iteration'],
+      }),
+    )
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const event = (listen, ...exec) => ({ listen, script: { type: 'text/javascript', exec } })
+  const collection = importFile({
+    info: { name: 'Suite' },
+    auth: { type: 'bearer', bearer: [{ key: 'token', value: '{{token}}' }] },
+    event: [event('prerequest', 'pm.environment.set("token", "abc")')],
+    item: [
+      {
+        name: 'Folder',
+        event: [
+          event(
+            'prerequest',
+            'pm.request.headers.upsert({key:"X-Iteration", value:String(pm.info.iteration)})',
+          ),
+        ],
+        item: [
+          {
+            name: 'Lookup',
+            request: {
+              method: 'GET',
+              url: { raw: '{{host}}/items/:id?q={{filter}}', variable: [{ key: 'id', value: '12' }] },
+            },
+            event: [
+              event(
+                'test',
+                'pm.test("response",()=>pm.response.to.have.status(200))',
+                'pm.test("negative",()=>pm.expect(1).to.equal(2))',
+                'console.log("done")',
+                'pm.collectionVariables.set("status","complete")',
+              ),
+            ],
+          },
+        ],
+      },
+    ],
+  })
+  const environment = importFile({
+    name: 'Local',
+    values: [{ key: 'host', value: 'http://127.0.0.1:' + server.address().port }],
+  })
+  const results = []
+  const done = await execute(
+    { collection, environment, iterations: 2, data: [{ filter: 'a' }, { filter: 'b' }] },
+    (r) => results.push(r),
+  )
+  assert.equal(results.length, 2)
+  assert.deepEqual(JSON.parse(results[1].body), {
+    url: '/items/12?q=b',
+    auth: 'Bearer abc',
+    iteration: '1',
+  })
+  assert.ok(results[0].tests[0].passed)
+  assert.equal(results[1].tests[1].passed, false)
+  assert.match(results[0].logs[0], /done/)
+  assert.equal(done.values.find((v) => v.key === 'token').value, 'abc')
+  assert.equal(done.variables.find((v) => v.key === 'status').value, 'complete')
+})
+test('separate sends can reuse session cookies', async (t) => {
+  const server = createServer((req, res) => {
+    res.setHeader('Set-Cookie', 'example=hello; Path=/; HttpOnly')
+    res.end(req.headers.cookie || 'empty')
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const collection = importFile({
+    info: { name: 'Cookie test' },
+    item: [{ name: 'Ping', request: 'http://127.0.0.1:' + server.address().port }],
+  })
+  const { cookies } = await execute({ collection }, (r) => assert.equal(r.body, 'empty'))
+  await execute({ collection, cookies }, (r) => assert.match(r.body, /example=hello/))
+})
+test('resolves Postman dynamic variables and the uuid alias on each iteration', async (t) => {
+  const server = createServer(async (req, res) => {
+    let body = ''
+    for await (const chunk of req) body += chunk
+    res.end(JSON.stringify({ url: req.url, body }))
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const collection = importFile({
+    info: { name: 'Random' },
+    item: [
+      {
+        name: 'Generate',
+        request: {
+          method: 'POST',
+          url: 'http://127.0.0.1:' + server.address().port + '/{{$uuid}}?when={{$timestamp}}',
+          body: {
+            mode: 'raw',
+            raw: '{"id":"{{$uuid}}","other":"{{$randomUUID}}","name":"{{$randomFirstName}}","time":"{{$isoTimestamp}}","count":{{$randomInt}}}',
+          },
+        },
+        event: [
+          {
+            listen: 'test',
+            script: {
+              exec: [
+                'pm.test("UUID alias works in scripts", () => pm.expect(pm.variables.replaceIn("{{$uuid}}")).to.match(/^[a-f0-9-]{36}$/))',
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  })
+  const results = []
+  await execute({ collection, iterations: 2 }, (r) => results.push(r))
+  assert.equal(results.length, 2)
+  const uuids = new Set()
+  for (const result of results) {
+    const { url, body } = JSON.parse(result.body)
+    const [path, query] = url.slice(1).split('?')
+    assert.match(query, /^when=\d{10}$/)
+    const obj = JSON.parse(body)
+    for (const id of [path, obj.id, obj.other]) {
+      assert.match(id, /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/)
+      uuids.add(id)
+    }
+    assert.ok(obj.name && !obj.name.includes('{{'))
+    assert.ok(Number.isInteger(obj.count))
+    assert.ok(Date.parse(obj.time))
+    assert.ok(result.tests[0].passed, result.tests[0].error)
+  }
+  assert.equal(uuids.size, 6)
+  assert.match(collection.item[0].request.url, /\{\{\$uuid\}\}/)
+})

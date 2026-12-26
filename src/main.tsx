@@ -1,0 +1,929 @@
+import { useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ChevronDown,
+  Plus,
+  ArrowDownToLine,
+  Search,
+  Play,
+  Settings,
+  Moon,
+  Sun,
+  PanelLeft,
+  Keyboard,
+  Layers,
+  Eye,
+  Box,
+  Folder,
+  X,
+  Check,
+  ChevronsDownUp,
+  FolderOpen,
+  Globe,
+  Copy,
+  SquareTerminal,
+} from 'lucide-react'
+import {
+  api,
+  flatten,
+  selected,
+  newRequest,
+  run,
+  type Entry,
+  type Config,
+  type Row,
+  type Workspace,
+  type Result,
+} from './model'
+import { VariableProvider } from './Variables'
+import { Editor } from './Editor'
+import { Response } from './Response'
+import { Runner, type Execute } from './Runner'
+import { Method, Modal, Sidebar, Importer, SearchBox, type RecordLine, type Action } from './Workspace'
+import './style.css'
+
+const labels: Record<string, string> = {
+  move: 'Move to folder',
+  new: 'Create new',
+  request: 'Save request',
+  folder: 'New folder',
+  collection: 'New collection',
+  environment: 'New environment',
+  rename: 'Rename',
+  delete: 'Delete',
+  import: 'Import',
+  search: 'Search Postie',
+  run: 'Collection Runner',
+  settings: 'Settings',
+  shortcuts: 'Keyboard shortcuts',
+  code: 'Code snippet',
+  more: 'Workspace actions',
+  workspace: 'Local workspace',
+  env: 'Select environment',
+  peek: 'Environment variables',
+  close: 'Unsaved changes',
+}
+const shortcuts = [
+  ['New request', 'N'],
+  ['Save', 'S'],
+  ['Send', 'Enter'],
+  ['Search', 'K'],
+  ['Import', 'I'],
+  ['Open settings', ','],
+]
+const cmd = navigator.platform.toLowerCase().includes('mac') ? '⌘' : 'Ctrl'
+const pick = (ws: Workspace, id: string) =>
+  flatten([...ws.collections, ...ws.environments]).find((i) => i.node.id === id)
+const without = (obj: Record<string, Entry>, ids: string[]) =>
+  Object.fromEntries(Object.entries(obj).filter(([key]) => !ids.includes(key)))
+const clone = (node: Entry): Entry => ({
+  ...node,
+  id: crypto.randomUUID(),
+  ...(node.item && { item: node.item.map(clone) }),
+})
+function read<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem('postie.' + key) ?? 'null') ?? fallback
+  } catch {
+    return fallback
+  }
+}
+function useLocal<T>(key: string, initial: T) {
+  const [value, set] = useState<T>(() => read(key, initial))
+  useEffect(() => {
+    localStorage.setItem('postie.' + key, JSON.stringify(value))
+  }, [key, value])
+  return [value, set] as const
+}
+
+function App({ initial }: { initial: Workspace }) {
+  const [ws, setWs] = useState(initial)
+  const currentWs = useRef(ws)
+  const [section, setSection] = useState('Collections')
+  const groupList = flatten(ws.collections)
+  const items = [...groupList, ...flatten(ws.environments)]
+  const folders = groupList.filter((i) => i.node.item)
+  const ids = items.map((i) => i.node.id)
+  const defaults = ['list-products', 'create-product', 'list-orders'].filter((id) => ids.includes(id))
+  const [tabs, setTabs] = useLocal('tabs', defaults)
+  const [active, activate] = useLocal('active', defaults[0] || '')
+  const [env, setEnv] = useLocal('environment', 'development')
+  const environment = ws.environments.find((n) => n.id === env)
+  const [expanded, expand] = useLocal('expanded', ['store', 'products', 'orders'])
+  const [theme, setTheme] = useLocal('theme', 'light')
+  const [config, setConfig] = useLocal<Config>('config', { timeout: 30000, redirects: true })
+  const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
+  const [sidebar, setSidebar] = useState(true)
+  const [drafts, setDrafts] = useState<Record<string, Entry>>({})
+  const [results, setResults] = useState<Record<string, Result>>({})
+  const [history, setHistory] = useState<RecordLine[]>([])
+  const [consoleOpen, showConsole] = useState(false)
+  const [dialog, dialogSet] = useState('')
+  const [target, setTarget] = useState<Entry>()
+  const [name, setName] = useState('')
+  const [parent, setParent] = useState('')
+  const [toast, notify] = useState('')
+  const timer = useRef<number>(0)
+  const [busy, setBusy] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const control = useRef<AbortController | null>(null)
+  const cookies = useRef<unknown>(undefined)
+  const variables = useRef(new Map<string, Row[]>())
+  const [width, setWidth] = useLocal('width', 264)
+  const info = items.find((i) => i.node.id === active)
+  const entry = drafts[active] || info?.node
+  const parents = info?.parents || []
+  const collection = parents[0] || entry
+  const tabNodes = tabs
+    .map((id) => drafts[id] || items.find((i) => i.node.id === id)?.node)
+    .filter(Boolean) as Entry[]
+  const displayed = section === 'Collections' ? ws.collections : ws.environments
+  function message(text: string) {
+    notify(text)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => notify(''), 3500)
+  }
+  function close() {
+    if (!running) dialogSet('')
+  }
+  function open(id: string, path?: Entry[]) {
+    const found = items.find((i) => i.node.id === id)
+    activate(id)
+    setTabs((old) => (old.includes(id) ? old : [...old, id]))
+    expand((old) => [...new Set([...old, ...(path || found?.parents || []).map((p) => p.id)])])
+    close()
+  }
+  function removeTabs(list: string[]) {
+    const rest = tabs.filter((id) => !list.includes(id))
+    setTabs(rest)
+    if (list.includes(active)) activate(rest.at(-1) || '')
+    setDrafts((old) => without(old, list))
+  }
+  function closeTab(node: Entry) {
+    if (drafts[node.id]) action('close', node)
+    else removeTabs([node.id])
+  }
+  const action: Action = (action, node) => {
+    if (action === 'history' && node) {
+      if (!ids.includes(node.id) && !drafts[node.id]) setDrafts((old) => ({ ...old, [node.id]: node }))
+      open(node.id)
+      return
+    }
+    if (action === 'clear') {
+      setHistory([])
+      return
+    }
+    if (action === 'activate') {
+      setEnv(node?.id || '')
+      close()
+      return
+    }
+    if (action === 'scratch') {
+      const request = newRequest()
+      setDrafts((old) => ({ ...old, [request.id]: request }))
+      open(request.id)
+      return
+    }
+    if (action === 'duplicate' || action === 'up' || action === 'down') {
+      void organize(action, node!)
+      return
+    }
+    const group =
+      action === 'move'
+        ? pick(ws, node!.id)?.parents.at(-1)
+        : node?.item
+          ? node
+          : parents.at(-1) || (info?.node.item ? info.node : folders[0]?.node)
+    setParent(group?.id || '')
+    setName(
+      action === 'rename'
+        ? node!.name
+        : action === 'request'
+          ? node?.request
+            ? node.name
+            : 'New Request'
+          : '',
+    )
+    setTarget(node)
+    setCopied(false)
+    dialogSet(action)
+  }
+  async function persist(next: Workspace) {
+    const { revision } = await api('save', next)
+    const updated = { ...next, revision }
+    currentWs.current = updated
+    setWs(updated)
+  }
+  async function organize(kind: string, node: Entry) {
+    try {
+      const next = structuredClone(ws)
+      const found = pick(next, node.id)!
+      const list = found.parents.at(-1)?.item || (node.values ? next.environments : next.collections)
+      const idx = list.indexOf(found.node)
+      if (kind === 'duplicate') {
+        const copy = clone(node)
+        copy.name += ' Copy'
+        list.splice(idx + 1, 0, copy)
+      } else {
+        const dest = idx + (kind === 'up' ? -1 : 1)
+        if (dest < 0 || dest >= list.length) return
+        list.splice(idx, 1)
+        list.splice(dest, 0, found.node)
+      }
+      await persist(next)
+    } catch (e) {
+      message(String(e))
+    }
+  }
+  async function save(as = false) {
+    if (!entry) return
+    if (as || !info) {
+      action('request', entry)
+      return
+    }
+    try {
+      const next = structuredClone(ws)
+      const saved = pick(next, entry.id)!.node
+      Object.assign(saved, { ...entry, item: saved.item })
+      await persist(next)
+      variables.current.delete(entry.id)
+      setDrafts((old) => without(old, [entry.id]))
+      message('Saved to local files')
+    } catch (e) {
+      message(String(e))
+    }
+  }
+  async function submit() {
+    try {
+      if (dialog === 'close') {
+        removeTabs([target!.id])
+        close()
+        return
+      }
+      const next = structuredClone(ws)
+      const title = name.trim()
+      const dest = pick(next, parent)?.node
+      if (dialog === 'move') {
+        if (!dest?.item) throw Error('Choose a destination')
+        const found = pick(next, target!.id)!
+        const list = found.parents.at(-1)!.item!
+        if (list !== dest.item) {
+          list.splice(list.indexOf(found.node), 1)
+          dest.item.push(found.node)
+          await persist(next)
+          expand((old) => [...new Set([...old, ...pick(next, target!.id)!.parents.map((n) => n.id)])])
+        }
+      } else if (dialog === 'delete') {
+        const found = pick(next, target!.id)!
+        const list =
+          found.parents.at(-1)?.item || (target!.values ? next.environments : next.collections)
+        list.splice(list.indexOf(found.node), 1)
+        await persist(next)
+        removeTabs(flatten([target!]).map((i) => i.node.id))
+        if (target!.id === env) setEnv('')
+      } else if (dialog === 'rename') {
+        pick(next, target!.id)!.node.name = title
+        await persist(next)
+        if (drafts[target!.id])
+          setDrafts({ ...drafts, [target!.id]: { ...drafts[target!.id], name: title } })
+      } else {
+        let n: Entry = { name: title, id: crypto.randomUUID() }
+        if (dialog === 'environment') {
+          n.values = []
+          next.environments.push(n)
+        } else if (dialog === 'collection') {
+          n.item = []
+          next.collections.push(n)
+        } else {
+          if (!dest?.item) throw Error('Create a collection first.')
+          if (dialog === 'folder') n.item = []
+          else if (target?.request)
+            n = { ...target, name: title, id: ids.includes(target.id) ? n.id : target.id }
+          else n = newRequest(title)
+          dest.item.push(n)
+        }
+        await persist(next)
+        if (n.values) {
+          setEnv(n.id)
+          setSection('Environments')
+        } else setSection('Collections')
+        if (n.item) expand((old) => [...old, n.id])
+        setDrafts((old) => without(old, [n.id]))
+        open(n.id, pick(next, n.id)?.parents)
+      }
+      close()
+    } catch (e) {
+      message(String(e))
+    }
+  }
+  async function importFiles(files: unknown[]) {
+    const nodes: Entry[] = await api('import', { files, ids })
+    const next = structuredClone(ws)
+    for (const n of nodes) (n.values ? next.environments : next.collections).push(n)
+    await persist(next)
+    const environment = nodes.find((n) => n.values)
+    if (environment) setEnv(environment.id)
+    const first = nodes.find((n) => n.item) || nodes[0]
+    setSection(first.values ? 'Environments' : 'Collections')
+    const firstRequest = flatten([first]).find((i) => i.node.request)
+    open(firstRequest?.node.id || first.id, firstRequest?.parents)
+    message('Imported ' + nodes.map((n) => n.name).join(', '))
+  }
+  const execute: Execute = async (input, report, controller) => {
+    const { collection, environment } = input
+    const vars = variables.current.get(collection.id)
+    const snapshots = flatten([collection])
+    const done = await run(
+      {
+        ...input,
+        cookies: cookies.current,
+        collection: vars ? { ...collection, variable: vars } : collection,
+      },
+      controller.signal,
+      (r) => {
+        report(r)
+        const { method, url, id, name, code, ms, logs, error } = r
+        const snapshot = snapshots.find((n) => n.node.id === id)?.node
+        if (snapshot)
+          setHistory((old) =>
+            [{ method, url, id, name, code, ms, logs, error, snapshot }, ...old].slice(0, 100),
+          )
+        setResults((old) => ({ ...old, [r.id]: r }))
+      },
+    )
+    cookies.current = done.cookies
+    // The SDK normalizes the UI's secret type to 'any' after a run.
+    const secretKeys = new Set(
+      collection.variable?.filter((v) => v.type === 'secret' || v.secret).map((v) => v.key),
+    )
+    variables.current.set(
+      collection.id,
+      done.variables.map((v) => (secretKeys.has(v.key) ? { ...v, type: 'secret' } : v)),
+    )
+    if (environment) {
+      const next = structuredClone(currentWs.current)
+      const dest = next.environments.find((n) => n.id === environment.id)
+      const normalized = done.values.map((r) => {
+        const old = environment.values?.find((v) => v.key === r.key)
+        if (old && old.value === r.value && !!old.disabled === !!r.disabled) return old
+        return { ...old, ...r, ...(old?.type === 'secret' && { type: 'secret' }) }
+      })
+      if (dest && JSON.stringify(environment.values) !== JSON.stringify(normalized)) {
+        if (JSON.stringify(dest.values) !== JSON.stringify(environment.values))
+          throw Error('Environment changed during run. Script updates could not be saved.')
+        dest.values = normalized
+        await persist(next)
+      }
+    }
+  }
+  async function send() {
+    if (busy) {
+      control.current?.abort()
+      return
+    }
+    if (!entry?.request?.url.trim()) {
+      message('Enter a URL to send a request')
+      return
+    }
+    const source = parents[0] || { id: 'temp', name: 'Unsaved', item: [entry] }
+    const controller = new AbortController()
+    control.current = controller
+    setBusy(true)
+    try {
+      await execute(
+        { collection: selected(source, new Set([active]), drafts), environment, ...config },
+        () => {},
+        controller,
+      )
+    } catch (e) {
+      message(controller.signal.aborted ? 'Request cancelled' : String(e))
+    } finally {
+      setBusy(false)
+      control.current = null
+    }
+  }
+  useEffect(() => {
+    setTabs(tabs.filter((id) => ids.includes(id)))
+    if (!info) activate(tabNodes[0]?.id || '')
+    if (active !== 'list-products' || env !== 'development' || !initial.example) return
+    const controller = new AbortController()
+    run(null, controller.signal, (r) =>
+      setResults((old) => (old[r.id] ? old : { ...old, [r.id]: r })),
+    ).catch((e) => {
+      if (!controller.signal.aborted) message(String(e))
+    })
+    return () => controller.abort()
+  }, [])
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        close()
+        return
+      }
+      if (dialog || !(e.metaKey || e.ctrlKey)) return
+      switch (e.key.toLowerCase()) {
+        case 's':
+          save()
+          break
+        case 'k':
+          action('search')
+          break
+        case 'n':
+          action('scratch')
+          break
+        case 'i':
+          action('import')
+          break
+        case 'enter':
+          send()
+          break
+        case ',':
+          action('settings')
+          break
+        default:
+          return
+      }
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', keys)
+    return () => window.removeEventListener('keydown', keys)
+  })
+  useEffect(() => {
+    const activeTab = document.querySelector('.filetab.current')
+    activeTab?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [active])
+  useEffect(() => {
+    if (!Object.keys(drafts).length) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [drafts])
+  useEffect(() => {
+    document.title = (entry ? entry.name + ' • ' : '') + 'Postie'
+  }, [entry?.name])
+  const req = entry?.request
+  const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'"
+  const curl = req
+    ? [
+        'curl --request ' + req.method,
+        '--url ' + quote(req.url),
+        ...req.header.filter((h) => !h.disabled).map((r) => '--header ' + quote(r.key + ': ' + r.value)),
+        ...(req.body?.raw ? ['--data-raw ' + quote(req.body.raw)] : []),
+      ].join(' \\\n  ')
+    : ''
+  return (
+    <div className="app" data-theme={theme}>
+      <header>
+        <div className="brand">
+          <img src="/postie.svg" />
+          Postie
+        </div>
+        <div className="vr" />
+        <button className="workspace" onClick={() => action('workspace')}>
+          <FolderOpen size={17} />
+          Local Workspace
+          <ChevronDown size={14} />
+        </button>
+        <button className="soft" onClick={() => action('new')}>
+          <Plus />
+          New
+        </button>
+        <button className="soft" onClick={() => action('import')}>
+          <ArrowDownToLine />
+          Import
+        </button>
+        <div className="spacer" />
+        <button className="search" onClick={() => action('search')}>
+          <Search />
+          Search Postie
+          <div className="spacer" />
+          <kbd>{cmd} K</kbd>
+        </button>
+        <div className="spacer" />
+        <button
+          className="runner"
+          onClick={() => action('run', collection?.item ? collection : undefined)}
+        >
+          <Play size={16} />
+          Runner
+        </button>
+        <div className="vr" />
+        <button title="Toggle theme" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>
+          {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
+        <button title="Settings" onClick={() => action('settings')}>
+          <Settings size={18} />
+        </button>
+      </header>
+      <div
+        className={'layout ' + (!sidebar ? 'hideSide' : '')}
+        style={{ '--side': width + 'px' } as React.CSSProperties}
+      >
+        <Sidebar
+          section={section}
+          setSection={(s) => {
+            setSection(s)
+            setSidebar(s !== section || !sidebar)
+          }}
+          current={active}
+          roots={displayed}
+          open={open}
+          action={action}
+          env={env}
+          history={history}
+          expanded={expanded}
+          toggle={(id) =>
+            expand((old) => (old.includes(id) ? old.filter((s) => s !== id) : [...old, id]))
+          }
+        />
+        {sidebar && (
+          <div
+            className="sideHandle"
+            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerMove={(e) => {
+              if (e.currentTarget.hasPointerCapture(e.pointerId))
+                setWidth(Math.max(190, Math.min(420, e.clientX - 78)))
+            }}
+          />
+        )}
+        <main>
+          <div className="tabstrip">
+            <div
+              className="openTabs"
+              onWheel={(e) => {
+                e.currentTarget.scrollLeft += e.deltaY
+              }}
+            >
+              {tabNodes.map((n) => (
+                <div
+                  key={n.id}
+                  className={'filetab ' + (active === n.id ? 'current' : '')}
+                  onClick={() => open(n.id)}
+                  onMouseDown={(e) => {
+                    if (e.button === 1) closeTab(n)
+                  }}
+                >
+                  <Method entry={n} />
+                  <span>{n.name}</span>
+                  <button
+                    className={drafts[n.id] ? 'dirty' : ''}
+                    title={'Close ' + n.name}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      closeTab(n)
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button title="New request" onClick={() => action('scratch')}>
+              <Plus size={18} />
+            </button>
+            <div className="spacer" />
+            <div className="environment">
+              <button onClick={() => action('env')}>
+                <Layers size={16} />
+                {environment?.name || 'No environment'}
+                <ChevronDown size={14} />
+              </button>
+              <button title="Environment quick look" onClick={() => action('peek')}>
+                <Eye size={17} />
+              </button>
+            </div>
+          </div>
+          {entry ? (
+            <VariableProvider
+              enabled={autocomplete}
+              dynamic={initial.dynamicVariables}
+              origin={initial.origin}
+              environment={environment?.values}
+              collection={
+                variables.current.get(parents[0]?.id || 'temp') ??
+                (drafts[parents[0]?.id] || parents[0])?.variable
+              }
+            >
+              <Editor
+                key={active}
+                entry={entry}
+                parents={parents}
+                open={open}
+                save={save}
+                send={send}
+                busy={busy}
+                code={() => action('code')}
+                runner={() => action('run', entry.item ? entry : parents[0])}
+                settings={() => action('settings')}
+                change={(n) => setDrafts((old) => ({ ...old, [active]: n }))}
+              >
+                <Response result={results[active]} busy={busy} />
+              </Editor>
+            </VariableProvider>
+          ) : (
+            <div className="empty">
+              <img width={52} src="/postie.svg" />
+              <h2>Postie</h2>
+              <button className="solid" onClick={() => action('scratch')}>
+                <Plus /> New request
+              </button>
+              <button onClick={() => action('import')}>Import collection</button>
+            </div>
+          )}
+        </main>
+      </div>
+      {consoleOpen && (
+        <div className="console">
+          <div>
+            <strong>Postie Console</strong>
+            <div className="spacer" />
+            <button onClick={() => setHistory([])}>Clear</button>
+            <button onClick={() => showConsole(false)}>
+              <X />
+            </button>
+          </div>
+          <div className="scroll">
+            {history.map((r, i) => (
+              <pre key={i}>
+                {r.method} {r.url} · {r.code} {r.ms} ms{'\n'}
+                {[...r.logs, r.error].filter(Boolean).join('\n')}
+              </pre>
+            ))}
+            {!history.length && <p>Send a request to view logs.</p>}
+          </div>
+        </div>
+      )}
+      <footer>
+        <button title="Toggle sidebar" onClick={() => setSidebar(!sidebar)}>
+          <PanelLeft size={15} />
+        </button>
+        <div className="vr" />
+        <button onClick={() => showConsole(!consoleOpen)}>
+          <SquareTerminal size={15} />
+          Console
+        </button>
+        <div className="spacer" />
+        <button onClick={() => action('workspace')}>
+          <i />
+          Local only
+        </button>
+        <div className="vr" />
+        <button title="Keyboard shortcuts" onClick={() => action('shortcuts')}>
+          <Keyboard size={16} />
+        </button>
+      </footer>
+      {dialog && (
+        <Modal title={labels[dialog]} close={close} wide={dialog === 'run'}>
+          {dialog === 'import' ? (
+            <Importer importFiles={importFiles} />
+          ) : dialog === 'search' ? (
+            <SearchBox items={items} open={open} />
+          ) : dialog === 'run' ? (
+            <Runner
+              ws={ws}
+              group={target}
+              env={env}
+              drafts={drafts}
+              config={config}
+              execute={execute}
+              running={setRunning}
+            />
+          ) : ['new', 'more'].includes(dialog) ? (
+            <div className="choices">
+              <button onClick={() => action('scratch')}>
+                <Globe />
+                HTTP request
+              </button>
+              <button onClick={() => action('collection')}>
+                <Box />
+                Collection
+              </button>
+              <button disabled={!folders.length} onClick={() => action('folder')}>
+                <Folder />
+                Folder
+              </button>
+              <button onClick={() => action('environment')}>
+                <Layers />
+                Environment
+              </button>
+              <button onClick={() => action('import')}>
+                <ArrowDownToLine />
+                Import
+              </button>
+              <button
+                onClick={() => {
+                  expand([])
+                  close()
+                }}
+              >
+                <ChevronsDownUp />
+                Collapse all
+              </button>
+            </div>
+          ) : dialog === 'shortcuts' ? (
+            <div className="form">
+              {shortcuts.map(([label, key]) => (
+                <div className="shortcut" key={key}>
+                  {label}
+                  <kbd>
+                    {cmd} {key}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          ) : dialog === 'env' ? (
+            <div className="choices">
+              {[{ id: '', name: 'No environment' }, ...ws.environments].map((n) => (
+                <button key={n.id} onClick={() => action('activate', n)}>
+                  <Layers />
+                  {n.name}
+                  {env === n.id && <Check />}
+                </button>
+              ))}
+              <button onClick={() => action('environment')}>
+                <Plus />
+                New environment
+              </button>
+            </div>
+          ) : dialog === 'peek' ? (
+            <div className="form">
+              <strong>{environment?.name || 'No environment'}</strong>
+              {environment?.values?.map((r, i) => (
+                <div className="shortcut" key={i}>
+                  {r.key}
+                  <code>{r.type === 'secret' || r.secret ? '••••••' : r.value}</code>
+                </div>
+              ))}
+              {environment ? (
+                <button className="soft" onClick={() => open(environment.id)}>
+                  Edit environment
+                </button>
+              ) : (
+                <button onClick={() => action('env')}>Select environment</button>
+              )}
+            </div>
+          ) : dialog === 'workspace' ? (
+            <div className="form">
+              <strong>Local files</strong>
+              <code>{ws.root}</code>
+              <p>
+                Requests live in collection folders, one JSON file per request. Environments are stored
+                locally in plaintext and excluded from Git by default. No cloud sync.
+              </p>
+              <button
+                className="soft"
+                onClick={() => {
+                  location.reload()
+                }}
+              >
+                Reload from disk
+              </button>
+            </div>
+          ) : dialog === 'settings' ? (
+            <div className="form">
+              <label>
+                Request timeout (ms)
+                <input
+                  type="number"
+                  min={1}
+                  max={300000}
+                  value={config.timeout}
+                  onChange={(e) => setConfig({ ...config, timeout: +e.target.value })}
+                />
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={config.redirects}
+                  onChange={() => setConfig({ ...config, redirects: !config.redirects })}
+                />
+                Automatically follow redirects
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={autocomplete}
+                  onChange={() => setAutocomplete(!autocomplete)}
+                />
+                Variable autocomplete
+              </label>
+              <button
+                className="soft"
+                onClick={() => {
+                  cookies.current = undefined
+                  message('Session cookies cleared')
+                }}
+              >
+                Clear session cookies
+              </button>
+              <button className="soft" onClick={() => action('workspace')}>
+                Workspace details
+              </button>
+            </div>
+          ) : dialog === 'code' ? (
+            <div className="form">
+              <strong>cURL</strong>
+              <p>URL, headers and raw body with variable placeholders.</p>
+              <pre>{curl}</pre>
+              <button
+                className="solid"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(curl)
+                  setCopied(true)
+                }}
+              >
+                <Copy />
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          ) : (
+            <form
+              className="form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                submit()
+              }}
+            >
+              {dialog === 'move' ? (
+                <label>
+                  Move {target?.name} to
+                  <select value={parent} onChange={(e) => setParent(e.target.value)}>
+                    {folders
+                      .filter((i) => ![...i.parents, i.node].some((n) => n.id === target?.id))
+                      .map((i) => (
+                        <option key={i.node.id} value={i.node.id}>
+                          {[...i.parents, i.node].map((n) => n.name).join(' / ')}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              ) : dialog === 'delete' || dialog === 'close' ? (
+                <p>
+                  {dialog === 'close' ? 'Discard changes to ' : 'Delete '}
+                  {target?.name}
+                  {target?.item ? ' and all its contents' : ''}?
+                </p>
+              ) : (
+                <>
+                  <label>
+                    Name
+                    <input
+                      autoFocus
+                      required
+                      value={name}
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </label>
+                  {['folder', 'request'].includes(dialog) && (
+                    <label>
+                      Save to
+                      <select value={parent} onChange={(e) => setParent(e.target.value)}>
+                        {folders.map((i) => (
+                          <option key={i.node.id} value={i.node.id}>
+                            {[...i.parents, i.node].map((n) => n.name).join(' / ')}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </>
+              )}
+              <div className="buttons">
+                <button type="button" onClick={close}>
+                  Cancel
+                </button>
+                {dialog === 'request' && !parent ? (
+                  <button type="button" className="solid" onClick={() => action('collection')}>
+                    New collection
+                  </button>
+                ) : (
+                  <button className="solid" type="submit">
+                    {dialog === 'delete' ? 'Delete' : dialog === 'close' ? 'Discard' : 'Save'}
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
+        </Modal>
+      )}
+      {toast && (
+        <div className="toast" onClick={() => notify('')}>
+          {toast}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const root = createRoot(document.getElementById('root')!)
+api('load')
+  .then((ws: Workspace) => {
+    ws.collections.sort((a, b) => Number(b.id === 'store') - Number(a.id === 'store'))
+    root.render(<App initial={ws} />)
+  })
+  .catch((e) => root.render(<p>Unable to open workspace. {String(e)}</p>))

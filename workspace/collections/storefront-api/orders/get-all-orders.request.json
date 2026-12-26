@@ -1,0 +1,18 @@
+{
+  "id": "list-orders",
+  "name": "Get all orders",
+  "request": {
+    "method": "GET",
+    "url": "{{baseUrl}}/orders",
+    "header": [
+      {
+        "key": "Accept",
+        "value": "application/json"
+      },
+      {
+        "key": "Content-Type",
+        "value": "application/json"
+      }
+    ]
+  }
+}

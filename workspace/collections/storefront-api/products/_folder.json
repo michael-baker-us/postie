@@ -1,0 +1,11 @@
+{
+  "id": "products",
+  "name": "Products",
+  "order": [
+    "list-products",
+    "get-product",
+    "create-product",
+    "update-product",
+    "delete-product"
+  ]
+}
