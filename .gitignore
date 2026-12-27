@@ -29,3 +29,6 @@ workspace/**/.local/
 test-results/
 playwright-report/
 /coverage/
+
+# Compiled standalone tour
+/docs/tour/build/

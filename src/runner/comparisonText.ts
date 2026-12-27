@@ -1,4 +1,4 @@
-import { encode } from '../../server/yaml.js'
+import { encode } from '../../server/yaml.ts'
 import type { Entry } from '../model'
 import { hidden, mask, sensitive } from '../redaction'
 import type { ComparableRun, Item } from './changes'

@@ -13,7 +13,7 @@ See [Development](docs/development.md) for the project layout, test commands, an
 ## Before opening a pull request
 
 - Keep changes focused and add tests for the behavior. For a bug, include the steps to reproduce it and the expected result.
-- Run `npm test` and `npm run test:ui`. Run `npm run coverage` when changing executable code.
+- Run `npm run typecheck`, `npm test`, and `npm run test:ui`. Run `npm run coverage` when changing executable code.
 - Update the guide when a workflow changes. For UI changes, include a screenshot with sample data.
 - Check `git diff --cached` and `git status`. Keep private workspaces, exports, credentials, and unrelated sample edits out of the patch.
 - Include attribution for third-party work and only contribute material you have permission to share under the [project license](LICENSE).

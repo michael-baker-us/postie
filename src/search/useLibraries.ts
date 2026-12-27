@@ -70,18 +70,7 @@ export function useLibraries(
     }
     async function specs(space: Workspace) {
       try {
-        const files: {
-          file: string
-          title: string
-          operations?: {
-            title: string
-            method: string
-            id: string
-            path: string
-            operationId: string
-            tags: string
-          }[]
-        }[] = await api('specs', { workspaceId: space.workspaceId, action: 'search' })
+        const files = await api('specs', { workspaceId: space.workspaceId, action: 'search' })
         const docs: Document[] = []
         for (const { file, title, operations } of files) {
           docs.push({
@@ -120,10 +109,10 @@ export function useLibraries(
     async function otherSpaces() {
       if (!all || isDemo) return
       try {
-        const spaces: { id: string; name: string; error?: string }[] = await api('workspaces')
+        const spaces = await api('workspaces')
         for (const { id, name, error } of spaces) {
           if (!active) return
-          if (error) {
+          if (error !== undefined) {
             warn(name || 'Unavailable workspace')
             continue
           }

@@ -1,9 +1,8 @@
+import type { Space, WorkspaceInfo } from '../../shared/contracts'
 import { Check, Folder, FolderOpen, Pencil, Plus, RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import type { Workspace } from '../model'
-
-type Space = { id: string; name: string; root: string }
 
 export function WorkspacePicker({
   workspace,
@@ -20,7 +19,7 @@ export function WorkspacePicker({
   rename: (name: string) => void
   close: () => void
 }) {
-  const [spaces, setSpaces] = useState<(Space | { root: string; error: string })[]>([
+  const [spaces, setSpaces] = useState<WorkspaceInfo[]>([
     { id: workspace.workspaceId, name, root: workspace.root },
   ])
   const [mode, setMode] = useState<'create' | 'rename'>()

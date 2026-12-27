@@ -1,6 +1,6 @@
 import { ListFilter, Plus, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { readPath } from '../../server/resolveCapture.js'
+import { readPath } from '../../server/resolveCapture.ts'
 import type { Condition, JsonPath, JsonSource, Match } from '../model'
 import { Dropdown } from '../ui/Dropdown'
 import { fields, needsValue, numeric, operators, pathName } from './captureFields'

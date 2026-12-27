@@ -1,10 +1,9 @@
+import type { SpecFile, SpecResponses, SpecInput } from '../../shared/contracts'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { tabIds } from '../tabs/tabGroups'
 import { useTabViews, type SpecTab } from '../tabs/toolTabs'
 import { api } from '../api'
 import type { WorkspaceState } from '../workspace/useWorkspace'
-
-export type SpecFile = { file: string; title: string; version: string; format: string; error?: string }
 
 export function useSpecs({ ws, navigation, tabs, message, removeTabs }: WorkspaceState) {
   const panels = Object.values(tabs.tools).filter((tab): tab is SpecTab => tab.kind === 'Specs')
@@ -16,7 +15,7 @@ export function useSpecs({ ws, navigation, tabs, message, removeTabs }: Workspac
   const [loading, setLoading] = useState(true)
   const fileFor = (tab: SpecTab) => (tab.file ? files.find((f) => f.file === tab.file) : files[0])
   const current = active && fileFor(active)
-  const request = (action: string, args?: object) =>
+  const request = <A extends keyof SpecResponses>(action: A, args?: Omit<SpecInput, 'action'>) =>
     api('specs', { workspaceId: ws.workspaceId, action, ...args })
   const opened = !!panels.length || navigation.section === 'Specs'
   function link(file: string, operation: string) {
@@ -81,7 +80,7 @@ export function useSpecs({ ws, navigation, tabs, message, removeTabs }: Workspac
     return tab
   }
   async function add(source: string) {
-    const saved: SpecFile = await request('import', { source })
+    const saved = await request('import', { source })
     setFiles((old) => [saved, ...old.filter((f) => f.file !== saved.file)])
     open(saved.file, undefined, saved.title)
   }

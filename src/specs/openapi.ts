@@ -1,4 +1,4 @@
-import { paths, pointer, resolve } from '../../server/specPaths.js'
+import { paths, pointer, resolve } from '../../server/specPaths.ts'
 export { resolve }
 // OpenAPI schemas and extensions have arbitrary keys. Narrow document values at
 // the boundary before passing them to the UI or the request builder.

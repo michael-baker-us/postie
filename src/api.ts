@@ -1,4 +1,14 @@
-import type { Execution, Result, Row } from './model'
+import type {
+  RunDone,
+  RunnerInput,
+  RunnerResponses,
+  SpecInput,
+  SpecResponses,
+  WorkerMessage,
+  WorkspaceInfo,
+  Space,
+} from '../shared/contracts'
+import type { Execution, Result, Entry, Workspace } from './model'
 
 export const isDemo = import.meta.env.MODE === 'demo'
 
@@ -20,6 +30,30 @@ async function post(action: string, data: unknown, signal?: AbortSignal) {
   if (!response.ok) throw Error((await response.json()).error || response.statusText)
   return response
 }
+export function api<A extends keyof RunnerResponses>(
+  route: 'runner',
+  data: RunnerInput & { workspaceId: string; action: A },
+): Promise<Awaited<RunnerResponses[A]>>
+export function api<A extends keyof SpecResponses>(
+  route: 'specs',
+  data: SpecInput & { workspaceId: string; action: A },
+): Promise<SpecResponses[A]>
+export function api(
+  route: 'load',
+  data?: { workspaceId?: string; restore?: boolean; search?: boolean },
+): Promise<Workspace>
+export function api(route: 'create-workspace', data: { name: string }): Promise<Workspace>
+export function api(route: 'import', data: { files: unknown[]; ids: string[] }): Promise<Entry[]>
+export function api(
+  route: 'export',
+  data: { workspaceId: string; id: string; environment: boolean; revision: string },
+): Promise<{ filename: string; data: object }>
+export function api(route: 'save', data: Workspace): Promise<Pick<Workspace, 'revision' | 'sourceFiles'>>
+export function api(route: 'workspaces'): Promise<WorkspaceInfo[]>
+export function api(
+  route: 'rename-workspace',
+  data: { workspaceId: string; name: string },
+): Promise<Space>
 export async function api(action: string, data: unknown = {}) {
   if (isDemo) return (await import('../demo/workspace')).demoApi(action, data)
   return (await post(action, data)).json()
@@ -28,7 +62,7 @@ export async function run(
   input: Execution | null,
   signal: AbortSignal,
   report: (r: Result) => void,
-): Promise<{ values: Row[]; variables: Row[]; cookies: unknown }> {
+): Promise<RunDone> {
   if (isDemo) return (await import('../demo/requests')).simulate(input, signal, report)
   const response = await post(input ? 'run' : 'example', input, signal)
   const prefix = Number(response.headers.get('X-Postie-Metadata-Length'))
@@ -52,7 +86,7 @@ export async function run(
     const lines = buffer.split('\n')
     buffer = lines.pop()!
     for (const line of lines) {
-      const message = JSON.parse(line)
+      const message: WorkerMessage = JSON.parse(line)
       if (message.error) throw Error(message.error)
       if (message.result) report(message.result)
       if (message.done) return message.done

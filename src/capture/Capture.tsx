@@ -1,6 +1,6 @@
 import { BookmarkPlus, Check, Copy, Info, RefreshCw, X } from 'lucide-react'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { resolveCapture } from '../../server/resolveCapture.js'
+import { resolveCapture } from '../../server/resolveCapture.ts'
 import type { Capture, CaptureSource, Entry, Result, Row } from '../model'
 import { Dropdown } from '../ui/Dropdown'
 import { Conditions, incomplete } from './Conditions'

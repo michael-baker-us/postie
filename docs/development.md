@@ -4,6 +4,8 @@
 
 Use Node.js 22.13 or newer. Run `npm ci` once, then `npm run dev` to serve the app at [127.0.0.1:3210](http://127.0.0.1:3210). Refresh after UI changes and restart the process after server changes. To test the production bundle, use `npm run build` followed by `npm start`.
 
+Postie uses strict TypeScript throughout. Run `npm run typecheck` to check the app, demo, server, CLI, tooling, and tests without building. Node runs the server and scripts directly with type stripping. Use explicit `.ts` extensions for local Node imports and `import type` for types. Keep pre-request and post-response scripts in JavaScript for compatibility with the sandbox and Newman.
+
 ## Repository layout
 
 `src/main.tsx` loads the local workspace and restores its session. `src/app/App.tsx` connects the feature modules. Shared data types and request helpers live in `src/model.ts`, browser HTTP and download code in `src/api.ts`, and stored preferences in `src/preferences.ts`.
@@ -18,6 +20,7 @@ Use Node.js 22.13 or newer. Run `npm ci` once, then `npm run dev` to serve the a
 | `src/tabs/` | Open tabs, groups, pinning, and drag behavior |
 | `src/ui/` | Shared controls, menus, and tooltips |
 | `src/styles/` | Feature styles in the order defined by `src/style.css`. The theme picker module loads the color palettes separately. |
+| `shared/` | API and worker message types shared by the browser and server |
 | `server/` | Local HTTP server, file storage, runner profiles and history, request worker, and Newman CLI |
 | `demo/` | Browser-only sample API, temporary workspace and Pages smoke tests |
 | `tests/`, `e2e/`, `scripts/` | Node tests, Playwright tests, and coverage tooling |
@@ -38,7 +41,7 @@ GitHub Actions runs the tests on pushes to `main` and on pull requests. It also 
 
 ### Browser demo
 
-`npm run build:demo` builds the same editor with an in-memory workspace and the sample data from `server/demo.js`. Preview it with `npx vite preview --outDir dist-demo --base /postie/`. Add `#tour` to the URL to open the guide. `npm run test:demo` verifies the built site under this subpath.
+`npm run build:demo` builds the same editor with an in-memory workspace and the sample data from `server/demo.ts`. Preview it with `npx vite preview --outDir dist-demo --base /postie/`. Add `#tour` to the URL to open the guide. `npm run test:demo` verifies the built site under this subpath.
 
 After checks pass on `main`, GitHub Actions publishes only `dist-demo/` to GitHub Pages. The local workspace and Node server stay out of the published site.
 
@@ -46,4 +49,4 @@ After checks pass on `main`, GitHub Actions publishes only `dist-demo/` to GitHu
 
 Run `npm run coverage` to test both suites with instrumentation. Open `coverage/index.html` for the per-file results or use `coverage/coverage-summary.json` for automation. This run uses the Vite development server and leaves the production build untouched.
 
-Coverage includes every executable JavaScript and TypeScript file in `src/` and `server/`, including files the tests never import. The command requires 100% line and function coverage for every file. Server and CLI files also require 100% of statements and branches. To require all four measures for the client too, run `npm run coverage -- --strict`.
+Coverage includes every executable TypeScript file in `src/` and `server/`, including files the tests never import. The command requires 100% line and function coverage for every file. Server and CLI files also require 100% of statements and branches. To require all four measures for the client too, run `npm run coverage -- --strict`.

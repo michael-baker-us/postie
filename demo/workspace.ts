@@ -1,5 +1,5 @@
-import { development, samples } from '../server/demo.js'
-import { collectionTree } from '../server/collectionTree.js'
+import { development, samples } from '../server/demo.ts'
+import { collectionTree } from '../server/collectionTree.ts'
 import type { Entry, Workspace } from '../src/model'
 import type { Profile } from '../src/runner/profiles'
 import type { HistoryRun } from '../src/runner/changes'

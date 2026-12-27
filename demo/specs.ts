@@ -1,5 +1,5 @@
 import petstore from './petstore.openapi.yaml?raw'
-import { parseSpec, specInfo } from '../server/openapi.js'
+import { parseSpec, specInfo } from '../server/openapi.ts'
 
 const store = new Map([
   [

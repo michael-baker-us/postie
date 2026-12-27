@@ -38,7 +38,7 @@ Select **Tour** in the header to highlight controls in your own workspace. Try a
 
 The [browser demo](https://michael-baker-us.github.io/postie/#tour) runs without installation. It simulates the sample API and its built-in checks. URLs you enter aren't contacted, custom scripts don't execute, and workspace edits and runner history last until you reload. Use sample data here and keep credentials in your local app.
 
-For short recordings of individual features, open `docs/tour/index.html` from a checkout and choose **All demos**.
+For short recordings of individual features, run `npm run build:tour` after installing dependencies, then open `docs/tour/index.html` and choose **All demos**. The regular build also compiles the tour.
 
 ## Local workspaces
 

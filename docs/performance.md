@@ -16,7 +16,7 @@ npm run test:performance -- 10000 --full
 npm run test:performance -- 1000 --browser-run
 ```
 
-For machine-readable output after building, run `node scripts/performance/index.js 1000 5000 > results.jsonl`. Each line describes one size. Progress goes to stderr. Sizes can range from 1 to 20,000.
+For machine-readable output after building, run `node --experimental-strip-types scripts/performance/index.ts 1000 5000 > results.jsonl`. Each line describes one size. Progress goes to stderr. Sizes can range from 1 to 20,000.
 
 ## What the suite checks
 

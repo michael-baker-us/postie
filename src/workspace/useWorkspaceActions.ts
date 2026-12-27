@@ -36,7 +36,6 @@ export function useWorkspaceActions(
     drafts,
     setDrafts,
     saving,
-    changes,
     persist,
     updateDraft,
     removeTabs,

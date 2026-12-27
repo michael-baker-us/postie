@@ -2,12 +2,27 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "strict": true,
+    "noUnusedLocals": true,
+    "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "types": ["node", "vite/client"]
   },
-  "include": ["src"]
+  "include": [
+    "src",
+    "server",
+    "shared",
+    "demo",
+    "scripts",
+    "tests",
+    "e2e",
+    "docs/tour/tour.ts",
+    "*.config.ts"
+  ]
 }

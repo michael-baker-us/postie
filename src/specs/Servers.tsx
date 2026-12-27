@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Dropdown } from '../ui/Dropdown'
 import { serverBase } from './generate'
-import { array, entries, serverURL, text, type Node } from './openapi'
+import { array, entries, serverURL, text } from './openapi'
 import { Description } from './Documentation'
 
 export function useServers(urls: string[], definitions: unknown, label: string) {

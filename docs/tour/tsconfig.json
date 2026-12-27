@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "None",
+    "outDir": "build",
+    "types": [],
+    "strict": true,
+    "noEmitOnError": true
+  },
+  "files": ["tour.ts"]
+}

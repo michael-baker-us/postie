@@ -1,5 +1,5 @@
-import { demo, development, firstRequest, samples } from '../server/demo.js'
-import { resolveCapture } from '../server/resolveCapture.js'
+import { demo, development, firstRequest, samples } from '../server/demo.ts'
+import { resolveCapture } from '../server/resolveCapture.ts'
 import { download } from '../src/api'
 import { contentType } from '../src/editor/contentType'
 import {
@@ -95,7 +95,10 @@ function respond(node: Entry, iteration: number, resolve: (text: string) => stri
     tests: example
       ? [
           { name: 'Status code is 200', passed: code === 200 },
-          { name: 'Products are returned as an array', passed: Array.isArray(data.data) },
+          {
+            name: 'Products are returned as an array',
+            passed: 'data' in data && Array.isArray(data.data),
+          },
         ]
       : [],
     logs: ['Simulated in this tab. Custom scripts are disabled.'],

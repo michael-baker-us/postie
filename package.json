@@ -8,17 +8,19 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "node server/index.js --dev",
-    "build": "tsc --noEmit && vite build",
-    "build:demo": "tsc --noEmit && vite build --mode demo --base ./ --outDir dist-demo",
-    "start": "node server/index.js",
-    "test": "node --test tests/*.test.js",
-    "test:performance": "npm run build && node scripts/performance/index.js",
+    "dev": "npm run build:tour && node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts --dev",
+    "build": "npm run build:tour && npm run typecheck && vite build",
+    "build:demo": "npm run typecheck && vite build --mode demo --base ./ --outDir dist-demo",
+    "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
+    "test": "npm run build:tour && node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "test:performance": "npm run build && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/performance/index.ts",
     "test:ui": "npm run build && playwright test",
-    "test:demo": "npm run build:demo && playwright test --config demo/playwright.config.js",
-    "newman": "node server/cli.js run",
-    "export": "node server/cli.js export",
-    "coverage": "node scripts/coverage.js"
+    "test:demo": "npm run build:demo && playwright test --config demo/playwright.config.ts",
+    "newman": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli.ts run",
+    "export": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli.ts export",
+    "coverage": "npm run build:tour && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/coverage.ts",
+    "typecheck": "tsc --noEmit",
+    "build:tour": "tsc -p docs/tour"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -46,6 +48,12 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@types/istanbul-lib-coverage": "^2.0.6",
+    "@types/istanbul-lib-instrument": "^1.7.8",
+    "@types/istanbul-lib-report": "^3.0.3",
+    "@types/istanbul-reports": "^3.0.4",
+    "@types/node": "^22.20.8",
+    "@types/postman-collection": "^3.5.11",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",

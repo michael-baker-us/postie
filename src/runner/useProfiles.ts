@@ -1,3 +1,4 @@
+import type { RunnerResponses, RunnerInput } from '../../shared/contracts'
 import { useEffect, useRef, useState } from 'react'
 import { api, isDemo } from '../api'
 import { useLocal } from '../preferences'
@@ -45,7 +46,7 @@ export function useProfiles({ workspaceId, root }: Workspace, opened: boolean) {
   ) {
     const report = current ? reports.includes(current.id) : draftReport
     const record = !!current && recorded.includes(current.id)
-    const request = (action: string, extra?: object) =>
+    const request = <A extends keyof RunnerResponses>(action: A, extra?: Omit<RunnerInput, 'action'>) =>
       api('runner', { workspaceId, action, previous: current, ...extra })
 
     function toggleReport() {
@@ -66,7 +67,7 @@ export function useProfiles({ workspaceId, root }: Workspace, opened: boolean) {
       }
     }
     async function save(plan: Plan, name: string, copy: boolean) {
-      const saved: Profile = await request('save', {
+      const saved = await request('save', {
         previous: copy ? undefined : current,
         profile: { ...plan, name },
       })
