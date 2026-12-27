@@ -8,13 +8,12 @@ import { Modal } from '../ui/Modal'
 import { EntryForm } from '../workspace/EntryForm'
 import { Exporter } from '../workspace/Exporter'
 import { Importer } from '../workspace/Importer'
-import { SearchBox } from '../workspace/SearchBox'
+import type { SearchNavigation } from '../search/useSearchTarget'
 import { KeepTabsOption } from '../workspace/SidebarControls'
 import type { WorkspaceState } from '../workspace/useWorkspace'
 import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
 import { WorkspacePicker } from '../workspace/WorkspacePicker'
 import { footerShortcuts } from './footerShortcuts'
-import type { AppProps } from './session'
 import { SettingsPanel } from './SettingsPanel'
 import { ThemePicker } from './Themes'
 import type { AppSettings } from './useSettings'
@@ -30,7 +29,6 @@ const labels: Record<string, string> = {
   delete: 'Delete',
   import: 'Import',
   export: 'Export for Newman',
-  search: 'Search Postie',
   run: 'Collection Runner',
   themes: 'Color theme',
   settings: 'Settings',
@@ -56,18 +54,19 @@ const shortcuts = [
 ]
 
 type Props = {
+  search: SearchNavigation
   workspace: WorkspaceState
   actions: WorkspaceActions
   requests: Requests
   settings: AppSettings
   running: boolean
   setRunning: (running: boolean) => void
-  switchTo: AppProps['switchTo']
+  switchWorkspace: (workspace: WorkspaceState['ws']) => void
 }
 
 export function AppDialogs(props: Props) {
   const { dialog, close } = props.actions
-  if (!dialog || dialog === 'capture') return null
+  if (!dialog || dialog === 'capture' || dialog === 'search') return null
   return (
     <Modal name={dialog} title={labels[dialog]} close={close} wide={dialog === 'run'}>
       <DialogContent {...props} />
@@ -76,17 +75,17 @@ export function AppDialogs(props: Props) {
 }
 
 function DialogContent({
+  search,
   workspace,
   actions,
   requests,
   settings,
   running,
   setRunning,
-  switchTo,
+  switchWorkspace,
 }: Props) {
   const {
     ws,
-    items,
     folders,
     env,
     environment,
@@ -95,16 +94,14 @@ function DialogContent({
     changes,
     workspaceName,
     renameWorkspace,
-    history,
-    variables,
     message,
     navigation,
   } = workspace
-  const { active, open, tabBehavior, tabState } = workspace.tabs
+  const { open, tabBehavior } = workspace.tabs
   const { section, changeCollectionView } = navigation
   const { dialog, close, action, target, importFiles } = actions
   const { config, theme } = settings
-  const { busy, execute, results, cookies } = requests
+  const { busy, execute, cookies } = requests
   if (isDemo && ['import', 'export', 'workspace', 'local'].includes(dialog))
     return (
       <div className="form">
@@ -128,11 +125,10 @@ function DialogContent({
   switch (dialog) {
     case 'import':
       return <Importer importFiles={importFiles} />
-    case 'search':
-      return <SearchBox items={items} open={open} />
     case 'run':
       return (
         <Runner
+          initial={search.target?.kind === 'runner' ? search.target : undefined}
           ws={ws}
           group={target && folders.find(({ node }) => node.id === target.id)}
           env={env}
@@ -255,19 +251,7 @@ function DialogContent({
           busy={busy || running || !!changes.pending}
           close={close}
           rename={renameWorkspace}
-          switchTo={(next) =>
-            switchTo(next, {
-              ws,
-              drafts,
-              tabs: tabState,
-              active,
-              history,
-              results,
-              cookies: cookies.current,
-              variables: variables.current,
-              stacks: changes.stacks,
-            })
-          }
+          switchTo={switchWorkspace}
         />
       )
     case 'themes':

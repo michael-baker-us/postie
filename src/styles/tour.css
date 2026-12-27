@@ -30,16 +30,26 @@
   background: var(--tint);
 }
 /* Above the mobile sidebar (12), below footer hints (15) and menus (16–17). */
+.tourShade,
+.tourPeer,
 .tourRing,
 .tourCard {
   position: fixed;
 }
+.tourShade,
+.tourPeer,
 .tourRing {
   pointer-events: none;
   z-index: 13;
+}
+.tourShade {
+  inset: 0;
+  background: #10172850;
+}
+.tourPeer,
+.tourRing {
   border-radius: 9px;
   border: 2px solid var(--orange);
-  box-shadow: 0 0 0 100vmax #10172850;
 }
 .tourCard {
   z-index: 14;
@@ -81,6 +91,43 @@
   line-height: 1.55;
   color: var(--mid);
   margin: 0;
+}
+.tourLegend,
+.tourHistory {
+  font-size: 12px;
+  color: var(--mid);
+  margin-top: 10px;
+}
+.tourLegend,
+.tourLegend span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tourLegend {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.tourLegend svg {
+  color: var(--blue);
+}
+.tourLegend i {
+  border-radius: 50%;
+}
+.tourHistory {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 10px;
+}
+.tourHistory span:nth-of-type(odd) {
+  font-weight: 600;
+  color: var(--text);
+}
+.tourHistory span:nth-of-type(even) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tourCard small {
   display: none;
@@ -153,11 +200,6 @@
     font-size: 0;
     gap: 0;
   }
-  header .search {
-    width: auto;
-    font-size: 0;
-    gap: 0;
-  }
   .demoNotice {
     font-size: 11px;
     gap: 6px;
@@ -176,6 +218,12 @@
   header :is(.vr, .changeButtons) {
     display: none;
   }
+  .app:has(.tourCard[data-history]) header .changeButtons {
+    display: flex;
+  }
+  .app:has(.tourCard[data-history]) header .soft {
+    display: none;
+  }
   footer {
     padding-inline: 3px;
     gap: 0;
@@ -191,6 +239,10 @@
     inset-block: 0;
     z-index: 12;
     box-shadow: 4px 0 12px #0001;
+  }
+  /* Keep both ends of a tab-to-tree comparison visible on a phone. */
+  .app:has(.tourCard[data-section='Tabs and Collections']) .layout > :is(aside, nav) {
+    inset-block-start: var(--tab-strip-height);
   }
   .layout > aside {
     left: 64px;

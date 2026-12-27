@@ -34,6 +34,8 @@ const history = new Map<string, HistoryRun[]>()
 function runner({ action, previous, profile, summary }: RunnerAction) {
   const id = previous?.id ?? crypto.randomUUID()
   switch (action) {
+    case 'search':
+      return [...profiles.values()].map((profile) => ({ profile, runs: history.get(profile.id) ?? [] }))
     case 'list':
       return [...profiles.values()]
     case 'save': {

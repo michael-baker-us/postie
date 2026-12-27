@@ -38,11 +38,13 @@ export function Popover({
   title,
   close,
   children,
+  anchor,
 }: {
   name: PopoverName
   title: string
   close: () => void
   children: ReactNode
+  anchor?: React.RefObject<HTMLElement | null>
 }) {
   const ref = useRef<HTMLElement>(null)
   const dismiss = useRef(close)
@@ -50,7 +52,8 @@ export function Popover({
   const choices = name === 'new' || name === 'more' || name === 'env'
   useLayoutEffect(() => {
     const panel = ref.current!
-    const button = document.querySelector<HTMLButtonElement>(`button[aria-controls="${panel.id}"]`)
+    const button =
+      anchor?.current ?? document.querySelector<HTMLButtonElement>(`button[aria-controls="${panel.id}"]`)
     if (!button) return dismiss.current()
     const previous = document.activeElement
     const gap = 6,
@@ -76,6 +79,7 @@ export function Popover({
     }
     place()
     const focus =
+      anchor?.current?.querySelector('input') ??
       panel.querySelector<HTMLElement>('[aria-current="true"]') ??
       panel.querySelector<HTMLElement>('.choices button:enabled, input[type="search"]') ??
       panel
@@ -90,11 +94,17 @@ export function Popover({
       if (event.key !== 'Escape' || event.isComposing) return
       event.preventDefault()
       dismiss.current()
+      if (anchor?.current?.contains(previous)) {
+        focus.blur()
+        return
+      }
       const origin =
         previous instanceof HTMLElement && previous !== document.body && previous.isConnected
           ? previous
-          : button
-      origin.focus({ preventScroll: true })
+          : anchor
+            ? undefined
+            : button
+      origin?.focus({ preventScroll: true })
     }
     const controller = new AbortController()
     const options = { capture: true, signal: controller.signal }
@@ -116,12 +126,12 @@ export function Popover({
       controller.abort()
       observer.disconnect()
     }
-  }, [name])
+  }, [name, anchor])
 
   return (
     <section
       id={'popup-' + name}
-      role="dialog"
+      role={anchor ? 'region' : 'dialog'}
       aria-label={title}
       ref={ref}
       tabIndex={-1}

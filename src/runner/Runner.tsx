@@ -14,7 +14,7 @@ import { NumberField, useNumberField } from '../ui/NumberField'
 import { detailLabels, directions, RunOrder, useRunOrder } from './RunOrder'
 import { useRunFile } from './RunFile'
 import { useProfiles } from './useProfiles'
-import { layoutOf, type Plan } from './profiles'
+import { layoutOf, type Plan, type Profile } from './profiles'
 import { ProfileBar } from './ProfileBar'
 import { RunHistory } from './RunHistory'
 import { useCollectionRun, type Execute } from './useCollectionRun'
@@ -22,6 +22,7 @@ import { RunResults } from './RunResults'
 import { useReport, ReportPreview } from './report/ReportPreview'
 
 type RunnerProps = {
+  initial?: { profile: Profile; start?: number }
   ws: Workspace
   env: string
   group?: Info
@@ -31,11 +32,12 @@ type RunnerProps = {
   running: (value: boolean) => void
 }
 export function Runner(props: RunnerProps) {
-  const library = useProfiles(props.ws)
+  const library = useProfiles(props.ws, props.initial?.profile)
   return <RunSession key={library.session} {...props} library={library} />
 }
 
 function RunSession({
+  initial,
   ws,
   env,
   group,
@@ -46,7 +48,7 @@ function RunSession({
   library,
 }: RunnerProps & { library: ReturnType<typeof useProfiles> }) {
   const { current } = library
-  const [showHistory, setShowHistory] = useState(false)
+  const [showHistory, setShowHistory] = useState(library.session === 0 && initial?.start != null)
   const [collectionId, setCollectionId] = useState(
     current?.collectionId ?? group?.parents[0]?.id ?? group?.node.id ?? '',
   )
@@ -126,6 +128,7 @@ function RunSession({
   if (showHistory)
     return (
       <RunHistory
+        initialStart={library.session === 0 ? initial?.start : undefined}
         name={current!.name}
         requests={order.requests}
         load={library.history}

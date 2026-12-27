@@ -4,56 +4,7 @@ import type { Entry } from '../model'
 import type { WorkspaceState } from '../workspace/useWorkspace'
 import { ShortcutKey } from './footerShortcuts'
 import { tourSteps } from './tourSteps'
-
-function visible(selector: string) {
-  const el = document.querySelector<HTMLElement>(selector)
-  if (!el || el.closest('.minimized')) return
-  const rect = el.getBoundingClientRect()
-  if (
-    rect.width &&
-    rect.height &&
-    rect.right > 0 &&
-    rect.left < innerWidth &&
-    rect.bottom > 0 &&
-    rect.top < innerHeight
-  )
-    return el
-}
-
-// Anchor to the actual control, including after a pane resize or a change of UI scale.
-function position(card: HTMLElement, ring: HTMLElement, target?: HTMLElement) {
-  const w = card.offsetWidth,
-    h = card.offsetHeight
-  const bound = (value: number, max: number) => Math.max(10, Math.min(value, max - 10))
-  const x = (innerWidth - w) / 2,
-    y = (innerHeight - h) / 2
-  ring.hidden = !target
-  let left = x,
-    top = y
-  if (target) {
-    const r = target.getBoundingClientRect()
-    Object.assign(ring.style, {
-      left: r.left - 4 + 'px',
-      top: r.top - 4 + 'px',
-      width: r.width + 8 + 'px',
-      height: r.height + 8 + 'px',
-    })
-    left = r.left + (r.width - w) / 2
-    top = r.bottom + 18
-    if (top + h > innerHeight - 10) {
-      if (r.top >= h + 28) {
-        // Reserve space for footer hints before they open so hovering never moves the guide.
-        const footer = target.closest('footer')
-        top = r.top - h - (footer ? 4 * footer.offsetHeight : 18)
-      } else {
-        top = r.top + (r.height - h) / 2
-        left = r.left > x ? r.left - w - 18 : r.right + 18
-      }
-    }
-  }
-  card.style.left = bound(left, innerWidth - w) + 'px'
-  card.style.top = bound(top, innerHeight - h) + 'px'
-}
+import { position, targetFor, visible } from './tourPosition'
 
 export function GuidedTour({
   workspace,
@@ -78,6 +29,8 @@ export function GuidedTour({
   const [menu, setMenu] = useState(false)
   const card = useRef<HTMLDivElement>(null)
   const ring = useRef<HTMLDivElement>(null)
+  const peer = useRef<HTMLDivElement>(null)
+  const shade = useRef<HTMLDivElement>(null)
   const step = steps[index]
   const action = step.action
   function finish() {
@@ -86,7 +39,7 @@ export function GuidedTour({
   }
   function move(delta: number) {
     let next = index + delta
-    while (steps[next] && !visible(steps[next].target)) next += delta
+    while (steps[next] && !targetFor(steps[next])) next += delta
     if (steps[next]) setIndex(next)
     else if (delta > 0) finish()
   }
@@ -94,12 +47,17 @@ export function GuidedTour({
     if (paused) return
     const panel = card.current!
     const highlight = ring.current!
-    const update = () => position(panel, highlight, menu ? undefined : visible(step.target))
+    const update = () =>
+      position(panel, highlight, peer.current!, shade.current!, menu ? undefined : step)
     update()
     const observer = new ResizeObserver(update)
     observer.observe(panel)
-    const target = visible(step.target)
+    const target = targetFor(step)
     if (target) observer.observe(target)
+    const related = visible(step.related)
+    if (related) observer.observe(related)
+    const tree = document.querySelector('.treeview')
+    if (tree && step.related) observer.observe(tree)
     window.addEventListener('resize', update)
     document.addEventListener('scroll', update, true)
     function keydown(event: KeyboardEvent) {
@@ -130,8 +88,18 @@ export function GuidedTour({
   const last = index === steps.length - 1
   return (
     <>
+      <div className="tourShade" ref={shade} aria-hidden="true" />
+      <div className="tourPeer" ref={peer} aria-hidden="true" />
       <div className="tourRing" ref={ring} aria-hidden="true" />
-      <div className="tourCard" role="dialog" aria-label="Postie tour" ref={card} tabIndex={-1}>
+      <div
+        className="tourCard"
+        data-section={step.section}
+        data-history={(step.history && !menu) || undefined}
+        role="dialog"
+        aria-label="Postie tour"
+        ref={card}
+        tabIndex={-1}
+      >
         <div className="tourRow">
           <Compass size={16} />
           <strong>Postie tour</strong>
@@ -168,6 +136,7 @@ export function GuidedTour({
               {step.shortcut && <ShortcutKey action={step.shortcut} />}
             </h2>
             <p>{step.text}</p>
+            {step.detail}
             {step.example && <code>{step.example}</code>}
             {action && (
               <button

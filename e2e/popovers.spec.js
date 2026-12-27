@@ -1,7 +1,7 @@
 import { expect, test } from './test'
 
 async function anchored(page, trigger, title, align = 'right', up = false) {
-  const panel = page.getByRole('dialog', { name: title })
+  const panel = page.getByRole(title === 'Search Postie' ? 'region' : 'dialog', { name: title })
   await expect(panel).toBeVisible()
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('.backdrop')).toHaveCount(0)
@@ -64,7 +64,7 @@ test('search opens under the header with keyboard navigation and returns focus o
   page,
 }) => {
   await page.goto('/')
-  const search = page.locator('header .search')
+  const search = page.locator('header .search input')
   const input = page.getByRole('combobox', { name: 'Search Postie' })
   const url = page.getByLabel('Request URL')
   await url.focus()
@@ -74,7 +74,7 @@ test('search opens under the header with keyboard navigation and returns focus o
   await input.fill('product')
   await page.screenshot({
     path: 'test-results/search-popover.png',
-    clip: { x: 444, y: 0, width: 552, height: 407 },
+    clip: { x: 310, y: 0, width: 820, height: 680 },
   })
   await page.keyboard.press('Escape')
   await expect(url).toBeFocused()
@@ -86,7 +86,8 @@ test('search opens under the header with keyboard navigation and returns focus o
   )
   await page.keyboard.press('Enter')
   await expect(page.locator('.filetab.current')).toContainText('Get all orders')
-  await expect(input).toHaveCount(0)
+  await expect(input).toHaveAttribute('aria-expanded', 'false')
+  await expect(input).toHaveValue('')
 })
 
 test('toolbar actions follow their triggers, flip above the footer and stay inside small windows', async ({

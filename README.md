@@ -28,6 +28,7 @@ Open [Postie](http://127.0.0.1:3210) and select **Tour** in the header, or try *
 
 ## Things to try
 
+- **Find a request from a clue.** Press Cmd+K or Ctrl+K and try a response value, a YAML path, or `in:console status:4xx`.
 - **Make room for JSON.** Drag the divider, toggle back to 50/50, and pin related tabs together.
 - **Chain requests.** Use conditions to pick a value from a response and reuse it as a variable in the next request.
 - **Catch regressions.** Run a saved test sequence with CSV or JSON data. Track response times, compare failures in an offline HTML report, or run tests in CI with Newman.

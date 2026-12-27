@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { api, isDemo } from './api'
 import { App } from './app/App'
+import type { Destination } from './search/query'
 import type { Session } from './app/session'
 import type { Workspace } from './model'
 import { read } from './preferences'
@@ -9,7 +10,11 @@ import './style.css'
 
 function WorkspaceHost({ initial }: { initial: Workspace }) {
   const sessions = useRef(new Map<string, Session>())
-  const [current, setCurrent] = useState<{ workspace: Workspace; session?: Session }>({
+  const [current, setCurrent] = useState<{
+    workspace: Workspace
+    session?: Session
+    destination?: Destination
+  }>({
     workspace: initial,
   })
   const id = current.workspace.workspaceId
@@ -19,7 +24,7 @@ function WorkspaceHost({ initial }: { initial: Workspace }) {
     sessionStorage.setItem('postie.workspace', id)
   }, [id])
 
-  function switchTo(workspace: Workspace, previous: Session) {
+  function switchTo(workspace: Workspace, previous: Session, destination?: Destination) {
     sessions.current.set(previous.ws.workspaceId, previous)
     let session = sessions.current.get(workspace.workspaceId)
     sessions.current.delete(workspace.workspaceId)
@@ -29,13 +34,15 @@ function WorkspaceHost({ initial }: { initial: Workspace }) {
         workspace = { ...session.ws, workspaceName: workspace.workspaceName }
       else session = undefined
     }
-    setCurrent({ workspace, session })
+    setCurrent({ workspace, session, destination })
   }
   return (
     <App
       key={id}
       initial={current.workspace}
       session={current.session}
+      sessions={sessions.current}
+      destination={current.destination}
       switchTo={switchTo}
       inactiveDrafts={[...sessions.current.values()].some(
         (session) => Object.keys(session.drafts).length > 0,

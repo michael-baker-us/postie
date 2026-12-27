@@ -359,3 +359,119 @@ test('trend scales preserve zero, missing measurements, fractional rates and eve
   assert.equal(series(rows, 'p95').median, null)
   assert.equal(series([{ failureRate: 99 }], 'failureRate').max, 100)
 })
+
+test('workspace search ranks titles, combines fields, treats URLs and punctuation literally, and filters by source', async () => {
+  const { workspaceDocuments } = await load('search/documents.ts')
+  const { search } = await load('search/query.ts')
+  const request = {
+    method: 'POST',
+    url: 'https://test.local/v1/items?q=a.b',
+    header: [{ key: 'Accept', value: 'application/json' }],
+    body: { mode: 'formdata', formdata: [{ key: 'title', value: 'Summer sale' }] },
+  }
+  const ws = {
+    workspaceName: 'Store team',
+    collections: [
+      {
+        id: 'root',
+        name: 'Store',
+        item: [
+          { id: 'prefix', name: 'Update stock', request },
+          { id: 'exact', name: 'Update', request },
+        ],
+      },
+    ],
+    environments: [],
+  }
+  const library = workspaceDocuments(ws, {
+    tabs: { pinned: [{ name: 'Fulfilment', tabs: ['exact'] }], tabs: ['prefix'] },
+  })
+  const find = (query, sources = []) =>
+    search([library], query, sources).groups.flatMap(([, hits]) => hits)
+  assert.deepEqual(
+    find('Update', ['Requests']).map((hit) => hit.title),
+    ['Update', 'Update stock'],
+  )
+  assert.equal(find('workspace:"Store team" in:tab is:pinned fulfilment')[0].title, 'Update')
+  assert.equal(find('is:grouped method:get').length, 0)
+  assert.equal(find('https://test.local/v1/items?q=a.b', ['Requests']).length, 2)
+  assert.equal(find('https://test.local/v1/items?q=axb').length, 0)
+  assert.equal(find('in:requests "Summer sale" store accept')[0].destination.tab, 'Body')
+  assert.equal(find('store "sale Summer"').length, 0)
+  assert.equal(find('in:requests in:tabs update', ['Collections']).length, 0)
+})
+
+test('search omits credentials and redacts marked variables echoed in free text', async () => {
+  const { workspaceDocuments } = await load('search/documents.ts')
+  const { search } = await load('search/query.ts')
+  const request = {
+    method: 'POST',
+    url: 'https://user:privateHttp@test.local/path?api_key=privateQuery',
+    header: [
+      { key: 'Authorization', value: 'privateHeader' },
+      { key: 'Cookie', value: 'privateCookie' },
+    ],
+    auth: { type: 'bearer', bearer: [{ key: 'token', value: 'privateAuth' }] },
+    body: { mode: 'raw', raw: '{"password":"privateBody","color":"blue"}' },
+  }
+  const ws = {
+    workspaceName: 'Local',
+    collections: [{ id: 'r', name: 'Request', request }],
+    environments: [
+      {
+        id: 'env',
+        name: 'Test',
+        values: [
+          { key: 'access', type: 'secret', value: 'privateMarked' },
+          { key: 'pin', secret: true, value: 'privatePin' },
+          { key: 'region', value: 'Baltimore' },
+        ],
+      },
+    ],
+  }
+  const library = workspaceDocuments(ws, {
+    history: [
+      {
+        method: 'POST',
+        url: 'https://test.local/privateMarked',
+        logs: ['success privatePin, Bearer privateBearer'],
+        snapshot: ws.collections[0],
+        name: 'Request',
+      },
+    ],
+  })
+  const find = (text) => search([library], text, [])
+  assert.equal(find('private').total, 0)
+  assert.equal(find('access').total, 1)
+  assert.equal(find('Baltimore').total, 1)
+  assert.match(find('blue').groups[0][1][0].detail, /\[redacted\]/)
+  assert.doesNotMatch(find('success').groups[0][1][0].detail, /private/)
+})
+
+test('missing response status and URL still leave errors searchable', async () => {
+  const { workspaceDocuments } = await load('search/documents.ts')
+  const { search } = await load('search/query.ts')
+  const entry = {
+    id: 'r',
+    name: 'Unsent request',
+    description: { content: 'Important checkout flow' },
+    request: { method: 'GET', url: '{{host}}', header: [] },
+  }
+  const error = {
+    id: 'r',
+    name: entry.name,
+    method: 'GET',
+    error: 'before script failed',
+    tests: [],
+    logs: [],
+    headers: [],
+  }
+  const library = workspaceDocuments(
+    { workspaceName: 'Local', collections: [entry], environments: [] },
+    { history: [{ ...error, snapshot: entry }], results: { r: error } },
+  )
+  const results = search([library], 'status:error "before script failed"', [])
+  assert.equal(results.total, 3)
+  assert.equal(results.bySource.get('Responses')[0].destination.tab, 'Test Results')
+  assert.equal(search([library], 'checkout', []).total, 1)
+})

@@ -75,13 +75,6 @@
     gap: 0;
   }
 }
-@container viewport (max-width: 1300px) {
-  header .search {
-    position: static;
-    transform: none;
-    width: 23vw;
-  }
-}
 @container viewport (max-width: 1020px) {
   nav {
     width: 64px;
@@ -120,14 +113,6 @@
   }
   header {
     gap: 5px;
-  }
-  header .search {
-    flex-shrink: 1;
-  }
-}
-@container viewport (max-width: 760px) {
-  header .search kbd {
-    display: none;
   }
 }
 @container viewport (max-height: 740px) {

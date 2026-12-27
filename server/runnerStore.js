@@ -71,7 +71,7 @@ function metrics({ count, failures, tests, passed, average, p95, failureRate }) 
   return values
 }
 
-function snapshot({ start, duration, state, iterations, total, requests }) {
+function aggregate({ start, duration, state, iterations, total }) {
   if (
     ![start, duration, iterations].every(Number.isFinite) ||
     !['Complete', 'Failed', 'Stopped', 'Error'].includes(state)
@@ -83,7 +83,15 @@ function snapshot({ start, duration, state, iterations, total, requests }) {
     state,
     iterations,
     total: metrics(total),
-    requests: Object.fromEntries(Object.entries(requests).map(([id, entry]) => [id, metrics(entry)])),
+  }
+}
+
+function snapshot(run) {
+  return {
+    ...aggregate(run),
+    requests: Object.fromEntries(
+      Object.entries(run.requests).map(([id, entry]) => [id, metrics(entry)]),
+    ),
   }
 }
 
@@ -101,6 +109,15 @@ export function runnerStore(root, { action, previous, profile, summary, source }
     entries.set(data.id, { file, data })
   }
   if (action === 'list') return [...entries.values()].map((entry) => entry.data)
+  // Read all summaries in one pass. Keep version trees and request-level metrics out of search.
+  if (action === 'search') {
+    const local = directory(root, '.local', false)
+    return [...entries.values()].map(({ data: profile, file: config }) => {
+      const file = path.join(local, profile.id + '.history.yaml')
+      const runs = stat(file) ? read(file).map(aggregate) : []
+      return { profile, file: 'runs/' + config, runs }
+    })
+  }
   const current = entries.get(previous?.id)
   if ((previous || action !== 'save') && (!current || !isDeepStrictEqual(previous, current.data)))
     throw Error('Run configuration changed on disk. Reopen the runner to refresh it.')

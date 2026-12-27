@@ -160,8 +160,8 @@ export function useChangeHistory(
     lock.current = true
     setPending(restoring ? 'restore' : 'save')
     try {
-      const { revision } = await api('save', next)
-      return { ...next, revision }
+      const { revision, sourceFiles } = await api('save', next)
+      return { ...next, revision, sourceFiles }
     } finally {
       lock.current = false
       setPending(null)

@@ -1,22 +1,10 @@
+import { hidden, mask, sensitive } from '../../redaction'
 import type { Result, Row } from '../../model'
 import { displaySize, methods } from '../../model'
 import { outcome } from '../metrics'
 
 // All runtime text, including test names and error messages, is untrusted.
 // Never insert a response as markup, even when its content type is HTML.
-const sensitive =
-  /authorization|cookie|token|password|passwd|secret|api[-_]?key|signature|session[-_]?id|^key$/i
-const hidden = '[redacted]'
-
-function mask(value: string) {
-  return value
-    .replace(/(https?:\/\/)[^/\s@]+@/gi, '$1[redacted]@')
-    .replace(/\b(Bearer|Basic)\s+[^\s"',;]+/gi, '$1 [redacted]')
-    .replace(/(^|[?&#;\s])([^?&#;=\s]+)=([^&#;\s]*)/g, (match, prefix, key) =>
-      sensitive.test(key) ? prefix + key + '=' + hidden : match,
-    )
-}
-
 export function text(value: string) {
   return mask(String(value ?? ''))
     .replaceAll('&', '&amp;')

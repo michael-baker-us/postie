@@ -112,17 +112,17 @@ export function workspaces(home) {
     return { ...entry, name }
   }
 
-  function open(id = 'default', restore = false) {
+  function open(id = 'default', restore = false, readOnly = false) {
     // Only use paths discovered on disk. The client supplies an ID, never a path.
     const entry = find(id, restore)
-    const db = entry.id === 'default' ? primary : storage(entry.root, { seedSamples: false })
+    const db = entry.id === 'default' ? primary : storage(entry.root, { seedSamples: false, readOnly })
     return {
       runner: (input) => runnerStore(entry.root, input),
       load: () => ({ ...db.load(), workspaceId: entry.id, workspaceName: entry.name }),
       save: (data) => {
         if (data.root && data.root !== entry.root)
           throw Error('Workspace location changed. Reload before saving.')
-        return db.save(data)
+        return db.saveWithFiles(data)
       },
     }
   }

@@ -118,8 +118,8 @@ test('scratch request history, save as, console, search and clear', async ({ pag
   await button(p.locator('.console'), 'Clear').click()
   await expect(p.locator('.history')).toHaveCount(0)
   await shortcut(p, 'k')
-  await dialog(p).getByRole('combobox').fill('Stored')
-  await dialog(p).locator('.found').first().click()
+  await p.getByRole('combobox', { name: 'Search Postie' }).fill('Stored')
+  await p.locator('#popup-search .found').first().click()
   await expect(p.locator('.crumbs strong')).toHaveText('Stored')
 })
 test('import accepts keyboard access, invalid JSON recovery, and dropped files', async ({ page: p }) => {

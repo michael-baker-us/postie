@@ -8,14 +8,13 @@ import {
   Keyboard,
   Play,
   Plus,
-  Search,
   Settings,
   SquareTerminal,
 } from 'lucide-react'
 import { SplitControls } from '../editor/SplitControls'
 import { isDemo } from '../api'
 import type { Action } from '../model'
-import { cmd, mod } from '../ui/ControlTooltip'
+import { mod } from '../ui/ControlTooltip'
 import type { Popup } from '../ui/Popover'
 import { ChangeButtons } from '../workspace/changeHistory'
 import { FooterButton, SidebarButton, SidebarControls } from '../workspace/SidebarControls'
@@ -24,6 +23,7 @@ import { ThemeButtons } from './Themes'
 import type { AppSettings } from './useSettings'
 
 export function Header({
+  children,
   tour,
   toggleTour,
   workspaceName,
@@ -33,6 +33,7 @@ export function Header({
   action,
   theme,
 }: {
+  children: React.ReactNode
   tour: boolean
   toggleTour: () => void
   workspaceName: string
@@ -44,61 +45,58 @@ export function Header({
 }) {
   return (
     <header>
-      <div className="brand">
-        <img src={import.meta.env.BASE_URL + 'postie.svg'} />
-        Postie
+      <div className="headerActions">
+        <div className="brand">
+          <img src={import.meta.env.BASE_URL + 'postie.svg'} />
+          Postie
+        </div>
+        <div className="vr" />
+        <button
+          className="workspace"
+          aria-label={'Switch workspace · ' + workspaceName}
+          data-tip={workspaceName}
+          {...popup('workspace')}
+        >
+          <FolderOpen size={16} />
+          <span>{workspaceName}</span>
+          <ChevronDown size={14} />
+        </button>
+        <ChangeButtons changes={changes} disabled={historyBlocked} />
+        <button className="soft" {...popup('new')}>
+          <Plus />
+          New
+        </button>
+        <button
+          data-tip="Import"
+          aria-keyshortcuts={mod + '+I'}
+          className="soft"
+          onClick={() => action('import')}
+        >
+          <ArrowDownToLine />
+          Import
+        </button>
       </div>
-      <div className="vr" />
-      <button
-        className="workspace"
-        aria-label={'Switch workspace · ' + workspaceName}
-        data-tip={workspaceName}
-        {...popup('workspace')}
-      >
-        <FolderOpen size={16} />
-        <span>{workspaceName}</span>
-        <ChevronDown size={14} />
-      </button>
-      <ChangeButtons changes={changes} disabled={historyBlocked} />
-      <button className="soft" {...popup('new')}>
-        <Plus />
-        New
-      </button>
-      <button
-        data-tip="Import"
-        aria-keyshortcuts={mod + '+I'}
-        className="soft"
-        onClick={() => action('import')}
-      >
-        <ArrowDownToLine />
-        Import
-      </button>
-      <div className="spacer" />
-      <button className="search" {...popup('search')}>
-        <Search />
-        Search Postie
-        <div className="spacer" />
-        <kbd>{cmd} K</kbd>
-      </button>
-      <div className="spacer" />
-      <button
-        className="tourTrigger"
-        data-tip=""
-        aria-label="Guided tour"
-        aria-expanded={tour}
-        onClick={toggleTour}
-      >
-        <Compass size={16} /> <span>Tour</span>
-      </button>
-      <button className="runner" onClick={() => action('run')}>
-        <Play size={15} />
-        Runner
-      </button>
-      <div className="vr" />
-      <ThemeButtons theme={theme} trigger={popup('themes')} />
-      <button data-tip="" aria-label="Settings" aria-keyshortcuts={mod + '+,'} {...popup('settings')}>
-        <Settings size={16} />
-      </button>
+      {children}
+      <div className="headerActions">
+        <button
+          className="tourTrigger"
+          data-tip=""
+          aria-label="Guided tour"
+          aria-expanded={tour}
+          onClick={toggleTour}
+        >
+          <Compass size={16} /> <span>Tour</span>
+        </button>
+        <button className="runner" onClick={() => action('run')}>
+          <Play size={15} />
+          Runner
+        </button>
+        <div className="vr" />
+        <ThemeButtons theme={theme} trigger={popup('themes')} />
+        <button data-tip="" aria-label="Settings" aria-keyshortcuts={mod + '+,'} {...popup('settings')}>
+          <Settings size={16} />
+        </button>
+      </div>
     </header>
   )
 }

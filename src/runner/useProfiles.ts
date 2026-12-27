@@ -6,14 +6,14 @@ import type { Profile, Plan } from './profiles'
 import type { HistoryRun } from './changes'
 import type { Summary } from './metrics'
 
-export function useProfiles({ workspaceId, root }: Workspace) {
+export function useProfiles({ workspaceId, root }: Workspace, initial?: Profile) {
   const [profiles, setProfiles] = useState<Profile[]>([])
-  const [current, setCurrent] = useState<Profile>()
+  const [current, setCurrent] = useState<Profile | undefined>(initial)
   const [session, setSession] = useState(0)
   const [error, setError] = useState('')
   const [recorded, setRecorded] = useLocal<string[]>('runner.record.' + root, [])
   const [reports, setReports] = useLocal<string[]>('runner.reports.' + root, [])
-  const [report, setReport] = useState(false)
+  const [report, setReport] = useState(!!initial && reports.includes(initial.id))
   const record = !!current && recorded.includes(current.id)
 
   useEffect(() => {

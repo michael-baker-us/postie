@@ -1,3 +1,4 @@
+import type { Destination } from '../search/query'
 import type { Entry, RecordLine, Result, Row, Workspace } from '../model'
 import type { TabState } from '../tabs/tabGroups'
 import type { ChangeStacks } from '../workspace/changeHistory'
@@ -18,6 +19,8 @@ export type Session = {
 export type AppProps = {
   initial: Workspace
   session?: Session
-  switchTo: (workspace: Workspace, current: Session) => void
+  sessions: ReadonlyMap<string, Session>
+  destination?: Destination
+  switchTo: (workspace: Workspace, current: Session, destination?: Destination) => void
   inactiveDrafts: boolean
 }

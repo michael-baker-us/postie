@@ -20,7 +20,7 @@ test('Postie handles its shortcuts before an embedded browser claims unhandled k
   await press(page, 5)
   await expect(page.locator('.console')).toBeVisible()
   await page.keyboard.press('ControlOrMeta+KeyK')
-  await expect(page.getByRole('dialog', { name: 'Search Postie' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Search Postie' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.keyboard.press('ControlOrMeta+KeyB')
   await page.keyboard.press('ControlOrMeta+Shift+KeyK')

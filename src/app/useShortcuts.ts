@@ -22,7 +22,15 @@ export function useShortcuts(
         }
         return
       }
-      if (dialog || e.shiftKey || e.metaKey === e.ctrlKey) return
+      if (e.shiftKey || e.metaKey === e.ctrlKey) return
+      if (dialog === 'search' && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        const input = document.querySelector<HTMLInputElement>('header .search input')
+        input?.focus()
+        input?.select()
+        return
+      }
+      if (dialog) return
       if (e.altKey) {
         if (footer.current) runFooterShortcut(e, footer.current)
         return

@@ -8,13 +8,14 @@ import { resolveVersions, type ComparableRun, type HistoryRun } from './changes'
 import { RunComparison } from './RunComparison'
 
 type Props = {
+  initialStart?: number
   name: string
   requests: Info[]
   load: (clear: boolean) => Promise<HistoryRun[]>
   back: () => void
 }
 
-export function RunHistory({ name, requests, load, back }: Props) {
+export function RunHistory({ initialStart, name, requests, load, back }: Props) {
   const [runs, setRuns] = useState<HistoryRun[]>()
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -32,7 +33,15 @@ export function RunHistory({ name, requests, load, back }: Props) {
     setConfirm(false)
     setError('')
     try {
-      setRuns(resolveVersions(await load(clear)))
+      const records = resolveVersions(await load(clear))
+      if (initialStart != null)
+        setIndex(
+          Math.max(
+            0,
+            records.findIndex((r) => r.start === initialStart),
+          ),
+        )
+      setRuns(records)
     } catch (e) {
       setError(String(e))
     }

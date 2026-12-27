@@ -8,6 +8,8 @@ import { Editor } from '../editor/Editor'
 import { Response } from '../editor/Response'
 import { useRequests } from '../editor/useRequests'
 import { VariableProvider } from '../editor/Variables'
+import { SearchBox } from '../search/SearchBox'
+import { useSearchTarget } from '../search/useSearchTarget'
 import { TabStrip } from '../tabs/TabStrip'
 import { ControlTooltip } from '../ui/ControlTooltip'
 import { popoverTrigger, type PopoverName } from '../ui/Popover'
@@ -100,6 +102,25 @@ export function App(props: AppProps) {
     updateDraft(next, info?.node)
   }
 
+  function switchWorkspace(next: AppProps['initial'], destination?: AppProps['destination']) {
+    switchTo(
+      next,
+      {
+        ws,
+        drafts,
+        tabs: tabs.tabState,
+        active,
+        history,
+        results,
+        cookies: requests.cookies.current,
+        variables: workspace.variables.current,
+        stacks: changes.stacks,
+      },
+      destination,
+    )
+  }
+
+  const search = useSearchTarget(workspace, actions, settings, props.destination)
   const footer = useShortcuts(actions, send, changes, historyBlocked)
   return (
     <div
@@ -132,7 +153,21 @@ export function App(props: AppProps) {
         historyBlocked={historyBlocked}
         action={action}
         theme={theme}
-      />
+      >
+        <SearchBox
+          actions={actions}
+          workspace={workspace}
+          results={results}
+          sessions={props.sessions}
+          settings={settings}
+          select={({ ws: next, destination }) => {
+            if (next.workspaceId === ws.workspaceId) search.select(destination)
+            else if (busy || changes.pending)
+              message('Wait for the current operation to finish before switching workspaces.')
+            else switchWorkspace(next, destination)
+          }}
+        />
+      </Header>
       <div
         className="layout"
         data-sidebar={sidebarMode}
@@ -163,6 +198,7 @@ export function App(props: AppProps) {
             >
               <Editor
                 key={active}
+                searchTarget={search.target}
                 requestView={requestView}
                 layout={layout}
                 entry={entry}
@@ -182,6 +218,7 @@ export function App(props: AppProps) {
                 change={edit}
               >
                 <Response
+                  searchTarget={search.target}
                   result={result}
                   busy={sending}
                   capture={capture}
@@ -245,13 +282,14 @@ export function App(props: AppProps) {
         />
       )}
       <AppDialogs
+        search={search}
         workspace={workspace}
         actions={actions}
         settings={settings}
         requests={requests}
         running={running}
         setRunning={setRunning}
-        switchTo={switchTo}
+        switchWorkspace={switchWorkspace}
       />
       {toast && (
         <div className="toast" role="status" onClick={() => notify('')}>

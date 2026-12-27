@@ -40,6 +40,9 @@ test('configurations and history are isolated from collection edits, other works
   assert.deepEqual(spaces.open(spaces.create('Empty')).runner({ action: 'list' }), [])
   assert.deepEqual(workspaces(root).open().runner({ action: 'list' }), [previous])
   assert.deepEqual(runner({ action: 'history', previous }), [])
+  assert.deepEqual(runner({ action: 'search' }), [
+    { profile: previous, file: 'runs/smoke-tests.run.yaml', runs: [] },
+  ])
   assert.equal(fs.existsSync(join(root, '.local')), false)
   assert.throws(() => runner({ action: 'save', profile }), /different configuration name/)
   assert.throws(() => runner({ action: 'unknown', previous }), /Unknown runner/)
@@ -60,6 +63,10 @@ test('configurations and history are isolated from collection edits, other works
   const file = join(root, '.local', previous.id + '.history.yaml')
   assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /secret/)
   assert.deepEqual(runner({ action: 'history', previous }), [summary])
+  const { requests, ...aggregate } = summary
+  assert.deepEqual(runner({ action: 'search' }), [
+    { profile: previous, file: 'runs/smoke-tests.run.yaml', runs: [aggregate] },
+  ])
   const changed = runner({ action: 'save', previous, profile: { ...profile, name: 'Latency check' } })
   assert.equal(changed.id, previous.id)
   assert.deepEqual(fs.readdirSync(join(root, 'runs')), ['latency-check.run.yaml'])

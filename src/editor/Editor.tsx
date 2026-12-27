@@ -1,5 +1,6 @@
 import { Folder, Settings2 } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import type { Destination } from '../search/query'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { parseUrl, urlWithParams, type Capture } from '../model'
 import type { Trigger } from '../ui/Popover'
 import { Authorization } from './Authorization'
@@ -12,6 +13,7 @@ import { Scripts } from './Scripts'
 import { PaneTabs, SplitView, type Layout } from './SplitView'
 
 export function Editor({
+  searchTarget,
   message,
   settings,
   children,
@@ -20,6 +22,7 @@ export function Editor({
   capture,
   ...bar
 }: BarProps & {
+  searchTarget?: Destination
   message: (text: string) => void
   settings: Trigger
   children?: ReactNode
@@ -34,6 +37,10 @@ export function Editor({
     script: 'prerequest',
   })
   const [view, setView] = req ? requestView : localView
+  useLayoutEffect(() => {
+    if (searchTarget?.kind === 'entry' && searchTarget.id === entry.id && searchTarget.tab)
+      setView({ tab: searchTarget.tab, script: searchTarget.script ?? view.script })
+  }, [searchTarget])
   const setTab = (tab: string) => setView({ ...view, tab })
   const update: UpdateRequest = (patch) => change({ ...entry, request: { ...req!, ...patch } })
   const params = entry.params || parseUrl(req?.url || '')

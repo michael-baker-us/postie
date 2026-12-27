@@ -8,7 +8,7 @@
 | Send requests | [Variables](#variable-autocomplete) · [Bodies and headers](#body-formats-and-headers) · [cURL](#copy-a-curl-snippet) · [Downloads](#download-a-response) |
 | Reuse responses | [Search](#search-a-response) · [Capture a value](#save-a-response-value) · [Match by conditions](#find-a-matching-item) |
 | Run tests | [Script snippets](#script-snippets) · [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [HTML reports](#html-reports) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
-| Organize your desk | [Themes](#color-themes) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
+| Organize your desk | [Workspace search](#workspace-search) · [Themes](#color-themes) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
 | Manage local data | [Files and Git](#files-and-git) · [Scope and trust](#scope-and-trust) |
 
 ## Run locally
@@ -33,6 +33,7 @@ Select **Tour** in the header to highlight controls in your own workspace. Try a
 
 - **Requests** lets you open a blank tab, fill in a sample GET and save it in a collection.
 - **Environments** shows how to edit a variable and return to your request. Try adding `pageSize` with value `2`, saving, then replacing `limit=2` with `limit={{pageSize}}`.
+- **Tabs and Collections** highlights an open tab and its sidebar row together. In the browser demo, jump to **Spot unsaved changes** and choose **Try an unsaved URL edit**. Collapse the folder to follow the dot, then try **Undo** and **Redo** from another tab.
 - **Footer** highlights each button and its shortcut. Try **Keep tabs open** to compare browsing in one preview tab with opening a separate tab for each request.
 
 The [browser demo](https://michael-baker-us.github.io/postie/#tour) runs without installation. It simulates the sample API and its built-in checks. URLs you enter aren't contacted, custom scripts don't execute, and workspace edits and runner history last until you reload. Use sample data here and keep credentials in your local app.
@@ -297,9 +298,28 @@ Use the arrow beside the sun or moon in the header, or open **Settings → Color
 
 The editor-inspired palettes include GitHub Light and Dark, Solarized Light and Dark, Catppuccin Latte and Mocha, Nord, Dracula, Monokai, One Dark, Gruvbox Dark, and Tokyo Night. Postie also includes its original Light and Dark themes.
 
-## Request and response layout
+## Workspace search
 
-Click **Search Postie** or press **Cmd+K** or **Ctrl+K** to search by name or URL. Use the arrow keys to highlight a result and Enter to open it. Press Escape to close the panel and return to your previous field.
+Type directly in **Search Postie** in the header, or press **Cmd+K** or **Ctrl+K** to focus it. Press the shortcut again to select your query. The **×** clears the text and keeps your filters. Search starts in the current workspace. Select **All workspaces** to include the other local workspaces. Pick one or more sources to show matches from any of them. Counts update as you type. **All sources** clears those selections.
+
+Search names, URLs, parameters, headers, bodies, variables, scripts, capture rules, settings and saved run configurations. You can also paste a relative file path such as `collections/storefront-api/products/get-all-products.request.yaml`. Postie searches the loaded workspace. Reload after external file edits.
+
+| Try | Find |
+| --- | --- |
+| `method:post "Travel Pouch"` | POST requests containing the exact phrase |
+| `in:console status:4xx` | Console entries for client errors |
+| `in:history status:error` | Requests that failed before a response arrived |
+| `in:responses "Mechanical Keyboard"` | The latest available response for each matching request |
+| `in:scripts pm.test` | Matching scripts, including collection and folder scripts |
+| `in:tabs is:unsaved` | Open tabs with edits. Also try `is:pinned`, `is:grouped` or `is:preview` |
+| `in:run-history status:failed` | Failed runs with recorded summaries |
+| `workspace:"Store team" is:open` | Open items in a matching workspace within the selected scope |
+
+Words match across fields, regardless of case. Use quotes to keep words together. Press **↑** or **↓** to select a result, **Enter** to open it, or **Esc** to return to your previous field. Opening a result never sends a request. **Search tips** has examples you can click.
+
+History and Console share the last 100 entries in each workspace in this browser tab. Reloading clears those entries, drafts and live responses. Saved runner summaries remain available if you enabled recording. Postie skips unrelated repository files, cookies, authentication values and marked variable values. Queries and the search index stay in memory. Treat snippets from scripts, logs and payloads as sensitive because arbitrary text can contain credentials.
+
+## Request and response layout
 
 Select the environment name to switch environments. The eye button beside it opens a quick look at the active variables with secrets masked. Click the same button again or click outside to dismiss the panel.
 

@@ -64,10 +64,12 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
   function scan() {
     const files = new Map()
     const contents = []
+    const sourceFiles = Object.create(null)
     function read(file) {
       const text = fs.readFileSync(resolve(file), 'utf8')
       contents.push([file, text])
       const data = decode(text, file)
+      if (data?.id) sourceFiles[data.id] = file.split(path.sep).join('/')
       files.set(file, data)
       return data
     }
@@ -103,7 +105,7 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
     sortByOrder(collections, order)
     const environments = load('environments', 'environment')
     const revision = createHash('sha256').update(JSON.stringify(contents.sort())).digest('hex')
-    return { files, data: { collections, environments, revision, root } }
+    return { files, data: { collections, environments, revision, root, sourceFiles } }
   }
   function save(next) {
     const { data, files } = scan()
@@ -139,7 +141,8 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
           fs.rmdirSync(resolve(dir))
         }
       }
-    return scan().data.revision
+    const { revision, sourceFiles } = scan().data
+    return { revision, sourceFiles }
   }
   if (readOnly) return { load: () => scan().data }
   const seed = !fs.existsSync(resolve('collections'))
@@ -156,5 +159,5 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
     if (createEnv) data.environments = [development]
     save(data)
   }
-  return { load: () => scan().data, save }
+  return { load: () => scan().data, save: (next) => save(next).revision, saveWithFiles: save }
 }

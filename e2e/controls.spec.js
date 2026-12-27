@@ -126,7 +126,7 @@ test('folding and clearing search use the shared tooltip', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+k')
   const query = page.getByRole('combobox', { name: 'Search Postie' })
   await query.fill('products')
-  const clear = page.getByRole('dialog').getByLabel('Clear search')
+  const clear = page.locator('header').getByLabel('Clear search')
   await clear.hover()
   await expect(tooltip).toHaveText('Clear search')
   await clear.click()

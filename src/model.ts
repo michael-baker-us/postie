@@ -32,12 +32,20 @@ export type RequestBody = {
 export type Entry = {
   id: string
   name: string
+  description?: Row['description']
   item?: Entry[]
   values?: Row[]
   variable?: Row[]
   captures?: Capture[]
   event?: { listen: string; script: { exec: string[] | string; type?: string } }[]
-  request?: { url: string; method: string; header: Row[]; body?: RequestBody; auth?: Auth }
+  request?: {
+    url: string
+    method: string
+    header: Row[]
+    body?: RequestBody
+    auth?: Auth
+    description?: Row['description']
+  }
   auth?: Auth
   params?: Row[]
   pathVariables?: Row[]
@@ -45,7 +53,7 @@ export type Entry = {
     disabledSystemHeaders?: Record<string, boolean>
     disableBodyPruning?: boolean
   }
-  info?: { name: string }
+  info?: { name: string; description?: Row['description'] }
 }
 export type Workspace = {
   workspaceId: string
@@ -55,6 +63,7 @@ export type Workspace = {
   origin: string
   collections: Entry[]
   environments: Entry[]
+  sourceFiles?: Record<string, string>
   revision: string
   root: string
 }

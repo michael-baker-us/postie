@@ -11,7 +11,8 @@ import {
   Send,
   WrapText,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import type { Destination } from '../search/query'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { download } from '../api'
 import type { PickSource } from '../capture/Capture'
 import { displaySize, type Result } from '../model'
@@ -40,12 +41,14 @@ export function Assertions({ result }: { result: Result }) {
 }
 
 export function Response({
+  searchTarget,
   result,
   busy,
   capture,
   capturing,
   captureLine,
 }: {
+  searchTarget?: Destination
   result?: Result
   busy?: 'request' | 'download'
   capture: (pick: PickSource) => void
@@ -54,6 +57,12 @@ export function Response({
 }) {
   const [tab, setTab] = useLocal('responseTab', 'Body')
   const [mode, setMode] = useLocal('responseMode', 'Pretty')
+  useLayoutEffect(() => {
+    if (searchTarget?.kind === 'response') {
+      setTab(searchTarget.tab ?? 'Body')
+      if (mode === 'Preview') setMode('Pretty')
+    }
+  }, [searchTarget])
   const [wrap, setWrap] = useLocal('responseWrap', true)
   const [search, setSearch] = useState(0)
   const [format, setFormat] = useLocal('responseFormat', 'Auto')

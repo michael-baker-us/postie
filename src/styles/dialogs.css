@@ -174,9 +174,6 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   padding: 0;
   color: var(--mid);
 }
-.popover-search {
-  width: 480px;
-}
 .searchInput {
   display: flex;
   align-items: center;
@@ -189,11 +186,11 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   flex: 1;
   color: var(--text);
 }
-.popover:is(.popover-search, .popover-snippets) .scroll {
+.popover-snippets .scroll {
   max-height: min(420px, 55vh);
   padding: 5px;
 }
-.popover:is(.popover-search, .popover-snippets) .scroll p {
+.popover-snippets .scroll p {
   padding: 16px;
   text-align: center;
 }

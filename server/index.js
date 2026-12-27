@@ -138,7 +138,7 @@ export async function createServer({
         if (route === '/api/rename-workspace') return json(spaces.rename(input.workspaceId, input.name))
         if (route === '/api/load' || route === '/api/create-workspace') {
           const id = route === '/api/load' ? input.workspaceId : spaces.create(input.name)
-          const data = spaces.open(id, input.restore === true).load()
+          const data = spaces.open(id, input.restore === true, input.search === true).load()
           const store = data.collections.find((n) => n.id === 'store')
           const product = store?.item.find((n) => n.id === 'products')
           const sample = product?.item?.find((n) => n.id === 'list-products')
@@ -152,8 +152,9 @@ export async function createServer({
             !product.auth
           return json({ ...data, example, dynamicVariables, origin })
         }
-        if (route === '/api/runner') return json(spaces.open(input.workspaceId).runner(input))
-        if (route === '/api/save') return json({ revision: spaces.open(input.workspaceId).save(input) })
+        if (route === '/api/runner')
+          return json(spaces.open(input.workspaceId, false, input.action === 'search').runner(input))
+        if (route === '/api/save') return json(spaces.open(input.workspaceId).save(input))
         if (route === '/api/export') {
           const data = spaces.open(input.workspaceId).load()
           if (input.revision !== data.revision)

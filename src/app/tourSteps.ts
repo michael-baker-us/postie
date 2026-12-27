@@ -1,29 +1,31 @@
+import type { ReactNode } from 'react'
 import { isDemo } from '../api'
 import { parseUrl, type Entry } from '../model'
 import type { WorkspaceState } from '../workspace/useWorkspace'
 import type { FooterAction } from './footerShortcuts'
+import { revealCollections, workspaceSteps } from './workspaceTour'
 
-type TourStep = {
+export type TourStep = {
   section: string
   title: string
   text: string
   target: string
+  history?: boolean
+  related?: string
+  fallback?: string
+  detail?: ReactNode
   example?: string
   shortcut?: FooterAction
   action?: { label: string; run: () => void; advance?: boolean }
   unavailable?: string
 }
 
-function footerSteps({ navigation, tabs }: WorkspaceState): TourStep[] {
-  const { sidebar, section, setSection, setSidebarMode } = navigation
-  const collections = sidebar && section === 'Collections'
-  const showCollections = {
-    label: 'Show collections',
-    run() {
-      setSection('Collections')
-      setSidebarMode('full')
-    },
-  }
+function footerSteps(workspace: WorkspaceState): TourStep[] {
+  const {
+    navigation: { sidebar, setSidebarMode },
+    tabs,
+  } = workspace
+  const showCollections = revealCollections(workspace)
   function footer(shortcut: FooterAction, title: string, text: string, action?: TourStep['action']) {
     return {
       section: 'Footer',
@@ -43,10 +45,10 @@ function footerSteps({ navigation, tabs }: WorkspaceState): TourStep[] {
     footer(
       'view',
       'Cycle the collection tree',
-      collections
+      !showCollections
         ? 'Click through collections only, all folders, then your custom view. Postie remembers the branches you opened. Switching views clears active filters.'
         : 'Open Collections in the full sidebar to reveal the tree button. It cycles between collections, all folders and your last custom view.',
-      collections ? undefined : showCollections,
+      showCollections,
     ),
     footer(
       'preview',
@@ -122,7 +124,7 @@ export function tourSteps(
       section: 'Requests',
       target: 'header .search',
       title: 'Find a request',
-      text: 'Search by name or URL, or browse Collections on the left. Try the highlighted controls as you go, or use All steps to jump to a topic.',
+      text: 'Type here to find requests, scripts, responses and logs. Choose a source below the search bar, or try status:200 in:console after sending a request. Use All steps to jump to a topic.',
     },
     {
       section: 'Requests',
@@ -203,7 +205,7 @@ export function tourSteps(
       section: 'Sending and testing',
       target: '[data-tour-tab="Body"]',
       title: 'Choose a body format',
-      text: 'For a POST request, open Body and choose raw JSON or form data. Postie adds the matching Content-Type header unless you supply one yourself.',
+      text: 'Choose raw JSON or form data. Postie sets Content-Type unless you supply it. Switch requests while Body is open and the editor stays on Body.',
     },
     {
       section: 'Sending and testing',
@@ -223,8 +225,9 @@ export function tourSteps(
       section: 'Sending and testing',
       target: 'header .runner',
       title: 'Run a collection',
-      text: 'Open Runner, choose a collection and drag requests into run order. Save a configuration to track timings or download an HTML report.',
+      text: 'Drag requests into run order without rearranging Collections. Save a configuration and enable Record history to compare timings and collection changes. Export an HTML report to share results.',
     },
+    ...workspaceSteps(workspace, edit),
     ...footerSteps(workspace),
     {
       section: 'Appearance',

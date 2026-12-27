@@ -46,7 +46,17 @@ header {
   position: relative;
   font-size: 12.5px;
 }
-header button {
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  flex: 1 0 0;
+  min-width: max-content;
+}
+.headerActions:last-child {
+  justify-content: flex-end;
+}
+.headerActions button {
   height: 28px;
   padding: 4px 6px;
 }
@@ -140,19 +150,6 @@ header .soft {
   font-size: 12px;
   padding: 4px 8px;
   gap: 4px;
-}
-header .search {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 12px;
-  font-weight: 400;
-  padding: 4px 6px 4px 9px;
-  background: var(--surface);
-  color: var(--muted);
-  width: min(21vw, 300px);
-  border-radius: 6px;
-  gap: 6px;
 }
 header kbd {
   font-size: 10px;
