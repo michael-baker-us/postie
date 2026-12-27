@@ -19,6 +19,7 @@ export function RunResults({
   reportError,
   configure,
   rerun,
+  canRerun,
 }: {
   name: string
   environment: string
@@ -34,6 +35,7 @@ export function RunResults({
   reportError: string
   configure: () => void
   rerun: () => void
+  canRerun: boolean
 }) {
   const [filter, setFilter] = useState('All')
   const [selected, setSelected] = useState(0)
@@ -88,7 +90,7 @@ export function RunResults({
             <button className="soft" onClick={configure}>
               Configure run
             </button>
-            <button className="solid" onClick={rerun}>
+            <button className="solid" disabled={!canRerun} onClick={rerun}>
               <RotateCw />
               Rerun
             </button>

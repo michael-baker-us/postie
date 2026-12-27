@@ -2,7 +2,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: min(338px, 40%) minmax(0, 1fr);
-  height: min(646px, 90vh - 56px);
+  flex: 1;
   min-height: 0;
 }
 .runConfig {
@@ -258,13 +258,10 @@
   color: var(--mid);
   margin: 2px 0 0 24px;
 }
-.modal.wide:has(.reportPreview) {
-  width: min(1200px, 96vw);
-}
 .reportPreview {
   display: flex;
   flex-direction: column;
-  height: min(840px, 90vh - 56px);
+  flex: 1;
   min-height: 0;
 }
 .reportPreview iframe {

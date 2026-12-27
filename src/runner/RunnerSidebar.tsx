@@ -1,0 +1,68 @@
+import { ChartNoAxesCombined, ListChecks } from 'lucide-react'
+import { useMemo } from 'react'
+import { flatten, type Entry } from '../model'
+import type { RunnerState } from './useRunner'
+import type { Profile } from './profiles'
+
+export function RunnerSidebar({
+  runner,
+  collections,
+  query,
+}: {
+  runner: RunnerState
+  collections: Entry[]
+  query: string
+}) {
+  const { profiles, current, loading, locked, browse } = runner
+  const scopes = useMemo(() => {
+    const paths = new Map<string, string>()
+    for (const { node, parents } of flatten(collections)) {
+      if (node.item) paths.set(node.id, [...parents, node].map((item) => item.name).join(' / '))
+    }
+    return paths
+  }, [collections])
+  if (loading) return <p>Loading configurations…</p>
+  if (runner.error) return <p>Could not load saved configurations.</p>
+  if (!profiles.length)
+    return (
+      <div className="runnerEmpty">
+        <ListChecks size={24} />
+        <strong>No saved configurations</strong>
+        <span>Choose a collection and save your setup to reuse it here.</span>
+      </div>
+    )
+
+  const scope = (p: Profile) =>
+    scopes.get(p.folderId || p.collectionId) ?? 'Missing collection or folder'
+  const matches = profiles.filter((p) => (p.name + ' ' + scope(p)).toLowerCase().includes(query))
+  if (!matches.length) return <p>No matching configurations</p>
+  return (
+    <div role="group" aria-label="Saved run configurations">
+      {matches.map((profile) => (
+        <div key={profile.id} className={'profileRow' + (current?.id === profile.id ? ' selected' : '')}>
+          <button
+            aria-current={current?.id === profile.id || undefined}
+            aria-label={profile.name}
+            aria-description={scope(profile)}
+            disabled={locked}
+            onClick={() => browse(profile)}
+          >
+            <ListChecks size={16} />
+            <span>
+              {profile.name}
+              <small>{scope(profile)}</small>
+            </span>
+          </button>
+          <button
+            aria-label={'Run history for ' + profile.name}
+            data-tip=""
+            disabled={locked}
+            onClick={() => browse(profile, true)}
+          >
+            <ChartNoAxesCombined size={15} />
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}

@@ -6,7 +6,23 @@ import type { TabStatus } from './CollectionFilters'
 import type { CollectionView, SidebarMode } from './SidebarControls'
 
 export function useSidebar(pref: (key: string) => string, folders: Info[]) {
-  const [section, setSection] = useLocal(pref('sidebarSection'), 'Collections')
+  const [editorSection, setEditorSection] = useLocal(pref('sidebarSection'), 'Collections')
+  // Runner is a temporary workspace tab. Keep the editor's last sidebar when it closes.
+  const [runnerTab, setRunnerTab] = useState<'active' | 'background'>()
+  const section = runnerTab === 'active' ? 'Runner' : editorSection
+  function setSection(next: string) {
+    if (next === section) return
+    setSidebarFilter('')
+    if (next === 'Runner') setRunnerTab('active')
+    else {
+      setEditorSection(next)
+      if (runnerTab) setRunnerTab('background')
+    }
+  }
+  function closeRunner() {
+    if (section === 'Runner') setSidebarFilter('')
+    setRunnerTab(undefined)
+  }
   const [sidebarFilter, setSidebarFilter] = useState('')
   const [statusFilters, setStatusFilters] = useLocal<TabStatus[]>(pref('collectionStatusFilters'), [])
   const filteringCollections = section === 'Collections' && (!!sidebarFilter || statusFilters.length > 0)
@@ -55,6 +71,8 @@ export function useSidebar(pref: (key: string) => string, folders: Info[]) {
   }
   return {
     section,
+    runnerTab,
+    closeRunner,
     setSection,
     selectSection,
     sidebarFilter,

@@ -9,6 +9,8 @@ type Props = {
   choose: (profile?: Profile) => void
   save: (name: string, copy: boolean) => Promise<void>
   remove: () => Promise<void>
+  saveButton: React.RefObject<HTMLButtonElement | null>
+  saving: boolean
   valid: boolean
   dirty: boolean
   record: boolean
@@ -22,6 +24,8 @@ export function ProfileBar({
   choose,
   save,
   remove,
+  saveButton,
+  saving: busy,
   valid,
   dirty,
   record,
@@ -31,23 +35,28 @@ export function ProfileBar({
   const [mode, setMode] = useState<'save' | 'copy' | 'delete'>()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  function cancel() {
+    setMode(undefined)
+    setError('')
+  }
 
   if (mode)
     return (
       <form
         className="profileBar"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          if (!busy) cancel()
+        }}
         onSubmit={async (e) => {
           e.preventDefault()
-          setBusy(true)
           try {
             if (mode === 'delete') await remove()
             else await save(name.trim(), mode === 'copy')
             setMode(undefined)
           } catch (e) {
             setError(String(e))
-          } finally {
-            setBusy(false)
           }
         }}
       >
@@ -66,17 +75,11 @@ export function ProfileBar({
           </label>
         )}
         <span className="spacer" />
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            setMode(undefined)
-            setError('')
-          }}
-        >
+        <button type="button" disabled={busy} onClick={cancel}>
           Cancel
         </button>
         <button
+          ref={mode === 'delete' ? undefined : saveButton}
           className={mode === 'delete' ? 'DELETE soft' : 'solid'}
           disabled={busy || (mode !== 'delete' && (!name.trim() || !valid))}
         >
@@ -104,6 +107,7 @@ export function ProfileBar({
         <span>{current ? current.name + (dirty ? ' •' : '') : 'New configuration'}</span>
       </Dropdown>
       <button
+        ref={saveButton}
         className="soft"
         disabled={!valid}
         onClick={() => {

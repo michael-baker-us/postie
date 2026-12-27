@@ -223,9 +223,10 @@ export function tourSteps(
     },
     {
       section: 'Sending and testing',
-      target: 'header .runner',
+      target: 'nav [data-section="Runner"]',
+      fallback: 'header .runner',
       title: 'Run a collection',
-      text: 'Drag requests into run order without rearranging Collections. Save a configuration and enable Record history to compare timings and collection changes. Export an HTML report to share results.',
+      text: 'Open Runner in a workspace tab. Pick a saved configuration in the sidebar or use + to start a new one. Drag requests into run order without changing Collections. Record history to compare runs.',
     },
     ...workspaceSteps(workspace, edit),
     ...footerSteps(workspace),

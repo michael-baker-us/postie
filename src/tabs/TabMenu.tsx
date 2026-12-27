@@ -76,7 +76,10 @@ export function TabMenu({
       if (!menu.current?.contains(event.target as Node)) dismiss()
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') dismiss()
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        dismiss()
+      }
     }
     document.addEventListener('pointerdown', outside, true)
     document.addEventListener('keydown', escape, true)

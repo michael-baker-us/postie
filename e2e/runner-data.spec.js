@@ -4,7 +4,7 @@ import { choose } from './dropdown'
 async function setup(page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Runner', exact: true }).click()
-  const panel = page.getByRole('dialog')
+  const panel = page.getByRole('region', { name: 'Collection Runner' })
   await choose(panel.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
   return {
     panel,

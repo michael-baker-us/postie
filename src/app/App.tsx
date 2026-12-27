@@ -8,6 +8,7 @@ import { Editor } from '../editor/Editor'
 import { Response } from '../editor/Response'
 import { useRequests } from '../editor/useRequests'
 import { VariableProvider } from '../editor/Variables'
+import { Runner } from '../runner/Runner'
 import { SearchBox } from '../search/SearchBox'
 import { useSearchTarget } from '../search/useSearchTarget'
 import { TabStrip } from '../tabs/TabStrip'
@@ -32,7 +33,6 @@ export function App(props: AppProps) {
   const [tour, setTour] = useState(location.hash === '#tour')
   const [toast, notify] = useState('')
   const timer = useRef<number>(0)
-  const [running, setRunning] = useState(false)
   function message(text: string) {
     notify(text)
     clearTimeout(timer.current)
@@ -42,7 +42,7 @@ export function App(props: AppProps) {
     return popoverTrigger(name, dialog, dialogSet)
   }
   function close() {
-    if (!running) dialogSet('')
+    dialogSet('')
   }
 
   const settings = useSettings()
@@ -78,7 +78,8 @@ export function App(props: AppProps) {
   const { section, sidebarMode, width } = navigation
   const { active, shownTabs, open, keepOpen } = tabs
   const actions = useWorkspaceActions(workspace, dialog, dialogSet, close)
-  const { action, save, moveInTree } = actions
+  const { action, save, moveInTree, runner } = actions
+  const inRunner = section === 'Runner'
   const requests = useRequests(workspace, session, settings.config, actions)
   const { busy, sending, send, results } = requests
   const { capture, captureSource, captureLine, setCaptureLine, saveCapture } = useCapture(
@@ -87,7 +88,7 @@ export function App(props: AppProps) {
   )
   const result = results[active]
   const capturing = dialog === 'capture'
-  const historyBlocked = busy || running || !!dialog
+  const historyBlocked = busy || runner.running || inRunner || !!dialog
 
   function openFromSidebar(id: string, browse?: boolean) {
     if (!browse) keepOpen(id)
@@ -146,6 +147,7 @@ export function App(props: AppProps) {
       )}
       <Header
         tour={tour}
+        showRunner={sidebarMode === 'hidden'}
         toggleTour={() => setTour(!tour)}
         workspaceName={workspaceName}
         popup={popup}
@@ -162,7 +164,7 @@ export function App(props: AppProps) {
           settings={settings}
           select={({ ws: next, destination }) => {
             if (next.workspaceId === ws.workspaceId) search.select(destination)
-            else if (busy || changes.pending)
+            else if (busy || runner.locked || changes.pending)
               message('Wait for the current operation to finish before switching workspaces.')
             else switchWorkspace(next, destination)
           }}
@@ -175,10 +177,11 @@ export function App(props: AppProps) {
       >
         <Sidebar
           navigation={navigation}
+          runner={runner}
           current={active}
           tabs={shownTabs}
           unsaved={new Set(Object.keys(drafts))}
-          roots={section === 'Collections' ? ws.collections : ws.environments}
+          roots={section === 'Environments' ? ws.environments : ws.collections}
           open={openFromSidebar}
           action={action}
           more={popup('more')}
@@ -188,55 +191,71 @@ export function App(props: AppProps) {
         />
         <main>
           <TabStrip tabStrip={tabStrip} workspace={workspace} actions={actions} popup={popup} />
-          {entry ? (
-            <VariableProvider
-              enabled={autocomplete}
-              dynamic={initial.dynamicVariables}
-              origin={initial.origin}
-              environment={environment?.values}
-              collection={collectionRows}
-            >
-              <Editor
-                key={active}
-                searchTarget={search.target}
-                requestView={requestView}
-                layout={layout}
-                entry={entry}
-                savedParams={info?.node.params}
-                parents={parents}
-                open={open}
-                save={save}
-                send={send}
+          {navigation.runnerTab && (
+            <section className="runnerPane" aria-label="Collection Runner" hidden={!inRunner}>
+              <Runner
+                key={runner.session}
+                library={runner}
+                group={workspace.folders.find(({ node }) => node.id === runner.groupId)}
+                ws={ws}
+                env={env}
+                drafts={drafts}
+                config={settings.config}
+                execute={requests.execute}
                 busy={busy}
-                code={popup('code')}
-                message={message}
-                runner={() => action('run', entry.item ? entry : parents[0])}
-                settings={popup('requestSettings')}
-                capture={
-                  result?.code && !result?.filename && !busy ? (rule) => capture({ rule }) : undefined
-                }
-                change={edit}
-              >
-                <Response
-                  searchTarget={search.target}
-                  result={result}
-                  busy={sending}
-                  capture={capture}
-                  capturing={capturing}
-                  captureLine={capturing ? captureLine : undefined}
-                />
-              </Editor>
-            </VariableProvider>
-          ) : (
-            <div className="empty">
-              <img width={52} src={import.meta.env.BASE_URL + 'postie.svg'} />
-              <h2>Postie</h2>
-              <button className="solid" onClick={() => action('scratch')}>
-                <Plus /> New request
-              </button>
-              <button onClick={() => action('import')}>Import collection</button>
-            </div>
+              />
+            </section>
           )}
+          {!inRunner &&
+            (entry ? (
+              <VariableProvider
+                enabled={autocomplete}
+                dynamic={initial.dynamicVariables}
+                origin={initial.origin}
+                environment={environment?.values}
+                collection={collectionRows}
+              >
+                <Editor
+                  key={active}
+                  searchTarget={search.target}
+                  requestView={requestView}
+                  layout={layout}
+                  entry={entry}
+                  savedParams={info?.node.params}
+                  parents={parents}
+                  open={open}
+                  save={save}
+                  send={send}
+                  busy={busy}
+                  code={popup('code')}
+                  message={message}
+                  runner={() => action('run', entry.item ? entry : parents[0])}
+                  settings={popup('requestSettings')}
+                  capture={
+                    result?.code && !result?.filename && !busy ? (rule) => capture({ rule }) : undefined
+                  }
+                  change={edit}
+                >
+                  <Response
+                    searchTarget={search.target}
+                    result={result}
+                    busy={sending}
+                    capture={capture}
+                    capturing={capturing}
+                    captureLine={capturing ? captureLine : undefined}
+                  />
+                </Editor>
+              </VariableProvider>
+            ) : (
+              <div className="empty">
+                <img width={52} src={import.meta.env.BASE_URL + 'postie.svg'} />
+                <h2>Postie</h2>
+                <button className="solid" onClick={() => action('scratch')}>
+                  <Plus /> New request
+                </button>
+                <button onClick={() => action('import')}>Import collection</button>
+              </div>
+            ))}
           {capturing && entry && result && (
             <CaptureForm
               key={captureSource.id}
@@ -282,13 +301,10 @@ export function App(props: AppProps) {
         />
       )}
       <AppDialogs
-        search={search}
         workspace={workspace}
         actions={actions}
         settings={settings}
         requests={requests}
-        running={running}
-        setRunning={setRunning}
         switchWorkspace={switchWorkspace}
       />
       {toast && (

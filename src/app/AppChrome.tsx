@@ -26,6 +26,7 @@ export function Header({
   children,
   tour,
   toggleTour,
+  showRunner,
   workspaceName,
   popup,
   changes,
@@ -34,6 +35,7 @@ export function Header({
   theme,
 }: {
   children: React.ReactNode
+  showRunner: boolean
   tour: boolean
   toggleTour: () => void
   workspaceName: string
@@ -87,10 +89,11 @@ export function Header({
         >
           <Compass size={16} /> <span>Tour</span>
         </button>
-        <button className="runner" onClick={() => action('run')}>
-          <Play size={15} />
-          Runner
-        </button>
+        {showRunner && (
+          <button className="runner" data-tip="" aria-label="Runner" onClick={() => action('run')}>
+            <Play size={15} />
+          </button>
+        )}
         <div className="vr" />
         <ThemeButtons theme={theme} trigger={popup('themes')} />
         <button data-tip="" aria-label="Settings" aria-keyshortcuts={mod + '+,'} {...popup('settings')}>
@@ -146,7 +149,9 @@ export function Footer({
         <SquareTerminal size={16} />
       </FooterButton>
       <div className="spacer" />
-      <SplitControls layout={layout} manual={manual} toggleLayout={toggleLayout} />
+      {section !== 'Runner' && (
+        <SplitControls layout={layout} manual={manual} toggleLayout={toggleLayout} />
+      )}
       <div className="vr" />
       <FooterButton
         shortcut="workspace"

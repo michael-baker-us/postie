@@ -58,8 +58,8 @@ test('the public build is self-contained and cannot send traffic to an entered U
 
 test('the runner uses sample data and supports temporary saved runs', async ({ page }) => {
   await page.goto('./')
-  await page.locator('header .runner').click()
-  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: 'Runner', exact: true }).click()
+  const dialog = page.getByRole('region', { name: 'Collection Runner' })
   await choose(dialog.getByLabel('Collection', { exact: true }), 'Storefront API')
   await dialog.getByText('Save configuration', { exact: true }).click()
   await dialog.getByLabel('Configuration name').fill('Sample run')
@@ -71,7 +71,7 @@ test('the runner uses sample data and supports temporary saved runs', async ({ p
   await dialog.getByText('Run history', { exact: true }).click()
   await expect(dialog.locator('tbody tr')).toHaveCount(1)
   await page.reload()
-  await page.locator('header .runner').click()
+  await page.getByRole('button', { name: 'Runner', exact: true }).click()
   await expect(dialog.getByLabel('Saved configurations')).not.toHaveText('Sample run')
 })
 

@@ -164,6 +164,7 @@ main {
   top: -1px;
   right: -1px;
 }
+.runnerTab.current,
 .filetab.current {
   --tab-accent: var(--orange);
   background: var(--bg);

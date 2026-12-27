@@ -7,7 +7,8 @@ const openRunner = async (page) => {
   await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
 }
 const run = (page) => page.getByRole('button', { name: 'Run Storefront API' })
-const check = (page, name) => page.getByRole('dialog').getByRole('checkbox', { name, exact: true })
+const check = (page, name) =>
+  page.getByRole('region', { name: 'Collection Runner' }).getByRole('checkbox', { name, exact: true })
 
 test('run order follows dragged folders and requests through rerun and configure without saving', async ({
   page,
@@ -28,7 +29,9 @@ test('run order follows dragged folders and requests through rerun and configure
   await expect(folders).toHaveText(['Customers', 'Products', 'Orders'])
   await row(page, 'list-products').dragTo(row(page, 'create-product'))
   await expect(page.locator('.runRow label span').nth(2)).toHaveText('Get all products')
-  await page.getByRole('dialog').screenshot({ path: 'test-results/runner.png' })
+  await page
+    .getByRole('region', { name: 'Collection Runner' })
+    .screenshot({ path: 'test-results/runner.png' })
   for (const button of [run(page), page.getByRole('button', { name: 'Rerun' })]) {
     await button.click()
     await expect(page.getByText('Run complete')).toBeVisible()
@@ -146,7 +149,7 @@ test('run summary shows the sent request, response, tests and headers by iterati
 }) => {
   await page.goto('/')
   await openRunner(page)
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('region', { name: 'Collection Runner' })
   await check(page, 'Include Orders').uncheck()
   await check(page, 'Include Customers').uncheck()
   await dialog.getByLabel('Iterations', { exact: true }).fill('2')
@@ -183,7 +186,7 @@ test('choose which requests and responses to inspect independently of run select
   await page.goto('/')
   await page.getByLabel('Toggle theme').click()
   await openRunner(page)
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('region', { name: 'Collection Runner' })
   const inspector = dialog.locator('.runInspector')
   await check(page, 'Select all requests').uncheck()
   await check(page, 'POST Create product').check()
@@ -237,7 +240,7 @@ test('failures-only details survive reruns and the run log links back to the fai
     'console.log("checking products"); pm.test("unexpected count", () => pm.expect(1).to.equal(2));',
   )
   await openRunner(page)
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('region', { name: 'Collection Runner' })
   await check(page, 'Select all requests').uncheck()
   await check(page, 'GET Get all products').check()
   await choose(dialog.getByLabel('Request details', { exact: true }), 'None')
@@ -259,7 +262,7 @@ test('failures-only details survive reruns and the run log links back to the fai
 test('collection selection controls the folder list and resets the scope', async ({ page }) => {
   await page.goto('/')
   await page.getByText('Runner', { exact: true }).click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('region', { name: 'Collection Runner' })
   const collection = dialog.getByRole('combobox', { name: 'Collection', exact: true })
   const folder = dialog.getByRole('combobox', { name: 'Folder', exact: true })
   await expect(collection).toHaveText('Select a collection')
@@ -301,7 +304,7 @@ test('Run from a folder preselects both fields and runs only that folder', async
   await page.goto('/')
   await page.locator('.tree').getByText('Orders', { exact: true }).click({ button: 'right' })
   await page.locator('.treeMenu').getByRole('button', { name: 'Run', exact: true }).click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('region', { name: 'Collection Runner' })
   const collection = dialog.getByRole('combobox', { name: 'Collection', exact: true })
   const folder = dialog.getByRole('combobox', { name: 'Folder', exact: true })
   await expect(collection).toHaveText('Storefront API')

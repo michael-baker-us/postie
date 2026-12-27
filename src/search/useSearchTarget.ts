@@ -17,7 +17,7 @@ export function useSearchTarget(
   const { action, dialogSet, dialog, close } = actions
   function select(next: Destination) {
     setTarget(next)
-    if (next.kind === 'runner') return action('run')
+    if (next.kind === 'runner') return actions.runner.open(next)
     if (next.kind === 'panel') return dialogSet(next.name)
     if (next.kind === 'console') {
       settings.showConsole(true)
@@ -31,7 +31,8 @@ export function useSearchTarget(
     }
     if (next.kind === 'entry' || next.kind === 'response') {
       const info = workspace.items.find((i) => i.node.id === next.id)
-      if (info) navigation.setSection(info.node.values ? 'Environments' : 'Collections')
+      if (info || navigation.section === 'Runner')
+        navigation.setSection(info?.node.values ? 'Environments' : 'Collections')
       if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
       const pane = next.kind === 'response' ? 'response' : 'request'
       if (settings.layout.position.hidden === pane) settings.layout.change({ size: 50 })
@@ -44,7 +45,6 @@ export function useSearchTarget(
   }, [])
   useLayoutEffect(() => {
     if (!target) return
-    if (target.kind === 'runner' && dialog === 'run') return
     if (target.kind === 'console' || target.kind === 'history') {
       const index = workspace.history.indexOf(target.line)
       const selector = target.kind === 'console' ? '#console-logs pre' : 'aside .history'

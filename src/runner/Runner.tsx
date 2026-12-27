@@ -13,8 +13,8 @@ import { Dropdown, folderOption } from '../ui/Dropdown'
 import { NumberField, useNumberField } from '../ui/NumberField'
 import { detailLabels, directions, RunOrder, useRunOrder } from './RunOrder'
 import { useRunFile } from './RunFile'
-import { useProfiles } from './useProfiles'
-import { layoutOf, type Plan, type Profile } from './profiles'
+import type { RunnerState } from './useRunner'
+import { layoutOf, type Plan } from './profiles'
 import { ProfileBar } from './ProfileBar'
 import { RunHistory } from './RunHistory'
 import { useCollectionRun, type Execute } from './useCollectionRun'
@@ -22,33 +22,17 @@ import { RunResults } from './RunResults'
 import { useReport, ReportPreview } from './report/ReportPreview'
 
 type RunnerProps = {
-  initial?: { profile: Profile; start?: number }
+  library: RunnerState
+  busy: boolean
   ws: Workspace
   env: string
   group?: Info
   drafts: Record<string, Entry>
   execute: Execute
   config: Config
-  running: (value: boolean) => void
 }
-export function Runner(props: RunnerProps) {
-  const library = useProfiles(props.ws, props.initial?.profile)
-  return <RunSession key={library.session} {...props} library={library} />
-}
-
-function RunSession({
-  initial,
-  ws,
-  env,
-  group,
-  drafts,
-  execute,
-  config,
-  running,
-  library,
-}: RunnerProps & { library: ReturnType<typeof useProfiles> }) {
-  const { current } = library
-  const [showHistory, setShowHistory] = useState(library.session === 0 && initial?.start != null)
+export function Runner({ library, ws, env, group, drafts, execute, config, busy }: RunnerProps) {
+  const { current, showHistory, setShowHistory } = library
   const [collectionId, setCollectionId] = useState(
     current?.collectionId ?? group?.parents[0]?.id ?? group?.node.id ?? '',
   )
@@ -88,7 +72,7 @@ function RunSession({
   const missing = (collectionId && !collection) || (folderId && !scope) || (envId && !environment)
   const valid = !missing && !!order.ids.size && iterations.valid && delay.valid && fileReady
   const needsSave = library.record && dirty
-  const canRun = valid && !needsSave
+  const canRun = valid && !needsSave && !busy && !library.saving
   const history = () => setShowHistory(true)
   const report = useReport({
     name: current?.name,
@@ -101,7 +85,7 @@ function RunSession({
   const { run, status, results, started, duration, controller, recordMessage, configure } =
     useCollectionRun(
       execute,
-      running,
+      library.setRunning,
       library.record && collection
         ? (summary) => library.recordRun(summary, selected(collection, null, drafts))
         : undefined,
@@ -109,7 +93,7 @@ function RunSession({
     )
 
   async function start() {
-    if (!collection || !scope || !canRun) return
+    if (!collection || !scope || !canRun || library.running) return
     report.reset()
     await run({
       collection: selected(collection, order.ids, drafts),
@@ -123,13 +107,13 @@ function RunSession({
       ...config,
     })
   }
-  if (report.preview && report.file)
+  if (!showHistory && report.preview && report.file)
     return <ReportPreview file={report.file} back={() => report.show(false)} />
-  if (showHistory)
+  if (showHistory && current)
     return (
       <RunHistory
-        initialStart={library.session === 0 ? initial?.start : undefined}
-        name={current!.name}
+        initialStart={library.start}
+        name={current.name}
         requests={order.requests}
         load={library.history}
         back={() => setShowHistory(false)}
@@ -151,13 +135,14 @@ function RunSession({
       duration={duration}
       controller={controller}
       configure={configure}
+      canRerun={canRun}
       rerun={start}
     />
   ) : (
     <>
       <ProfileBar
         {...library}
-        valid={valid}
+        valid={valid && !library.loading}
         dirty={dirty}
         save={(name, copy) => library.save(plan, name, copy)}
         history={history}
@@ -195,7 +180,7 @@ function RunSession({
                 change={(id) => {
                   setCollectionId(id)
                   setFolderId('')
-                  order.reset()
+                  order.reset(ws.collections.find((node) => node.id === id))
                 }}
               >
                 {!collection ? (
@@ -215,7 +200,7 @@ function RunSession({
                 }
                 change={(id) => {
                   setFolderId(id)
-                  order.reset()
+                  order.reset(id ? folders.find(({ node }) => node.id === id)?.node : collection)
                 }}
               >
                 {folderId && !scope ? (
@@ -279,7 +264,7 @@ function RunSession({
             </div>
           </div>
           <div className="runAction">
-            <button className="solid" disabled={!canRun} onClick={start}>
+            <button ref={library.runButton} className="solid" disabled={!canRun} onClick={start}>
               <Play /> Run {scope?.name ?? 'collection'}
             </button>
           </div>

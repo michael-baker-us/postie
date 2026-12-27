@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useRunner } from '../runner/useRunner'
 import { api, isDemo } from '../api'
 import { flatten, newRequest, type Action, type Entry, type Info, type Workspace } from '../model'
 import { sameEntry } from './drafts'
@@ -43,6 +44,7 @@ export function useWorkspaceActions(
   } = workspace
   const { setSection, filteringCollections, collectionView, reveal } = workspace.navigation
   const { ids, keepOpen, open } = workspace.tabs
+  const runner = useRunner(workspace, close)
   const [target, setTarget] = useState<Entry>()
   const [initialParent, setInitialParent] = useState('')
   function closeTab(node: Entry) {
@@ -50,6 +52,7 @@ export function useWorkspaceActions(
     else removeTabs([node.id])
   }
   const action: Action = (kind, node) => {
+    if (kind === 'run') return runner.open(node ? { group: node } : undefined)
     if (kind === 'history' && node) {
       if (!ids.includes(node.id) && !drafts[node.id]) {
         changes.record({ label: 'open request from history' })
@@ -237,6 +240,7 @@ export function useWorkspaceActions(
     message('Imported ' + names)
   }
   return {
+    runner,
     target,
     initialParent,
     action,

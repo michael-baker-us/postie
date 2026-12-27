@@ -6,19 +6,36 @@ import type { Profile, Plan } from './profiles'
 import type { HistoryRun } from './changes'
 import type { Summary } from './metrics'
 
-export function useProfiles({ workspaceId, root }: Workspace, initial?: Profile) {
+export function useProfiles({ workspaceId, root }: Workspace, opened: boolean) {
   const [profiles, setProfiles] = useState<Profile[]>([])
-  const [current, setCurrent] = useState<Profile | undefined>(initial)
-  const [session, setSession] = useState(0)
+  const [current, setCurrent] = useState<Profile>()
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [recorded, setRecorded] = useLocal<string[]>('runner.record.' + root, [])
   const [reports, setReports] = useLocal<string[]>('runner.reports.' + root, [])
-  const [report, setReport] = useState(!!initial && reports.includes(initial.id))
+  const [report, setReport] = useState(false)
   const record = !!current && recorded.includes(current.id)
 
   useEffect(() => {
-    api('runner', { workspaceId, action: 'list' }).then(setProfiles, (error) => setError(String(error)))
-  }, [workspaceId])
+    if (!opened) return
+    let cancelled = false
+    setLoading(true)
+    setError('')
+    api('runner', { workspaceId, action: 'list' })
+      .then((list) => {
+        if (!cancelled) setProfiles(list)
+      })
+      .catch((error) => {
+        if (!cancelled) setError(String(error))
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [workspaceId, opened])
 
   const request = (action: string, extra?: object) =>
     api('runner', { workspaceId, action, previous: current, ...extra })
@@ -26,7 +43,6 @@ export function useProfiles({ workspaceId, root }: Workspace, initial?: Profile)
   function choose(next?: Profile) {
     setCurrent(next)
     setReport(!!next && reports.includes(next.id))
-    setSession((value) => value + 1)
   }
   function toggleReport() {
     if (current) {
@@ -37,6 +53,14 @@ export function useProfiles({ workspaceId, root }: Workspace, initial?: Profile)
   function toggle() {
     const id = current!.id
     setRecorded(record ? recorded.filter((key) => key !== id) : [...recorded, id])
+  }
+  async function write<T>(operation: () => Promise<T>) {
+    setSaving(true)
+    try {
+      return await operation()
+    } finally {
+      setSaving(false)
+    }
   }
   async function save(plan: Plan, name: string, copy: boolean) {
     const saved: Profile = await request('save', {
@@ -52,21 +76,21 @@ export function useProfiles({ workspaceId, root }: Workspace, initial?: Profile)
     if (record) toggle()
     if (report) toggleReport()
     setProfiles((old) => old.filter((p) => p.id !== current!.id))
-    choose()
   }
 
   return {
     profiles,
     current,
-    session,
+    loading,
+    saving,
     error,
     record,
     report,
     toggleReport,
     choose,
     toggle,
-    save,
-    remove,
+    save: (plan: Plan, name: string, copy: boolean) => write(() => save(plan, name, copy)),
+    remove: () => write(remove),
     recordRun: (summary: Summary, source: Entry) => request('record', { summary, source }),
     history: (clear: boolean): Promise<HistoryRun[]> => request(clear ? 'clear' : 'history'),
   }

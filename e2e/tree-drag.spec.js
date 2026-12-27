@@ -155,7 +155,9 @@ test('a collection becomes a folder in the runner and export, then converts back
     'Authentication / Payments API',
   )
   await expect(
-    page.getByRole('dialog').getByRole('checkbox', { name: 'GET List payments' }),
+    page
+      .getByRole('region', { name: 'Collection Runner' })
+      .getByRole('checkbox', { name: 'GET List payments' }),
   ).toBeChecked()
   await page.keyboard.press('Escape')
   await hoverDrag(page, 'Payments API', 'Products')

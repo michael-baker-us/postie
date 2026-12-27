@@ -5,7 +5,7 @@ import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
 import { runFooterShortcut } from './footerShortcuts'
 
 export function useShortcuts(
-  { dialog, close, save, action }: WorkspaceActions,
+  { dialog, close, save, action, runner }: WorkspaceActions,
   send: Requests['send'],
   changes: WorkspaceState['changes'],
   historyBlocked: boolean,
@@ -19,6 +19,9 @@ export function useShortcuts(
         if (dialog) {
           e.preventDefault()
           close()
+        } else if (runner.visible && !runner.locked && !document.querySelector('.tourCard')) {
+          e.preventDefault()
+          runner.dismiss()
         }
         return
       }
@@ -37,7 +40,8 @@ export function useShortcuts(
       }
       switch (e.key.toLowerCase()) {
         case 's':
-          save()
+          if (runner.visible) runner.saveButton.current?.click()
+          else save()
           break
         case 'k':
           action('search')
@@ -49,7 +53,8 @@ export function useShortcuts(
           action('import')
           break
         case 'enter':
-          send()
+          if (runner.visible) runner.runButton.current?.click()
+          else send()
           break
         case ',':
           action('settings')

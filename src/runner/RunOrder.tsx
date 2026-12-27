@@ -1,7 +1,7 @@
 import { ChevronRight, Folder, GripVertical, ListTree, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { flatten, type Entry, type RunDetails } from '../model'
-import { restoreLayout, type Profile } from './profiles'
+import { layoutOf, restoreLayout, type Profile } from './profiles'
 import { moveTreeItem, useTreeDrag, type TreeDrop } from '../workspace/treeDrag'
 
 // Only the child arrays are edited. Keep payloads and scripts out of the copy.
@@ -12,42 +12,42 @@ function copyOrder(node: Entry): Entry {
 export const detailLabels = { request: 'Request', response: 'Response' }
 export const directions = Object.keys(detailLabels) as (keyof RunDetails)[]
 
+function runRequests(source?: Entry) {
+  return flatten(source?.item ?? []).filter(({ node }) => node.request)
+}
+
+function requestIds(source?: Entry) {
+  return runRequests(source).map(({ node }) => node.id)
+}
+
 export function useRunOrder(source?: Entry, saved?: Profile) {
   const [details, setDetails] = useState<RunDetails>(
     saved?.details ?? { request: 'all', response: 'all' },
   )
-  const [plan, setPlan] = useState<Entry | undefined>(() =>
-    source && saved ? restoreLayout(source, saved.layout) : undefined,
-  )
+  // The collection can change while the runner is in the background. Keep IDs and
+  // resolve them against the latest requests without opting new endpoints into a run.
+  const [layout, setLayout] = useState(saved?.layout)
   const [collapsed, setCollapsed] = useState(new Set<string>())
-  const [excluded, setExcluded] = useState(() => {
-    const included = new Set(saved?.selected)
-    return new Set(
-      saved
-        ? flatten(source?.item ?? [])
-            .map(({ node }) => node.id)
-            .filter((id) => !included.has(id))
-        : [],
-    )
-  })
+  const [included, setIncluded] = useState(() => new Set(saved?.selected ?? requestIds(source)))
+  const plan = useMemo(() => source && layout && restoreLayout(source, layout), [source, layout])
   const root = plan ?? source
-  const requests = useMemo(() => flatten(root?.item ?? []).filter((i) => i.node.request), [root])
-  const ids = new Set(requests.map((i) => i.node.id).filter((id) => !excluded.has(id)))
+  const requests = useMemo(() => runRequests(root), [root])
+  const ids = new Set(requests.map((i) => i.node.id).filter((id) => included.has(id)))
 
-  function reset() {
+  function reset(next?: Entry) {
     setDetails({
       request: Array.isArray(details.request) ? [] : details.request,
       response: Array.isArray(details.response) ? [] : details.response,
     })
-    setPlan(undefined)
+    setLayout(undefined)
     setCollapsed(new Set())
-    setExcluded(new Set())
+    setIncluded(new Set(requestIds(next)))
   }
 
   function select(items: string[], checked: boolean) {
-    const next = new Set(excluded)
-    for (const id of items) checked ? next.delete(id) : next.add(id)
-    setExcluded(next)
+    const next = new Set(included)
+    for (const id of items) checked ? next.add(id) : next.delete(id)
+    setIncluded(next)
   }
 
   function move(drop: TreeDrop) {
@@ -55,7 +55,7 @@ export function useRunOrder(source?: Entry, saved?: Profile) {
     const next = copyOrder(root)
     const path = moveTreeItem([next], drop)
     if (!path) return
-    setPlan(next)
+    setLayout(layoutOf(next.item ?? []))
     const closed = new Set(collapsed)
     for (const folder of path) closed.delete(folder.id)
     setCollapsed(closed)
@@ -73,7 +73,7 @@ export function useRunOrder(source?: Entry, saved?: Profile) {
     select,
     move,
     reset,
-    resetOrder: () => setPlan(undefined),
+    resetOrder: () => setLayout(undefined),
   }
 }
 

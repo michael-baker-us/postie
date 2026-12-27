@@ -1,8 +1,6 @@
-.modal.wide:has(.runResults) {
-  width: min(1080px, 94vw);
-}
 .runResults {
-  height: min(704px, 90vh - 56px);
+  flex: 1;
+  overflow: auto;
   padding: 0 20px;
   font-variant-numeric: tabular-nums;
 }

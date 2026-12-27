@@ -10,6 +10,7 @@ import {
   ListFilter,
   MoreHorizontal,
   Pin,
+  Play,
   Plus,
   Search,
   Trash2,
@@ -18,6 +19,8 @@ import {
 import { useRef, useState, type ReactNode } from 'react'
 import type { Action, Entry, RecordLine } from '../model'
 import type { TabState } from '../tabs/tabGroups'
+import { RunnerSidebar } from '../runner/RunnerSidebar'
+import type { RunnerState } from '../runner/useRunner'
 import { Method } from '../ui/Method'
 import type { Trigger } from '../ui/Popover'
 import { CollectionFilters, filterTree, tabStatuses, type TabStatus } from './CollectionFilters'
@@ -27,6 +30,7 @@ import type { SidebarState } from './useSidebar'
 
 export function Sidebar({
   navigation,
+  runner,
   roots,
   current,
   tabs,
@@ -39,6 +43,7 @@ export function Sidebar({
   history,
 }: {
   navigation: SidebarState
+  runner: RunnerState
   roots: Entry[]
   current: string
   tabs: TabState
@@ -52,7 +57,7 @@ export function Sidebar({
 }) {
   const {
     section,
-    selectSection: setSection,
+    selectSection,
     visibleBranches: expanded,
     toggleBranch: toggle,
     showTreeLines,
@@ -69,6 +74,7 @@ export function Sidebar({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filterButton = useRef<HTMLButtonElement>(null)
   const [folded, setFolded] = useState<string[]>([])
+  const inRunner = section === 'Runner'
   const collections = section === 'Collections'
   const drag = useTreeDrag(roots, move)
   const statuses = tabStatuses(tabs, unsaved)
@@ -76,7 +82,7 @@ export function Sidebar({
   const active = collections && statusFilters.length > 0
   const filtering = !!query || active
   const results =
-    section !== 'History' && (filtering || (collections && filtersOpen))
+    !inRunner && section !== 'History' && (filtering || (collections && filtersOpen))
       ? filterTree(roots, query, collections ? statusFilters : [], statuses)
       : undefined
   function search(value: string) {
@@ -218,15 +224,18 @@ export function Sidebar({
           { name: 'Collections', Icon: Box },
           { name: 'Environments', Icon: Layers },
           { name: 'History', Icon: Clock3 },
+          { name: 'Runner', Icon: Play },
         ].map(({ name, Icon }) => (
           <button
             key={name}
             data-section={name}
+            aria-current={section === name || undefined}
             className={section === name ? 'current' : ''}
             onClick={() => {
               search('')
               setFiltersOpen(false)
-              setSection(name)
+              if (name === 'Runner') runner.activate(true)
+              else selectSection(name)
             }}
           >
             <Icon size={18} />
@@ -236,6 +245,10 @@ export function Sidebar({
       </nav>
       <aside
         onKeyDown={(event) => {
+          if (inRunner && filter && event.key === 'Escape') {
+            event.preventDefault()
+            search('')
+          }
           if (collections && filtersOpen && event.key === 'Escape') {
             setFiltersOpen(false)
             filterButton.current?.focus()
@@ -243,9 +256,18 @@ export function Sidebar({
         }}
       >
         <div className="sideTitle">
-          <strong>{section}</strong>
+          <strong>{inRunner ? 'Configurations' : section}</strong>
           <div className="spacer" />
-          {section === 'History' ? (
+          {inRunner ? (
+            <button
+              data-tip=""
+              aria-label="New configuration"
+              disabled={runner.locked}
+              onClick={() => runner.open({})}
+            >
+              <Plus size={18} />
+            </button>
+          ) : section === 'History' ? (
             <button data-tip="" aria-label="Clear history" onClick={() => action('clear')}>
               <Trash2 />
             </button>
@@ -272,7 +294,11 @@ export function Sidebar({
           )}
           <label className="filter">
             <Search size={15} />
-            <input placeholder="Filter" value={filter} onChange={(e) => search(e.target.value)} />
+            <input
+              placeholder={inRunner ? 'Filter configurations' : 'Filter'}
+              value={filter}
+              onChange={(e) => search(e.target.value)}
+            />
             {filter && (
               <button data-tip="" aria-label="Clear search" onClick={() => search('')}>
                 <X />
@@ -305,7 +331,9 @@ export function Sidebar({
           className={collections && showTreeLines ? 'treeview showLines' : 'treeview'}
           {...drag.handlers}
         >
-          {section === 'History' ? (
+          {inRunner ? (
+            <RunnerSidebar runner={runner} collections={roots} query={query} />
+          ) : section === 'History' ? (
             history.length ? (
               history.map(
                 (r, i) =>
@@ -323,22 +351,24 @@ export function Sidebar({
           ) : (
             tree(roots)
           )}
-          {section !== 'History' && (filtering ? !results?.visible.size : !roots.length) && (
-            <p>
-              {filtering ? 'No matches' : 'Use + to get started.'}
-              {active && (
-                <button
-                  className="blue"
-                  onClick={() => {
-                    search('')
-                    selectFilters([])
-                  }}
-                >
-                  Clear filters
-                </button>
-              )}
-            </p>
-          )}
+          {!inRunner &&
+            section !== 'History' &&
+            (filtering ? !results?.visible.size : !roots.length) && (
+              <p>
+                {filtering ? 'No matches' : 'Use + to get started.'}
+                {active && (
+                  <button
+                    className="blue"
+                    onClick={() => {
+                      search('')
+                      selectFilters([])
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </p>
+            )}
         </div>
       </aside>
       <div className="treeDragPreview" ref={drag.ghost} aria-hidden="true">

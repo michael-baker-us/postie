@@ -94,6 +94,8 @@ export function useTabs(
   }
   function open(id: string, options: { path?: Entry[]; groupId?: string; browse?: boolean } = {}) {
     const found = items.find((i) => i.node.id === id)
+    if (navigation.section === 'Runner')
+      navigation.setSection(found?.node.values ? 'Environments' : 'Collections')
     const preview = options.browse && !keepTabsOpen && found?.node.request && !drafts[id]
     activate(id)
     const path = options.path ?? (found?.node.request ? found.parents : [])

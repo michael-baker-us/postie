@@ -40,7 +40,7 @@ test('runner validates number limits and JSON data without browser dialogs', asy
   await page.getByLabel('Toggle theme').click()
   await page.getByText('Runner', { exact: true }).click()
   await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
-  const panel = page.getByRole('dialog')
+  const panel = page.getByRole('region', { name: 'Collection Runner' })
   const iterations = panel.getByLabel('Iterations', { exact: true })
   const delay = panel.getByLabel('Delay (ms)', { exact: true })
   const run = panel.getByRole('button', { name: 'Run Storefront API', exact: true })

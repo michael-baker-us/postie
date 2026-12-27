@@ -54,13 +54,19 @@ Each browser tab remembers its active workspace. Switching preserves open reques
 
 ## Collection runner
 
-Open **Runner** and choose a **Collection**. Leave **Folder** on **Entire collection** or select a folder to run only its requests and subfolders. Choosing **Run** from the sidebar fills in the selection for you. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. Click a result to inspect its body and failures.
+Select **Runner** on the left rail to open the **Collection Runner** tab. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
+
+Switch to a request tab while you work. The runner keeps your setup, attached data and results in the same workspace. An active run continues in the background. Click the **Collection Runner** tab to return to it or stop the run.
+
+![The Runner tab shows the saved Product lookup configuration in the sidebar, with two GET requests selected for two iterations.](images/runner-workspace.png)
 
 ### Saved configurations
 
 1. Open **Runner**. Choose a collection, optional folder, and environment. Select the requests and set the order, iterations, delay, stop behavior, and summary options.
 2. Click **Save configuration**, enter a name such as `Product lookup`, and click **Save**. To save a setup after a run, first click **Configure run**.
-3. Next time, open the **New configuration** dropdown at the top of the runner and pick the saved name. Click **Run** to use the current requests and environment.
+3. Next time, select the saved name in the **Configurations** sidebar. Filter by configuration, collection or folder name. The chart icon beside each name opens its run history. Use **+** to start a new configuration.
+
+When the sidebar is collapsed, switch configurations using the dropdown above the setup. Save edits before switching configurations or closing the runner tab.
 
 **Save changes** updates or renames the configuration and keeps its history. **Save as new configuration** starts a separate history. Use a separate configuration for each environment or workload you want to compare. The trash button deletes the configuration and its local history after confirmation.
 

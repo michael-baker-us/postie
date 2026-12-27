@@ -135,7 +135,7 @@ test('workspaces are opt-in, include retained drafts, and open the right workspa
 test('runner search opens the saved configuration or the chosen historical record', async ({ page }) => {
   await page.goto('/')
   const { jump } = search(page)
-  const modal = page.getByRole('dialog', { name: 'Collection Runner' })
+  const modal = page.getByRole('region', { name: 'Collection Runner' })
   const click = (name) => modal.getByRole('button', { name, exact: true }).click()
   await page.getByRole('button', { name: 'Runner', exact: true }).click()
   await choose(modal.getByLabel('Collection', { exact: true }), 'Storefront API')

@@ -11,7 +11,7 @@ export function useRequests(
   workspace: WorkspaceState,
   session: Session | undefined,
   config: Config,
-  { dialog, close }: WorkspaceActions,
+  { dialog, close, runner }: WorkspaceActions,
 ) {
   const {
     ws,
@@ -104,6 +104,7 @@ export function useRequests(
     }
   }
   async function send(download = false) {
+    if (runner.running) return message('Wait for the collection run to finish before sending a request.')
     if (busy) {
       control.current?.abort()
       return

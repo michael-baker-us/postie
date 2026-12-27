@@ -69,9 +69,6 @@
 .snippetToggle input:disabled {
   opacity: 0.5;
 }
-.modal.wide {
-  width: min(960px, 94vw);
-}
 .modalTitle {
   height: 56px;
   border-bottom: 1px solid var(--line);

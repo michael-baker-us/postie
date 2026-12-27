@@ -44,7 +44,10 @@ test('opt in to standalone HTML reports, preview a real run, save the choice loc
   await toggle.check()
   await button('Save configuration').click()
   await field('Configuration name').fill('Product report')
-  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+  await page
+    .getByRole('region', { name: 'Collection Runner' })
+    .getByRole('button', { name: 'Save', exact: true })
+    .click()
   await expect(field('Saved configurations')).toHaveText('Product report')
   await page.reload()
   await button('Runner').click()
@@ -220,7 +223,10 @@ test('report respects detail retention independently of local history', async ({
   await choose(field('Response details'), 'Failures and errors')
   await button('Save configuration').click()
   await field('Configuration name').fill('Restricted details')
-  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+  await page
+    .getByRole('region', { name: 'Collection Runner' })
+    .getByRole('button', { name: 'Save', exact: true })
+    .click()
   await expect(field('Saved configurations')).toHaveText('Restricted details')
   await field('Record history').check()
   await toggle.check()
@@ -236,7 +242,10 @@ test('report respects detail retention independently of local history', async ({
   await button('Back').click()
   await button('Configure run').click()
   await button('Delete configuration').click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+  await page
+    .getByRole('region', { name: 'Collection Runner' })
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click()
   await expect(toggle).not.toBeChecked()
 })
 

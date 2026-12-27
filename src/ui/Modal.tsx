@@ -7,13 +7,11 @@ export function Modal({
   title,
   close,
   children,
-  wide = false,
 }: {
   name: string
   title: string
   close: () => void
   children: ReactNode
-  wide?: boolean
 }) {
   if (isPopover(name))
     return (
@@ -28,7 +26,7 @@ export function Modal({
         if (e.target === e.currentTarget) close()
       }}
     >
-      <section role="dialog" aria-label={title} className={'modal ' + (wide ? 'wide' : '')}>
+      <section role="dialog" aria-label={title} className="modal">
         <div className="modalTitle">
           <strong>{title}</strong>
           <div className="spacer" />

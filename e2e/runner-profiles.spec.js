@@ -4,7 +4,7 @@ import { choose } from './dropdown'
 async function open(page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Runner', exact: true }).click()
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('region', { name: 'Collection Runner' })
   const button = (name) => dialog.getByRole('button', { name, exact: true })
   const field = (name) => dialog.getByLabel(name, { exact: true })
   const select = (label, name) => choose(field(label), name)

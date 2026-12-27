@@ -158,7 +158,7 @@ test('sidebar filter folding, additional actions, and running from the editor', 
   await expect(p.locator('.tree').filter({ hasText: 'Get all products' })).toHaveCount(0)
   await p.locator('.crumbs button').first().click()
   await click(p.locator('.crumbbar'), 'Run')
-  await expect(dialog(p)).toContainText('Run configuration')
+  await expect(p.getByRole('region', { name: 'Collection Runner' })).toContainText('Run configuration')
 })
 test('hover previews dismiss on scroll and pointer exit, and selection cancels URL suggestions', async ({
   page: p,
