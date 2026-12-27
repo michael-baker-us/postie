@@ -181,6 +181,7 @@ export function SidebarControls({
   const label = filtered ? 'Clear filter and ' + action.toLowerCase() : action
   function hints(control: Hint, activate: () => void) {
     return {
+      'data-footer': control,
       'aria-keyshortcuts': footerShortcuts[control].aria,
       'aria-describedby': hint === control ? 'sidebar-tip' : undefined,
       ...triggers(control),

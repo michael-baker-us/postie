@@ -31,6 +31,10 @@ POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 
 Select **Tour** in the header to highlight controls in your own workspace. Try a control, then close its dialog to resume the guide. Use **All steps** to jump to a feature or **Esc** to leave. The tour never sends a request for you.
 
+- **Requests** lets you open a blank tab, fill in a sample GET and save it in a collection.
+- **Environments** shows how to edit a variable and return to your request. Try adding `pageSize` with value `2`, saving, then replacing `limit=2` with `limit={{pageSize}}`.
+- **Footer** highlights each button and its shortcut. Try **Keep tabs open** to compare browsing in one preview tab with opening a separate tab for each request.
+
 The [browser demo](https://michael-baker-us.github.io/postie/#tour) runs without installation. It simulates the sample API and its built-in checks. URLs you enter aren't contacted, custom scripts don't execute, and workspace edits and runner history last until you reload. Use sample data here and keep credentials in your local app.
 
 For short recordings of individual features, open `docs/tour/index.html` from a checkout and choose **All demos**.

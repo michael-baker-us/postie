@@ -221,6 +221,7 @@ export function Sidebar({
         ].map(({ name, Icon }) => (
           <button
             key={name}
+            data-section={name}
             className={section === name ? 'current' : ''}
             onClick={() => {
               search('')

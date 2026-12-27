@@ -67,6 +67,7 @@ export function SplitControls({
       <div className="orientationToggle" {...triggers('orientation')}>
         <button
           aria-label={orientationLabel}
+          data-footer="orientation"
           aria-keyshortcuts={footerShortcuts.orientation.aria}
           aria-describedby={tip === 'orientation' ? 'split-orientation' : undefined}
           onClick={() => {
@@ -88,6 +89,7 @@ export function SplitControls({
         <button
           className={drag ? 'resizing' : undefined}
           aria-label={label}
+          data-footer="ratio"
           aria-keyshortcuts={footerShortcuts.ratio.aria}
           aria-describedby={tip === 'ratio' ? 'split-ratio' : undefined}
           disabled={disabled}

@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { isDemo } from '../api'
+import type { Entry } from '../model'
 import { CaptureForm } from '../capture/Capture'
 import { useCapture } from '../capture/useCapture'
 import { Editor } from '../editor/Editor'
@@ -86,6 +87,19 @@ export function App(props: AppProps) {
   const capturing = dialog === 'capture'
   const historyBlocked = busy || running || !!dialog
 
+  function openFromSidebar(id: string, browse?: boolean) {
+    if (!browse) keepOpen(id)
+    open(id, { browse })
+    if (isDemo && window.innerWidth < 700) navigation.setSidebarMode('hidden')
+  }
+
+  function edit(next: Entry) {
+    if (!entry || sameEntry(next, entry)) return
+    changes.record({ label: 'edit ' + entry.name, edit: active })
+    keepOpen(active)
+    updateDraft(next, info?.node)
+  }
+
   const footer = useShortcuts(actions, send, changes, historyBlocked)
   return (
     <div
@@ -130,11 +144,7 @@ export function App(props: AppProps) {
           tabs={shownTabs}
           unsaved={new Set(Object.keys(drafts))}
           roots={section === 'Collections' ? ws.collections : ws.environments}
-          open={(id, browse) => {
-            if (!browse) keepOpen(id)
-            open(id, { browse })
-            if (isDemo && window.innerWidth < 700) navigation.setSidebarMode('hidden')
-          }}
+          open={openFromSidebar}
           action={action}
           more={popup('more')}
           move={moveInTree}
@@ -169,12 +179,7 @@ export function App(props: AppProps) {
                 capture={
                   result?.code && !result?.filename && !busy ? (rule) => capture({ rule }) : undefined
                 }
-                change={(n) => {
-                  if (sameEntry(n, entry)) return
-                  changes.record({ label: 'edit ' + entry.name, edit: active })
-                  keepOpen(active)
-                  updateDraft(n, info?.node)
-                }}
+                change={edit}
               >
                 <Response
                   result={result}
@@ -230,7 +235,15 @@ export function App(props: AppProps) {
       )}
 
       <Footer footer={footer} navigation={navigation} tabs={tabs} settings={settings} popup={popup} />
-      {tour && <GuidedTour paused={!!dialog} close={() => setTour(false)} />}
+      {tour && (
+        <GuidedTour
+          workspace={workspace}
+          openEnvironment={() => (environment ? openFromSidebar(environment.id) : action('environment'))}
+          edit={edit}
+          paused={!!dialog}
+          close={() => setTour(false)}
+        />
+      )}
       <AppDialogs
         workspace={workspace}
         actions={actions}

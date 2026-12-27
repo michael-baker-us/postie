@@ -1,12 +1,23 @@
 import { ArrowLeft, ArrowRight, Check, Compass, List, X } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
-import { steps } from './tourSteps'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import type { Entry } from '../model'
+import type { WorkspaceState } from '../workspace/useWorkspace'
+import { ShortcutKey } from './footerShortcuts'
+import { tourSteps } from './tourSteps'
 
-function visible(index: number) {
-  const el = document.querySelector<HTMLElement>(steps[index].target)
+function visible(selector: string) {
+  const el = document.querySelector<HTMLElement>(selector)
   if (!el || el.closest('.minimized')) return
   const rect = el.getBoundingClientRect()
-  if (rect.width && rect.height && rect.right > 0 && rect.left < innerWidth) return el
+  if (
+    rect.width &&
+    rect.height &&
+    rect.right > 0 &&
+    rect.left < innerWidth &&
+    rect.bottom > 0 &&
+    rect.top < innerHeight
+  )
+    return el
 }
 
 // Anchor to the actual control, including after a pane resize or a change of UI scale.
@@ -30,8 +41,11 @@ function position(card: HTMLElement, ring: HTMLElement, target?: HTMLElement) {
     left = r.left + (r.width - w) / 2
     top = r.bottom + 18
     if (top + h > innerHeight - 10) {
-      if (r.top >= h + 28) top = r.top - h - 18
-      else {
+      if (r.top >= h + 28) {
+        // Reserve space for footer hints before they open so hovering never moves the guide.
+        const footer = target.closest('footer')
+        top = r.top - h - (footer ? 4 * footer.offsetHeight : 18)
+      } else {
         top = r.top + (r.height - h) / 2
         left = r.left > x ? r.left - w - 18 : r.right + 18
       }
@@ -41,19 +55,38 @@ function position(card: HTMLElement, ring: HTMLElement, target?: HTMLElement) {
   card.style.top = bound(top, innerHeight - h) + 'px'
 }
 
-export function GuidedTour({ paused, close }: { paused: boolean; close: () => void }) {
+export function GuidedTour({
+  workspace,
+  openEnvironment,
+  edit,
+  paused,
+  close,
+}: {
+  workspace: WorkspaceState
+  openEnvironment: () => void
+  edit: (entry: Entry) => void
+  paused: boolean
+  close: () => void
+}) {
+  const lastRequest = useRef<string | undefined>(undefined)
+  const current = workspace.entry
+  useLayoutEffect(() => {
+    if (current?.request) lastRequest.current = current.id
+  }, [current])
+  const steps = tourSteps(workspace, openEnvironment, edit, lastRequest.current)
   const [index, setIndex] = useState(0)
   const [menu, setMenu] = useState(false)
   const card = useRef<HTMLDivElement>(null)
   const ring = useRef<HTMLDivElement>(null)
   const step = steps[index]
+  const action = step.action
   function finish() {
     close()
     document.querySelector<HTMLButtonElement>('.tourTrigger')?.focus()
   }
   function move(delta: number) {
     let next = index + delta
-    while (steps[next] && !visible(next)) next += delta
+    while (steps[next] && !visible(steps[next].target)) next += delta
     if (steps[next]) setIndex(next)
     else if (delta > 0) finish()
   }
@@ -61,11 +94,11 @@ export function GuidedTour({ paused, close }: { paused: boolean; close: () => vo
     if (paused) return
     const panel = card.current!
     const highlight = ring.current!
-    const update = () => position(panel, highlight, menu ? undefined : visible(index))
+    const update = () => position(panel, highlight, menu ? undefined : visible(step.target))
     update()
     const observer = new ResizeObserver(update)
     observer.observe(panel)
-    const target = visible(index)
+    const target = visible(step.target)
     if (target) observer.observe(target)
     window.addEventListener('resize', update)
     document.addEventListener('scroll', update, true)
@@ -89,7 +122,9 @@ export function GuidedTour({ paused, close }: { paused: boolean; close: () => vo
     }
   })
   useLayoutEffect(() => {
-    if (!paused) card.current?.focus({ preventScroll: true })
+    if (paused) return
+    card.current?.focus({ preventScroll: true })
+    if (menu) card.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [paused, menu, index])
   if (paused) return null
   const last = index === steps.length - 1
@@ -111,24 +146,41 @@ export function GuidedTour({ paused, close }: { paused: boolean; close: () => vo
         {menu ? (
           <div className="tourList">
             {steps.map((item, i) => (
-              <button
-                key={item.target}
-                aria-current={i === index}
-                onClick={() => {
-                  setIndex(i)
-                  setMenu(false)
-                }}
-              >
-                <span>{i + 1}</span>
-                {item.title}
-              </button>
+              <Fragment key={item.title}>
+                {item.section !== steps[i - 1]?.section && <strong>{item.section}</strong>}
+                <button
+                  aria-current={i === index}
+                  onClick={() => {
+                    setIndex(i)
+                    setMenu(false)
+                  }}
+                >
+                  <span>{i + 1}</span>
+                  {item.title}
+                </button>
+              </Fragment>
             ))}
           </div>
         ) : (
           <div aria-live="polite" aria-atomic="true">
-            <h2>{step.title}</h2>
+            <h2>
+              {step.title}
+              {step.shortcut && <ShortcutKey action={step.shortcut} />}
+            </h2>
             <p>{step.text}</p>
-            <small>Open a request with a response to see this control.</small>
+            {step.example && <code>{step.example}</code>}
+            {action && (
+              <button
+                className="tourAction"
+                onClick={() => {
+                  action.run()
+                  if (action.advance) setIndex(index + 1)
+                }}
+              >
+                {action.label}
+              </button>
+            )}
+            <small>{step.unavailable ?? 'Open a request to see this control.'}</small>
           </div>
         )}
         <div className="tourRow">
