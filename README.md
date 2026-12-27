@@ -6,7 +6,14 @@ Postie is a free, [open-source](LICENSE) HTTP client that runs locally with no c
 
 If you’ve used **Postman**, the request editor, test scripts and collection runner should feel familiar. Inspired by **Bruno**, Postie saves each request in its own YAML file so you can review changes in Git alongside your code.
 
-Postie remembers your preferred split, flags unsaved edits in the sidebar and lets you undo changes across tabs. Need an ID from a list? Match by category and price instead of hoping the right item is still third. If a saved run slows down, click the spike in the chart to compare runs.
+## UI highlights
+
+- One-click toggle between 50/50 and your custom split
+- Automatic tab grouping by collection or folder
+- Sidebar filters for open, pinned and unsaved requests
+- Undo and redo across tabs
+- Point-and-click variable capture with conditions
+- Interactive trend charts and run comparisons
 
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
