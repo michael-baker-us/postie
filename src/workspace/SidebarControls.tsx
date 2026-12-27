@@ -119,7 +119,7 @@ export function KeepTabsOption({ mode, dismiss }: { mode: TabBehavior; dismiss?:
 }
 
 export type CollectionView = 'manual' | 'collections' | 'folders'
-const collectionViews = {
+export const collectionViews = {
   manual: {
     name: 'Custom view',
     action: 'Show collections only',
@@ -140,7 +140,7 @@ const collectionViews = {
   },
 } as const
 
-const groupViews = {
+export const groupViews = {
   custom: {
     name: 'Custom tab groups',
     action: 'Group tabs by collection',

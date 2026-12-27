@@ -26,7 +26,7 @@ export type Destination =
   | { kind: 'history' | 'console'; line: RecordLine }
   | { kind: 'spec'; file: string; operation?: string }
   | { kind: 'runner'; profile: Profile; start?: number }
-  | { kind: 'panel'; name: 'settings' | 'themes' | 'shortcuts' | 'workspace' }
+  | { kind: 'panel'; name: 'settings' | 'themes' | 'shortcuts' | 'workspace'; section?: string }
 
 export type Field = { label: string; text: string; tab?: string }
 export type Document = {

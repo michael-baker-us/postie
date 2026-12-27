@@ -12,7 +12,7 @@ import {
 type Pane = 'request' | 'response'
 type Direction = 'horizontal' | 'vertical'
 type Position = { size?: number; hidden?: Pane }
-export type SplitPreview = { drag?: Position; defaultSize?: number }
+export type SplitPreview = { drag?: Position }
 // Expanded splits use a percentage. A collapsed split also needs the size
 // to restore when the user clicks the labeled strip.
 export type ManualSplit = number | { hidden: Pane; size?: number }
@@ -25,7 +25,8 @@ export type LegacySplitSizes = Partial<Record<Direction, number>> & {
 export type Layout = {
   direction: Direction
   position: Position
-  stackedDefault: RefObject<number>
+  stackedDefault: number
+  setStackedDefault: (ratio: number) => void
   preview: RefObject<((value: SplitPreview) => void) | null>
   change: (position: Position) => void
 }
@@ -88,7 +89,7 @@ export function SplitView({
   response?: ReactNode
   children: ReactNode
 }) {
-  const { direction, position, change, stackedDefault } = layout
+  const { direction, position, change, setStackedDefault } = layout
   const vertical = direction === 'vertical'
   const host = useRef<HTMLDivElement>(null)
   const request = useRef<HTMLDivElement>(null)
@@ -114,19 +115,19 @@ export function SplitView({
       report.current?.({ drag: preview })
       return
     }
+    report.current?.({})
     // The default stacked height is clamped in CSS on short and tall screens.
     const measure = () => {
       const height = panes.getBoundingClientRect().height
       if (!height) return
-      stackedDefault.current = (100 * first.getBoundingClientRect().height) / height
-      report.current?.({ defaultSize: stackedDefault.current })
+      setStackedDefault((100 * first.getBoundingClientRect().height) / height)
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(panes)
     observer.observe(first)
     return () => observer.disconnect()
-  }, [report, stackedDefault, preview, size, hidden, vertical, !!response])
+  }, [report, setStackedDefault, preview, size, hidden, vertical, !!response])
   useLayoutEffect(
     () => () => {
       report.current?.({})

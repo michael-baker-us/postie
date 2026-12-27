@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { updateSplit, type Layout, type LegacySplitSizes, type SplitState } from '../editor/SplitView'
 import type { Config } from '../model'
 import { read, useLocal, useStoredState } from '../preferences'
@@ -19,21 +19,29 @@ export function useSettings() {
     return { size: old[direction], hidden: old.hidden?.[direction], manual: old.manual?.[direction] }
   })
   const splitPreview: Layout['preview'] = useRef(null)
-  const stackedDefault = useRef<number>(36)
+  const [stackedDefault, setStackedDefault] = useState(36)
   function toggleLayout() {
     // Freeze the responsive default at its current percentage before changing axes.
-    if (split.size == null) setSplit({ ...split, size: sideBySide ? 50 : stackedDefault.current })
+    if (split.size == null) setSplit({ ...split, size: sideBySide ? 50 : stackedDefault })
     setSideBySide(!sideBySide)
   }
   const layout: Layout = {
     direction,
     preview: splitPreview,
     stackedDefault,
+    setStackedDefault,
     position: split,
     change: (position) => setSplit((previous) => updateSplit(previous, position)),
   }
   const [autocomplete, setAutocomplete] = useLocal('autocomplete', true)
+  const response = {
+    tab: useLocal('responseTab', 'Body'),
+    mode: useLocal('responseMode', 'Pretty'),
+    wrap: useLocal('responseWrap', true),
+    format: useLocal('responseFormat', 'Auto'),
+  }
   const [consoleOpen, showConsole] = useLocal('consoleOpen', false)
+  const [consoleMaximum, setConsoleMaximum] = useState(window.innerHeight)
   const [consoleHeight, setConsoleHeight] = useLocal<number | null>('consoleHeight', null)
 
   return {
@@ -49,8 +57,11 @@ export function useSettings() {
     toggleLayout,
     autocomplete,
     setAutocomplete,
+    response,
     consoleOpen,
     showConsole,
+    consoleMaximum,
+    setConsoleMaximum,
     consoleHeight,
     setConsoleHeight,
   }

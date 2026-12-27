@@ -6,6 +6,8 @@ import { read, useLocal, useStoredState } from '../preferences'
 import type { TabStatus } from './CollectionFilters'
 import type { CollectionView, SidebarMode } from './SidebarControls'
 
+export const sidebarWidth = { min: 200, max: 420, initial: 264 }
+
 export function useSidebar(pref: (key: string) => string, folders: Info[], close: () => void) {
   const [editorSection, setEditorSection] = useLocal<Exclude<EditorRail, Tool>>(
     pref('sidebarSection'),
@@ -41,7 +43,7 @@ export function useSidebar(pref: (key: string) => string, folders: Info[], close
   const [collectionView, setCollectionView] = useLocal<CollectionView>(pref('collectionView'), 'manual')
   const [showTreeLines, setShowTreeLines] = useLocal('showCollectionTreeLines', true)
   function changeCollectionView(view: CollectionView) {
-    setSidebarFilter('')
+    if (section === 'Collections') setSidebarFilter('')
     setStatusFilters([])
     setCollectionView(view)
   }
@@ -73,7 +75,7 @@ export function useSidebar(pref: (key: string) => string, folders: Info[], close
     return saved === 'hidden' ? 'hidden' : 'full'
   })
   const sidebar = sidebarMode === 'full'
-  const [width, setWidth] = useLocal('width', 264)
+  const [width, setWidth] = useLocal('width', sidebarWidth.initial)
 
   function selectSection(s: EditorRail) {
     setSection(s, true)

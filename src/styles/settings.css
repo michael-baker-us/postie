@@ -1,0 +1,175 @@
+.popover-settings,
+.popover-requestSettings {
+  width: 394px;
+}
+.settingsFilter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 9px;
+  margin: 11px 14px 8px;
+  color: var(--muted);
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  height: 32px;
+  flex: none;
+}
+.settingsFilter:focus-within {
+  border-color: var(--blue);
+}
+.settingsFilter input {
+  color: var(--text);
+  flex: 1;
+  font-size: 12.5px;
+}
+.popover .form.settingsList:not(.shortcutList) {
+  padding: 0 15px 13px;
+  gap: 0;
+  overscroll-behavior: contain;
+  scroll-padding: 12px;
+  font-size: 12.5px;
+  max-height: 644px;
+}
+.settingsList section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 9px 0 12px;
+}
+.settingsList section + section {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.settingsList section:last-child {
+  padding-bottom: 0;
+}
+.settingsList h3 {
+  margin: 0 0 3px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 640;
+}
+.settingsList h3 svg {
+  color: var(--muted);
+}
+.settingsList .themeSetting {
+  color: var(--text);
+  font-weight: 400;
+  justify-content: flex-start;
+  margin: 0 -6px;
+  padding: 5px 6px;
+}
+.themeSetting svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.themeSetting span + svg:last-child {
+  margin-left: 0;
+}
+.settingsList .settingRow,
+.settingsList .numberField {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+}
+.settingsList .fieldError {
+  grid-column: 1 / -1;
+}
+.settingsList .select,
+.settingsList .stepper {
+  height: 30px;
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.settingsList .stepper {
+  padding: 2px;
+}
+.settingsList .check {
+  font-size: inherit;
+  white-space: normal;
+  gap: 8px;
+  padding: 3px 0;
+}
+.settingsList .check:hover {
+  color: var(--blue);
+}
+.settingSize,
+.splitPresets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mid);
+  font-variant-numeric: tabular-nums;
+}
+.settingsList .settingSize input[type='range'] {
+  appearance: none;
+  flex: 1;
+  height: 22px;
+  width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  background: linear-gradient(var(--edge), var(--edge)) center / 100% 4px no-repeat;
+}
+.settingSize input::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--blue);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.settingSize input::-moz-range-thumb {
+  background: var(--blue);
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 50%;
+}
+.settingSize input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.settingSize span {
+  min-width: 47px;
+  text-align: right;
+}
+.settingsList small,
+.splitPresets {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.splitPresets {
+  margin-top: -6px;
+  flex-wrap: wrap;
+}
+.splitPresets button {
+  margin-left: auto;
+  padding-block: 3px;
+  color: var(--blue);
+}
+.settingsStatuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.settingsStatuses small {
+  width: 100%;
+}
+.settingsStatuses button {
+  font-size: 11.5px;
+  padding: 4px 8px;
+  border: 1px solid var(--edge);
+}
+.settingsStatuses button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--selected);
+  border-color: currentColor;
+}

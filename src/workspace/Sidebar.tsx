@@ -30,7 +30,7 @@ import type { Trigger } from '../ui/Popover'
 import { CollectionFilters, filterTree, tabStatuses, type TabStatus } from './CollectionFilters'
 import { useTreeDrag, type TreeDrop } from './treeDrag'
 import { TreeMenu, type TreeMenuTarget } from './TreeMenu'
-import type { SidebarState } from './useSidebar'
+import { sidebarWidth, type SidebarState } from './useSidebar'
 
 export function Sidebar({
   navigation,
@@ -414,7 +414,12 @@ export function Sidebar({
           onPointerMove={(e) => {
             if (e.currentTarget.hasPointerCapture(e.pointerId)) {
               const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
-              setWidth(Math.max(200, Math.min(420, (e.clientX - sidebarOffset.current) / scale)))
+              setWidth(
+                Math.max(
+                  sidebarWidth.min,
+                  Math.min(sidebarWidth.max, (e.clientX - sidebarOffset.current) / scale),
+                ),
+              )
             }
           }}
         />

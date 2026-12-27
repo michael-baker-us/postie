@@ -227,6 +227,7 @@ export function useTabs(
     tabNodes,
     tabBehavior,
     grouping,
+    collectionGrouping,
     changeGrouping,
     open,
     keepOpen,

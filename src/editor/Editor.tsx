@@ -6,7 +6,7 @@ import type { Trigger } from '../ui/Popover'
 import { Authorization } from './Authorization'
 import { BodyEditor } from './BodyEditor'
 import { contentType } from './contentType'
-import type { RequestView, UpdateRequest } from './editorTypes'
+import { requestTabs, type RequestView, type UpdateRequest } from './editorTypes'
 import { RequestBar, type BarProps } from './RequestBar'
 import { Rows } from './Rows'
 import { Scripts } from './Scripts'
@@ -59,7 +59,7 @@ export function Editor({
   }
   const mode = body?.mode || 'none'
   const tabs = req
-    ? ['Params', 'Authorization', 'Headers', 'Body', 'Scripts', 'Settings']
+    ? requestTabs
     : entry.values
       ? ['Variables']
       : ['Overview', 'Authorization', 'Scripts', ...(!parents.length ? ['Variables'] : [])]

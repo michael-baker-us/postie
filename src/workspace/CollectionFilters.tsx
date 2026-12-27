@@ -2,14 +2,14 @@ import { AppWindow, Circle, Layers, PanelTopDashed, Pin, X } from 'lucide-react'
 import type { Entry } from '../model'
 import { tabIds, type TabState } from '../tabs/tabGroups'
 
-const options = [
+export const statusOptions = [
   { name: 'Open', Icon: AppWindow },
   { name: 'Pinned', Icon: Pin },
   { name: 'Unsaved', Icon: Circle },
   { name: 'Grouped', Icon: Layers },
   { name: 'Preview', Icon: PanelTopDashed },
 ] as const
-export type TabStatus = (typeof options)[number]['name']
+export type TabStatus = (typeof statusOptions)[number]['name']
 
 export function tabStatuses(tabs: TabState, unsaved: ReadonlySet<string>) {
   const items = [...tabs.pinned, ...tabs.tabs]
@@ -42,7 +42,7 @@ export function filterTree(
       const hasChildren = node.item && visit(node.item, textMatch)
       const matches = textMatch && selected.every((name) => statuses[name].has(node.id))
       if (matches) {
-        for (const { name } of options) if (statuses[name].has(node.id)) counts[name]++
+        for (const { name } of statusOptions) if (statuses[name].has(node.id)) counts[name]++
       }
       if (matches || hasChildren) visible.add(node.id)
     }
@@ -76,7 +76,7 @@ export function CollectionFilters({
               Clear
             </button>
           </div>
-          {options.map(({ name, Icon }) => {
+          {statusOptions.map(({ name, Icon }) => {
             const checked = selected.includes(name)
             return (
               <label key={name}>

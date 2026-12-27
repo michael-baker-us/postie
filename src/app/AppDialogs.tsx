@@ -54,6 +54,7 @@ const shortcuts = [
 ]
 
 type Props = {
+  settingsSection?: string
   workspace: WorkspaceState
   actions: WorkspaceActions
   requests: Requests
@@ -71,7 +72,14 @@ export function AppDialogs(props: Props) {
   )
 }
 
-function DialogContent({ workspace, actions, requests, settings, switchWorkspace }: Props) {
+function DialogContent({
+  workspace,
+  actions,
+  requests,
+  settings,
+  settingsSection,
+  switchWorkspace,
+}: Props) {
   const {
     ws,
     folders,
@@ -243,9 +251,9 @@ function DialogContent({ workspace, actions, requests, settings, switchWorkspace
       return (
         <SettingsPanel
           settings={settings}
-          navigation={navigation}
+          initialSection={settingsSection}
+          workspace={workspace}
           actions={actions}
-          tabBehavior={tabBehavior}
           clearCookies={() => {
             cookies.current = undefined
             message('Session cookies cleared')

@@ -16,7 +16,8 @@ import { useLayoutEffect, useMemo, useState } from 'react'
 import { download } from '../api'
 import type { PickSource } from '../capture/Capture'
 import { displaySize, type Result } from '../model'
-import { useLocal } from '../preferences'
+import type { AppSettings } from '../app/useSettings'
+import { responseTabs, responseModes, responseFormats } from './editorTypes'
 import { mod } from '../ui/ControlTooltip'
 import { Dropdown } from '../ui/Dropdown'
 import { Code } from './Code'
@@ -41,6 +42,7 @@ export function Assertions({ result }: { result: Result }) {
 }
 
 export function Response({
+  preferences,
   searchTarget,
   result,
   busy,
@@ -48,6 +50,7 @@ export function Response({
   capturing,
   captureLine,
 }: {
+  preferences: AppSettings['response']
   searchTarget?: Destination
   result?: Result
   busy?: 'request' | 'download'
@@ -55,17 +58,19 @@ export function Response({
   capturing: boolean
   captureLine?: number
 }) {
-  const [tab, setTab] = useLocal('responseTab', 'Body')
-  const [mode, setMode] = useLocal('responseMode', 'Pretty')
+  const {
+    tab: [tab, setTab],
+    mode: [mode, setMode],
+    wrap: [wrap, setWrap],
+    format: [format, setFormat],
+  } = preferences
   useLayoutEffect(() => {
     if (searchTarget?.kind === 'response') {
       setTab(searchTarget.tab ?? 'Body')
       if (mode === 'Preview') setMode('Pretty')
     }
   }, [searchTarget])
-  const [wrap, setWrap] = useLocal('responseWrap', true)
   const [search, setSearch] = useState(0)
-  const [format, setFormat] = useLocal('responseFormat', 'Auto')
   const pretty = useMemo(() => {
     try {
       return JSON.stringify(JSON.parse(result!.body), null, 2)
@@ -87,7 +92,7 @@ export function Response({
         <div className="responsebar">
           {result && !busy ? (
             <PaneTabs>
-              {['Body', 'Cookies', 'Headers', 'Test Results'].map((n) => (
+              {responseTabs.map((n) => (
                 <button className={n === tab ? 'active' : ''} key={n} onClick={() => setTab(n)}>
                   {n}
                   {n === 'Headers' && <em>({headers.length})</em>}
@@ -186,7 +191,7 @@ export function Response({
           {result.error && <div className="error">{result.error}</div>}
           <div className="payloadToolbar toolbar">
             <div className="segmented">
-              {['Pretty', 'Raw', 'Preview'].map((m) => (
+              {responseModes.map((m) => (
                 <button key={m} onClick={() => setMode(m)} className={m === mode ? 'chosen' : ''}>
                   {m}
                 </button>
@@ -197,7 +202,7 @@ export function Response({
                 label="Response format"
                 value={format}
                 change={setFormat}
-                options={['Auto', 'JSON', 'Text', 'JavaScript']}
+                options={responseFormats}
               >
                 {language}
               </Dropdown>

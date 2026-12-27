@@ -1,3 +1,4 @@
+import { settingSections } from '../app/settingSections'
 import { useEffect, useMemo, useState } from 'react'
 import { api, isDemo } from '../api'
 import type { Session } from '../app/session'
@@ -17,28 +18,27 @@ function browserData(ws: Workspace, session?: Session): LocalData {
 }
 
 function settingsDocuments(settings: AppSettings): Document[] {
+  const sections = Object.entries(settingSections).map(([title, path]): Document => ({
+    source: 'Settings',
+    title,
+    path: title === 'Requests' ? path + ' · ' + settings.config.timeout + ' ms' : path,
+    fields: [],
+    destination: { kind: 'panel', name: 'settings', section: title },
+  }))
   const choices = [
-    [
-      'settings',
-      'Request settings',
-      'Timeout ' + settings.config.timeout + ' ms · Redirects · Clear cookies',
-    ],
-    [
-      'settings',
-      'Editor preferences',
-      'Variable autocomplete · Two-pane split view · Keep tabs open · Share tabs across rail sections · Tree lines',
-    ],
     ['themes', 'Color theme', settings.theme.current.name + ' · Light · Dark'],
     ['shortcuts', 'Keyboard shortcuts', 'Undo · Redo · Search · Footer controls'],
     ['workspace', 'Local workspaces', 'Switch workspace · Local files · Reload from disk'],
   ] as const
-  return choices.map(([name, title, path]) => ({
-    source: 'Settings',
-    title,
-    path,
-    fields: [],
-    destination: { kind: 'panel', name },
-  }))
+  return sections.concat(
+    choices.map(([name, title, path]): Document => ({
+      source: 'Settings',
+      title,
+      path,
+      fields: [],
+      destination: { kind: 'panel', name },
+    })),
+  )
 }
 
 export function useLibraries(

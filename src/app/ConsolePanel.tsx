@@ -8,16 +8,25 @@ import {
   type RefObject,
 } from 'react'
 
+export const consoleMinimum = 80
+export function consoleSize(height: number | null, maximum: number) {
+  return Math.min(maximum, Math.max(consoleMinimum, Math.round(height ?? window.innerHeight * 0.28)))
+}
+
 type Drag = { pointer: number; start: number; height: number }
 
 export function ConsolePanel({
   tabStrip,
+  maximum,
+  setMaximum,
   height,
   resize,
   close,
   clear,
   children,
 }: {
+  maximum: number
+  setMaximum: (value: number) => void
   tabStrip: RefObject<HTMLDivElement | null>
   height: number | null
   resize: (height: number | null) => void
@@ -28,7 +37,6 @@ export function ConsolePanel({
   const panel = useRef<HTMLDivElement>(null)
   const drag = useRef<Drag | null>(null)
   const [preview, setPreview] = useState<number>()
-  const [maximum, setMaximum] = useState(window.innerHeight)
   useLayoutEffect(() => {
     function measure() {
       const bottom = panel.current!.getBoundingClientRect().bottom
@@ -42,12 +50,12 @@ export function ConsolePanel({
       observer.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [tabStrip])
+  }, [tabStrip, setMaximum])
 
   // Only commit a completed resize. A close gesture or a smaller window
   // must leave the user's previous height available for the next open.
-  const clamp = (size: number) => Math.min(maximum, Math.max(80, Math.round(size)))
-  const saved = clamp(height ?? Math.round(window.innerHeight * 0.28))
+  const clamp = (size: number) => consoleSize(size, maximum)
+  const saved = consoleSize(height, maximum)
   const closing = preview === 0
   const size = closing ? 34 : (preview ?? saved)
 

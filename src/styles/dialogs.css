@@ -37,9 +37,7 @@
   padding: 10px 16px;
 }
 .popover-local,
-.popover-workspace,
-.popover-settings,
-.popover-requestSettings {
+.popover-workspace {
   width: 330px;
 }
 .themeButtons {

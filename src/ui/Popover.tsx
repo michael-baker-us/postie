@@ -93,6 +93,7 @@ export function Popover({
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
+      if (panel.querySelector('[role="combobox"][aria-expanded="true"]')) return
       event.preventDefault()
       dismiss.current()
       if (anchor?.current?.contains(previous)) {

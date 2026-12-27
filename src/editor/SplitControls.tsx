@@ -3,6 +3,21 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { footerShortcuts, ShortcutKey, useFooterTooltip } from '../app/footerShortcuts'
 import { requestPercent, type Layout, type ManualSplit, type SplitPreview } from './SplitView'
 
+export function splitAction(position: Layout['position'], vertical: boolean, manual?: ManualSplit) {
+  const even = !position.hidden && (position.size == null ? vertical : Math.round(position.size) === 50)
+  const disabled = even && manual == null && vertical
+  const restore = typeof manual === 'number' ? { size: manual } : (manual ?? {})
+  const percent = Math.round(requestPercent(restore) ?? 36)
+  const label = disabled
+    ? 'Drag the divider to set a custom split'
+    : !even
+      ? 'Split evenly (50/50)'
+      : manual == null
+        ? 'Restore default split'
+        : 'Restore custom split (' + percent + '/' + (100 - percent) + ')'
+  return { label, disabled, next: even ? restore : { size: 50 } }
+}
+
 type Control = 'orientation' | 'ratio'
 
 export function SplitControls({
@@ -15,7 +30,7 @@ export function SplitControls({
   toggleLayout: () => void
 }) {
   const { direction, change } = layout
-  const [{ drag, defaultSize }, setPreview] = useState<SplitPreview>({})
+  const [{ drag }, setPreview] = useState<SplitPreview>({})
   useImperativeHandle(layout.preview, () => setPreview, [])
   const { hint, triggers } = useFooterTooltip()
   const [clicked, setClicked] = useState<Control>()
@@ -37,18 +52,8 @@ export function SplitControls({
   const position = drag ?? layout.position
   const vertical = direction === 'vertical'
   const orientationLabel = vertical ? 'Switch to stacked view' : 'Switch to side-by-side view'
-  const even = !position.hidden && (position.size == null ? vertical : Math.round(position.size) === 50)
-  const disabled = even && manual == null && vertical
-  const restore = typeof manual === 'number' ? { size: manual } : (manual ?? {})
-  const percent = Math.round(requestPercent(restore) ?? 36)
-  const label = disabled
-    ? 'Drag the divider to set a custom split'
-    : !even
-      ? 'Split evenly (50/50)'
-      : manual == null
-        ? 'Restore default split'
-        : 'Restore custom split (' + percent + '/' + (100 - percent) + ')'
-  const ratio = requestPercent(position) ?? defaultSize ?? (vertical ? 50 : 36)
+  const { label, disabled, next } = splitAction(position, vertical, manual)
+  const ratio = requestPercent(position) ?? (vertical ? 50 : layout.stackedDefault)
   const rounded = Math.round(ratio)
   // Leave a visible strip in the icon even when a pane is collapsed.
   const width = Math.max(1, Math.min(11, (12 * ratio) / 100))
@@ -94,7 +99,7 @@ export function SplitControls({
           aria-describedby={tip === 'ratio' ? 'split-ratio' : undefined}
           disabled={disabled}
           onClick={() => {
-            change(even ? restore : { size: 50 })
+            change(next)
             feedback('ratio')
           }}
         >

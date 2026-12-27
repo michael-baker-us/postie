@@ -238,6 +238,7 @@ export function App(props: AppProps) {
                   change={edit}
                 >
                   <Response
+                    preferences={settings.response}
                     searchTarget={search.target}
                     result={result}
                     busy={sending}
@@ -273,6 +274,8 @@ export function App(props: AppProps) {
       </div>
       {consoleOpen && (
         <ConsolePanel
+          maximum={settings.consoleMaximum}
+          setMaximum={settings.setConsoleMaximum}
           tabStrip={tabStrip}
           height={consoleHeight}
           resize={setConsoleHeight}
@@ -323,6 +326,7 @@ export function App(props: AppProps) {
         </Suspense>
       )}
       <AppDialogs
+        settingsSection={search.target?.kind === 'panel' ? search.target.section : undefined}
         workspace={workspace}
         actions={actions}
         settings={settings}

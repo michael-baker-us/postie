@@ -435,7 +435,22 @@ Omit `-e` to export only the collection. Exports replace matching filenames. Sta
 
 ![Settings for requests, tabs, layout and local data.](images/help/settings.png)
 
-In **Settings**, adjust the request timeout and whether to follow redirects. The request’s **Settings** tab opens the same controls. You can also toggle variable autocomplete, side-by-side panes, tab behavior and collection tree lines. **Clear session cookies** removes stored cookies. **Workspace details** opens your local files menu.
+Open the gear in the header or press **Cmd+,** or **Ctrl+,**. Search settings by name, or use `in:settings word wrap` in workspace search to jump to a section. Clear the search box to see all sections. Changes apply immediately and stay in sync with the editor, sidebar and footer.
+
+| Section | What you can change |
+| --- | --- |
+| Appearance | Color theme, interface and code fonts, and app size. |
+| Requests | Timeout, redirects, variable autocomplete, request tab and script tab. Clear session cookies here. The request editor’s **Settings** tab opens this section. |
+| Sidebar & tabs | Sidebar visibility and width, collection tree view, status filters, tree lines, grouping, keeping tabs open and sharing tabs across sections. |
+| Layout | Side-by-side or stacked panes, request/response split, console visibility and height. |
+| Responses | Response tab, body view, Pretty format and word wrap for Pretty and Raw. |
+| Workspace | Active environment, workspace details and keyboard shortcuts. |
+
+Use the sliders to size the panes. The arrow beside each slider resets that size. Sidebar width scales with the app and available space. Turn on **Show console** to adjust its height. **Split evenly** remembers the previous split, including a fully collapsed pane.
+
+![Layout settings with a saved split and the console height slider.](images/help/settings-layout.png)
+
+Collection view and tab grouping apply to the current workspace, even when you change them from another rail section. To filter by tab status, open Collections. Changing the tree view clears those filters. Runner recording and HTML report preferences stay with each saved run configuration.
 
 Select the keyboard icon in the footer to see shortcuts for this device. Use Cmd on macOS or Ctrl on Windows and Linux. Try Cmd+Enter or Ctrl+Enter to send a request or start a run. Press **F1** for Help.
 
