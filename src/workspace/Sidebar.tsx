@@ -230,9 +230,9 @@ export function Sidebar({
         {[
           { name: 'Collections', Icon: Box },
           { name: 'Environments', Icon: Layers },
-          { name: 'History', Icon: Clock3 },
           { name: 'Runner', Icon: Play },
           { name: 'Specs', Icon: FileCode2 },
+          { name: 'History', Icon: Clock3 },
         ].map(({ name, Icon }) => (
           <button
             key={name}
