@@ -4,6 +4,9 @@ import {
   Check,
   ChevronRight,
   Clock3,
+  FileCode2,
+  RefreshCw,
+  Upload,
   Folder,
   FolderOpen,
   Layers,
@@ -19,6 +22,8 @@ import {
 import { useRef, useState, type ReactNode } from 'react'
 import type { Action, Entry, RecordLine } from '../model'
 import type { TabState } from '../tabs/tabGroups'
+import { SpecSidebar } from '../specs/SpecSidebar'
+import type { SpecsState } from '../specs/useSpecs'
 import { RunnerSidebar } from '../runner/RunnerSidebar'
 import type { RunnerState } from '../runner/useRunner'
 import { Method } from '../ui/Method'
@@ -31,6 +36,7 @@ import type { SidebarState } from './useSidebar'
 export function Sidebar({
   navigation,
   runner,
+  specs,
   roots,
   current,
   tabs,
@@ -43,6 +49,7 @@ export function Sidebar({
   history,
 }: {
   navigation: SidebarState
+  specs: SpecsState
   runner: RunnerState
   roots: Entry[]
   current: string
@@ -82,7 +89,7 @@ export function Sidebar({
   const active = collections && statusFilters.length > 0
   const filtering = !!query || active
   const results =
-    !inRunner && section !== 'History' && (filtering || (collections && filtersOpen))
+    !inRunner && !specs.visible && section !== 'History' && (filtering || (collections && filtersOpen))
       ? filterTree(roots, query, collections ? statusFilters : [], statuses)
       : undefined
   function search(value: string) {
@@ -225,6 +232,7 @@ export function Sidebar({
           { name: 'Environments', Icon: Layers },
           { name: 'History', Icon: Clock3 },
           { name: 'Runner', Icon: Play },
+          { name: 'Specs', Icon: FileCode2 },
         ].map(({ name, Icon }) => (
           <button
             key={name}
@@ -245,7 +253,7 @@ export function Sidebar({
       </nav>
       <aside
         onKeyDown={(event) => {
-          if (inRunner && filter && event.key === 'Escape') {
+          if ((inRunner || specs.visible) && filter && event.key === 'Escape') {
             event.preventDefault()
             search('')
           }
@@ -258,7 +266,16 @@ export function Sidebar({
         <div className="sideTitle">
           <strong>{inRunner ? 'Configurations' : section}</strong>
           <div className="spacer" />
-          {inRunner ? (
+          {specs.visible ? (
+            <>
+              <button data-tip="" aria-label="Refresh specs" onClick={specs.reload}>
+                <RefreshCw size={15} />
+              </button>
+              <button data-tip="" aria-label="Import spec" onClick={() => action('specImport')}>
+                <Upload size={16} />
+              </button>
+            </>
+          ) : inRunner ? (
             <button
               data-tip=""
               aria-label="New configuration"
@@ -295,7 +312,9 @@ export function Sidebar({
           <label className="filter">
             <Search size={15} />
             <input
-              placeholder={inRunner ? 'Filter configurations' : 'Filter'}
+              placeholder={
+                specs.visible ? 'Filter specs' : inRunner ? 'Filter configurations' : 'Filter'
+              }
               value={filter}
               onChange={(e) => search(e.target.value)}
             />
@@ -331,7 +350,9 @@ export function Sidebar({
           className={collections && showTreeLines ? 'treeview showLines' : 'treeview'}
           {...drag.handlers}
         >
-          {inRunner ? (
+          {specs.visible ? (
+            <SpecSidebar specs={specs} query={query} />
+          ) : inRunner ? (
             <RunnerSidebar runner={runner} collections={roots} query={query} />
           ) : section === 'History' ? (
             history.length ? (
@@ -351,7 +372,8 @@ export function Sidebar({
           ) : (
             tree(roots)
           )}
-          {!inRunner &&
+          {!specs.visible &&
+            !inRunner &&
             section !== 'History' &&
             (filtering ? !results?.visible.size : !roots.length) && (
               <p>

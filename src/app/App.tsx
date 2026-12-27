@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { isDemo } from '../api'
 import type { Entry } from '../model'
 import { CaptureForm } from '../capture/Capture'
@@ -21,10 +21,12 @@ import { useWorkspaceActions } from '../workspace/useWorkspaceActions'
 import { Footer, Header } from './AppChrome'
 import { AppDialogs } from './AppDialogs'
 import { ConsolePanel } from './ConsolePanel'
-import { GuidedTour } from './GuidedTour'
 import type { AppProps } from './session'
 import { useSettings } from './useSettings'
 import { useShortcuts } from './useShortcuts'
+
+const GuidedTour = lazy(() => import('./GuidedTour').then((m) => ({ default: m.GuidedTour })))
+const SpecViewer = lazy(() => import('../specs/SpecViewer'))
 
 export function App(props: AppProps) {
   const { initial, session, switchTo } = props
@@ -78,7 +80,7 @@ export function App(props: AppProps) {
   const { section, sidebarMode, width } = navigation
   const { active, shownTabs, open, keepOpen } = tabs
   const actions = useWorkspaceActions(workspace, dialog, dialogSet, close)
-  const { action, save, moveInTree, runner } = actions
+  const { action, save, moveInTree, runner, specs } = actions
   const inRunner = section === 'Runner'
   const requests = useRequests(workspace, session, settings.config, actions)
   const { busy, sending, send, results } = requests
@@ -88,7 +90,7 @@ export function App(props: AppProps) {
   )
   const result = results[active]
   const capturing = dialog === 'capture'
-  const historyBlocked = busy || runner.running || inRunner || !!dialog
+  const historyBlocked = busy || runner.running || inRunner || specs.visible || !!dialog
 
   function openFromSidebar(id: string, browse?: boolean) {
     if (!browse) keepOpen(id)
@@ -178,6 +180,7 @@ export function App(props: AppProps) {
         <Sidebar
           navigation={navigation}
           runner={runner}
+          specs={specs}
           current={active}
           tabs={shownTabs}
           unsaved={new Set(Object.keys(drafts))}
@@ -206,7 +209,15 @@ export function App(props: AppProps) {
               />
             </section>
           )}
+          {navigation.specTab && (
+            <section className="runnerPane" aria-label="API specifications" hidden={!specs.visible}>
+              <Suspense fallback={<div className="empty">Loading specs…</div>}>
+                <SpecViewer specs={specs} action={action} hasCollections={!!ws.collections.length} />
+              </Suspense>
+            </section>
+          )}
           {!inRunner &&
+            !specs.visible &&
             (entry ? (
               <VariableProvider
                 enabled={autocomplete}
@@ -292,13 +303,17 @@ export function App(props: AppProps) {
 
       <Footer footer={footer} navigation={navigation} tabs={tabs} settings={settings} popup={popup} />
       {tour && (
-        <GuidedTour
-          workspace={workspace}
-          openEnvironment={() => (environment ? openFromSidebar(environment.id) : action('environment'))}
-          edit={edit}
-          paused={!!dialog}
-          close={() => setTour(false)}
-        />
+        <Suspense fallback={null}>
+          <GuidedTour
+            workspace={workspace}
+            openEnvironment={() =>
+              environment ? openFromSidebar(environment.id) : action('environment')
+            }
+            edit={edit}
+            paused={!!dialog}
+            close={() => setTour(false)}
+          />
+        </Suspense>
       )}
       <AppDialogs
         workspace={workspace}

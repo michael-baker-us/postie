@@ -26,6 +26,7 @@ const labels: Record<string, string> = {
   rename: 'Rename',
   delete: 'Delete',
   import: 'Import',
+  specImport: 'Import OpenAPI spec',
   export: 'Export for Newman',
   themes: 'Color theme',
   settings: 'Settings',
@@ -107,8 +108,11 @@ function DialogContent({ workspace, actions, requests, settings, switchWorkspace
       </div>
     )
   switch (dialog) {
+    case 'specImport':
     case 'import':
-      return <Importer importFiles={importFiles} />
+      return (
+        <Importer spec={dialog === 'specImport'} addSpec={actions.specs.add} importFiles={importFiles} />
+      )
     case 'new':
     case 'more':
       return (

@@ -149,7 +149,7 @@ export function Footer({
         <SquareTerminal size={16} />
       </FooterButton>
       <div className="spacer" />
-      {section !== 'Runner' && (
+      {section !== 'Runner' && section !== 'Specs' && (
         <SplitControls layout={layout} manual={manual} toggleLayout={toggleLayout} />
       )}
       <div className="vr" />

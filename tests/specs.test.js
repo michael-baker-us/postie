@@ -1,0 +1,186 @@
+import { after, test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { join } from 'node:path'
+import { createServer } from 'vite'
+import { workspaces } from '../server/workspaces.js'
+import { parseSpec } from '../server/openapi.js'
+import { tempDirectory } from './fixtures.js'
+import { toCollectionV2 } from '../server/collectionFormat.js'
+
+const vite = await createServer({
+  server: { middlewareMode: true, watch: null },
+  optimizeDeps: { noDiscovery: true },
+})
+after(() => vite.close())
+const { inspect, example, resolve } = await vite.ssrLoadModule('/src/specs/openapi.ts')
+const { makeRequest, makeCollection, serverBase } = await vite.ssrLoadModule('/src/specs/generate.ts')
+
+const source = `# Keep comments
+openapi: 3.1.0
+info: {title: Product catalog, version: 1.0.0}
+servers:
+  - url: https://{stage}.example.org/api/
+    variables:
+      stage: {default: dev}
+paths:
+  /products/{id}:
+    parameters:
+      - {in: path, name: id, required: true, example: 20}
+      - {in: query, name: currency, example: EUR}
+    get:
+      operationId: product
+      tags: [Products, Read]
+      parameters:
+        - {in: query, name: currency, required: true, example: USD}
+        - {in: query, name: limit, schema: {type: integer, default: 5}}
+        - {$ref: '#/components/parameters/region'}
+      responses:
+        '200': {description: OK}
+    put:
+      tags: [Products]
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Product'}
+      responses: {}
+security: [{token: []}]
+components:
+  securitySchemes:
+    token: {type: http, scheme: bearer}
+  parameters:
+    region: {in: header, name: X-Region, required: true, example: US}
+  schemas:
+    Product:
+      type: object
+      properties:
+        name: {type: string, example: Coffee}
+        id: {type: integer, readOnly: true}
+        category: {type: string, enum: [beverage, grocery]}
+`
+
+test('workspace spec files preserve the original, isolate changes and cannot overwrite or follow links', (t) => {
+  const root = tempDirectory(t)
+  const spaces = workspaces(root)
+  const { specs, load, save } = spaces.open()
+  const current = load()
+  const first = specs({ action: 'import', source })
+  assert.equal(first.file, 'product-catalog.openapi.yaml')
+  const path = join(root, 'specs', first.file)
+  assert.equal(fs.readFileSync(path, 'utf8'), source)
+  const second = specs({ action: 'import', source: JSON.stringify(parseSpec(source)) })
+  assert.ok(second.file.endsWith('.json'))
+  assert.notEqual(specs({ action: 'import', source }).file, first.file)
+  assert.equal(specs({ action: 'list' }).length, 3)
+  assert.equal(specs({ action: 'search' })[0].operations.length, 2)
+  assert.deepEqual(spaces.open(spaces.create('Other')).specs({ action: 'list' }), [])
+  assert.equal(load().revision, current.revision)
+  save(current)
+  assert.equal(specs({ action: 'read', file: first.file }).source, source)
+  assert.throws(() => specs({ action: 'delete', file: first.file, source: 'stale' }), /changed on disk/)
+  assert.throws(() => specs({ action: 'read', file: '../specs/' + first.file }), /not found/)
+  fs.symlinkSync(path, join(root, 'specs', 'alias.openapi.yaml'))
+  assert.throws(() => specs({ action: 'read', file: 'alias.openapi.yaml' }), /not found/)
+  specs({ action: 'delete', file: first.file, source })
+  assert.equal(fs.existsSync(path), false)
+  assert.equal(fs.existsSync(join(root, 'specs', second.file)), true)
+})
+
+test('operation conversion keeps server defaults, inheritance, optional rows and editable path variables', () => {
+  const doc = parseSpec(source)
+  const { operations, servers } = inspect(doc)
+  assert.deepEqual(servers, ['https://dev.example.org/api/'])
+  const draft = makeRequest(doc, operations[0], servers[0])
+  assert.equal(draft.request.url, 'https://dev.example.org/api/products/:id?currency=USD')
+  assert.equal(draft.params.length, 2)
+  assert.equal(draft.params[1].value, '5')
+  assert.equal(draft.params[1].disabled, true)
+  assert.equal(draft.pathVariables[0].value, '20')
+  assert.equal(draft.request.header[0].key, 'X-Region')
+  assert.equal(draft.request.auth.bearer[0].value, '{{accessToken}}')
+  const collection = makeCollection(doc, operations, servers[0])
+  assert.equal(collection.item.length, 1)
+  const [read, update] = collection.item[0].item
+  assert.equal(read.request.url, '{{ProductcatalogBaseUrl}}/products/:id?currency=USD')
+  assert.equal(update.request.auth.type, 'noauth')
+  assert.deepEqual(JSON.parse(update.request.body.raw), { name: 'Coffee', category: 'beverage' })
+  assert.equal(collection.variable[0].value, 'https://dev.example.org/api')
+  assert.notEqual(read.id, draft.id)
+  assert.equal(toCollectionV2(collection).item[0].item[0].request.url.variable[0].value, '20')
+  assert.deepEqual(doc, parseSpec(source))
+})
+
+test('Swagger 2 form bodies, response models and API key placeholders', () => {
+  const doc = {
+    swagger: '2.0',
+    info: { title: 'Orders' },
+    schemes: ['http', 'https'],
+    host: 'test.example.org',
+    basePath: '/v2',
+    securityDefinitions: { client: { type: 'apiKey', name: 'key', in: 'query' } },
+    security: [{ client: [] }],
+    paths: {
+      '/orders': {
+        post: {
+          parameters: [{ in: 'formData', name: 'quantity', type: 'integer', default: 2 }],
+          responses: { 201: { schema: { $ref: '#/definitions/Order' } } },
+        },
+      },
+    },
+    definitions: { Order: { type: 'string', example: 'Order placed' } },
+  }
+  const {
+    operations: [op],
+    servers,
+  } = inspect(parseSpec(JSON.stringify(doc)))
+  const entry = makeRequest(doc, op, servers[1])
+  assert.equal(entry.request.url, 'https://test.example.org/v2/orders')
+  assert.equal(entry.request.body.urlencoded[0].value, '2')
+  assert.equal(entry.request.auth.apikey[1].value, '{{apiKey}}')
+  assert.equal(example(doc, op.responses[201].content['application/json'], true), 'Order placed')
+})
+
+test('local pointer escaping, cycles, schema variants and offline reference warnings', () => {
+  const doc = {
+    openapi: '3.2.0',
+    info: { title: 'Test' },
+    paths: { '/search': { query: {}, additionalOperations: { COPY: {} } } },
+    components: {
+      schemas: {
+        'a/~': { type: 'boolean' },
+        loop: { type: 'object', properties: { child: { $ref: '#/components/schemas/loop' } } },
+        unknown: { $ref: 'https://example.org/external' },
+      },
+    },
+  }
+  const spec = inspect(parseSpec(JSON.stringify(doc)))
+  assert.deepEqual(
+    spec.operations.map((o) => o.method),
+    ['QUERY', 'COPY'],
+  )
+  assert.deepEqual(spec.unresolved, ['https://example.org/external'])
+  assert.equal(resolve(doc, { $ref: '#/components/schemas/a~1~0' }).type, 'boolean')
+  assert.ok(JSON.stringify(example(doc, { schema: doc.components.schemas.loop })).length < 200)
+  assert.deepEqual(
+    example(doc, {
+      schema: {
+        allOf: [
+          { properties: { active: { type: 'boolean' } } },
+          { properties: { qty: { oneOf: [{ type: 'integer' }] } } },
+        ],
+      },
+    }),
+    { active: false, qty: 0 },
+  )
+  assert.equal(serverBase('/api'), '{{baseUrl}}/api')
+  for (const invalid of [
+    '',
+    '[]',
+    'openapi: 1.0.0',
+    'openapi: 3.0.0\ninfo: {title: Missing paths}',
+    '{',
+    'a: &ref [*ref]',
+  ])
+    assert.throws(() => parseSpec(invalid))
+})

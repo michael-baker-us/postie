@@ -4,7 +4,7 @@
 
 | Task | Topics |
 | --- | --- |
-| Get started | [Run locally](#run-locally) · [Workspaces](#local-workspaces) · [First request](#first-request) · [Import and scripts](#bring-your-own-api) |
+| Get started | [Run locally](#run-locally) · [Workspaces](#local-workspaces) · [First request](#first-request) · [OpenAPI specs](#openapi-specs) · [Import and scripts](#bring-your-own-api) |
 | Send requests | [Variables](#variable-autocomplete) · [Bodies and headers](#body-formats-and-headers) · [cURL](#copy-a-curl-snippet) · [Downloads](#download-a-response) |
 | Reuse responses | [Search](#search-a-response) · [Capture a value](#save-a-response-value) · [Match by conditions](#find-a-matching-item) |
 | Run tests | [Script snippets](#script-snippets) · [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [HTML reports](#html-reports) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
@@ -155,6 +155,22 @@ In this simulated checkout run, the shipping endpoint returned HTTP 200 but char
 Set **Request details** and **Response details** before running. The [run summary limits](#run-summary) also apply to the file. Comparisons and copy buttons use only the values displayed in the report.
 
 **Review the file before sharing.** Postie masks common credentials such as authorization headers, cookies and JSON passwords. URLs, custom fields, tests and logs can still reveal sensitive values. The report stays separate from workspace files and run history. Clearing history leaves downloaded reports on disk.
+
+## OpenAPI specs
+
+Choose **Specs → Import spec** to drop a file or paste JSON or YAML. Postie reads HTTP paths from OpenAPI 3.0–3.2 and Swagger 2.0. Use one file up to 5 MB. Bundle external references first. Postie resolves local references and flags missing ones without fetching linked files.
+
+![Postie showing a product creation endpoint, required headers, a request example and response codes.](images/spec-viewer.png)
+
+Pick a server and expand an endpoint to review its parameters, security requirements and responses. Switch content types, choose a named example, or compare the example with the schema. The viewer is read-only. The Send shortcut is disabled here.
+
+- **Open request** prepares an unsaved draft with the selected example. Review it in the editor before sending.
+- **Save to collection** lets you name the request and choose a destination folder.
+- **Save as collection** copies every operation into a new collection, grouped by first tag. Use **Save filtered** for just the matches. Bulk conversion prefers JSON and uses the first available example.
+
+Postie uses schema defaults or sample values when examples are missing. Check path variables, optional query parameters and headers (disabled initially), and any authentication placeholders. Relative servers use `{{baseUrl}}`. For an absolute server, generated collections store the common address in a collection variable. Operations can specify their own server. Complex security combinations, cookie parameters and file uploads may need manual setup.
+
+**Source** shows the original document. Postie saves a copy under `specs/` in your workspace, preserving comments. Check it for secrets before committing. After a Git pull, choose **Refresh specs** to read changes from disk. Generated requests are independent copies. Updating or removing a spec leaves them intact. Spec file removal is outside Undo.
 
 ## Bring your own API
 
@@ -321,6 +337,7 @@ Search names, URLs, parameters, headers, bodies, variables, scripts, capture rul
 | `in:scripts pm.test` | Matching scripts, including collection and folder scripts |
 | `in:tabs is:unsaved` | Open tabs with edits. Also try `is:pinned`, `is:grouped` or `is:preview` |
 | `in:run-history status:failed` | Failed runs with recorded summaries |
+| `in:specs method:post products` | Matching API operations, including paths, tags and operation IDs |
 | `workspace:"Store team" is:open` | Open items in a matching workspace within the selected scope |
 
 Words match across fields, regardless of case. Use quotes to keep words together. Press **↑** or **↓** to select a result, **Enter** to open it, or **Esc** to return to your previous field. Opening a result never sends a request. **Search tips** has examples you can click.
@@ -435,6 +452,8 @@ workspace/
         get-all-products.request.yaml
   environments/
     development.environment.yaml
+  specs/
+    catalog-api.openapi.yaml
   runs/
     product-lookup.run.yaml
   .local/

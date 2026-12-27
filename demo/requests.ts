@@ -59,6 +59,12 @@ function capture(node: Entry, result: Result, body: unknown, environment: Row[],
 function respond(node: Entry, iteration: number, resolve: (text: string) => string, ms: number): Result {
   const request = node.request!
   const url = new URL(resolve(request.url))
+  const pathVariables = new Map(
+    node.pathVariables?.filter((v) => !v.disabled).map((v) => [v.key, v.value]),
+  )
+  url.pathname = url.pathname.replace(/\/:([^/]+)/g, (part, key) =>
+    pathVariables.has(key) ? '/' + encodeURIComponent(resolve(pathVariables.get(key)!)) : part,
+  )
   if (url.origin !== origin || !url.pathname.startsWith('/demo/'))
     throw Error('Demo only. Use a sample request or run Postie locally to contact another API.')
   const { auto, manual, disabled, omitted } = contentType(node)

@@ -15,6 +15,7 @@ export const sources = [
   'Console',
   'Responses',
   'Runners',
+  'Specs',
   'Run history',
   'Settings',
 ] as const
@@ -23,6 +24,7 @@ export type Destination =
   | { kind: 'entry'; id: string; tab?: string; script?: RequestView['script'] }
   | { kind: 'response'; id: string; tab?: string; snapshot?: Entry }
   | { kind: 'history' | 'console'; line: RecordLine }
+  | { kind: 'spec'; file: string; operation?: string }
   | { kind: 'runner'; profile: Profile; start?: number }
   | { kind: 'panel'; name: 'settings' | 'themes' | 'shortcuts' | 'workspace' }
 

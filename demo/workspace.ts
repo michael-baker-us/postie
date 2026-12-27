@@ -86,6 +86,10 @@ export function demoApi(action: string, input: unknown) {
     case 'save':
       Object.assign(workspace, structuredClone(input), { revision: crypto.randomUUID() })
       return { revision: workspace.revision }
+    case 'specs':
+      return import('./specs').then(({ demoSpecs }) =>
+        demoSpecs(input as Parameters<typeof demoSpecs>[0]),
+      )
     case 'runner':
       return runner(input as RunnerAction)
     default:

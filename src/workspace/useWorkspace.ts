@@ -109,8 +109,7 @@ export function useWorkspace(
     setDrafts((old) => (clean ? without(old, [next.id]) : { ...old, [next.id]: next }))
     return !clean
   }
-  function newTab(groupId?: string) {
-    const request = newRequest()
+  function newTab(groupId?: string, request = newRequest()) {
     changes.record({ label: 'new request' })
     setDrafts((old) => ({ ...old, [request.id]: request }))
     open(request.id, { groupId })

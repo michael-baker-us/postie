@@ -1,4 +1,4 @@
-import { ChevronDown, Eye, Layers, Play, Plus, X } from 'lucide-react'
+import { ChevronDown, Eye, FileCode2, Layers, Play, Plus, X } from 'lucide-react'
 import { mod } from '../ui/ControlTooltip'
 import type { Popup } from '../ui/Popover'
 import type { WorkspaceState } from '../workspace/useWorkspace'
@@ -18,7 +18,7 @@ export function TabStrip({
 }) {
   const { ws, drafts, environment, tabs, newTab, removeTabs } = workspace
   const { active, tabNodes, shownTabs, grouping, open, pinTab, tabBehavior } = tabs
-  const { action, closeTab, runner } = actions
+  const { action, closeTab, runner, specs } = actions
   const { runnerTab } = workspace.navigation
   const selected = runnerTab === 'active'
   return (
@@ -43,10 +43,24 @@ export function TabStrip({
           </button>
         </div>
       )}
+      {workspace.navigation.specTab && (
+        <div className={'runnerTab' + (specs.visible ? ' current' : '')}>
+          <button
+            aria-current={specs.visible || undefined}
+            aria-label="API specs"
+            onClick={() => workspace.navigation.setSection('Specs')}
+          >
+            <FileCode2 size={14} /> Specs
+          </button>
+          <button data-tip="" aria-label="Close specs" onClick={specs.dismiss}>
+            <X size={14} />
+          </button>
+        </div>
+      )}
       <OpenTabs
         entries={tabNodes}
         collections={ws.collections}
-        active={selected ? '' : active}
+        active={selected || specs.visible ? '' : active}
         drafts={drafts}
         open={open}
         close={closeTab}
@@ -68,7 +82,7 @@ export function TabStrip({
         <Plus size={18} />
       </button>
       <div className="spacer" />
-      {!selected && (
+      {!specs.visible && !selected && (
         <div className="environment">
           <button {...popup('env')}>
             <Layers size={16} />

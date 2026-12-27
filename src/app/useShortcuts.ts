@@ -5,7 +5,7 @@ import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
 import { runFooterShortcut } from './footerShortcuts'
 
 export function useShortcuts(
-  { dialog, close, save, action, runner }: WorkspaceActions,
+  { dialog, close, save, action, runner, specs }: WorkspaceActions,
   send: Requests['send'],
   changes: WorkspaceState['changes'],
   historyBlocked: boolean,
@@ -40,6 +40,7 @@ export function useShortcuts(
       }
       switch (e.key.toLowerCase()) {
         case 's':
+          if (specs.visible) break
           if (runner.visible) runner.saveButton.current?.click()
           else save()
           break
@@ -53,6 +54,7 @@ export function useShortcuts(
           action('import')
           break
         case 'enter':
+          if (specs.visible) break
           if (runner.visible) runner.runButton.current?.click()
           else send()
           break

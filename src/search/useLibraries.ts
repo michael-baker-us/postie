@@ -68,6 +68,47 @@ export function useLibraries(
     const add = (library: Library) => {
       if (active) setExtras((old) => [...old, library])
     }
+    async function specs(space: Workspace) {
+      try {
+        const files: {
+          file: string
+          title: string
+          operations?: {
+            title: string
+            method: string
+            id: string
+            path: string
+            operationId: string
+            tags: string
+          }[]
+        }[] = await api('specs', { workspaceId: space.workspaceId, action: 'search' })
+        const docs: Document[] = []
+        for (const { file, title, operations } of files) {
+          docs.push({
+            source: 'Specs',
+            title,
+            path: 'specs/' + file,
+            fields: [],
+            destination: { kind: 'spec', file },
+          })
+          for (const op of operations ?? [])
+            docs.push({
+              source: 'Specs',
+              method: op.method,
+              title: op.title,
+              path: title + ' / ' + op.path,
+              fields: [
+                { label: 'Operation ID', text: op.operationId },
+                { label: 'Tags', text: op.tags },
+              ],
+              destination: { kind: 'spec', file, operation: op.id },
+            })
+        }
+        if (docs.length) add({ ws: space, docs })
+      } catch {
+        warn(space.workspaceName + ' specs')
+      }
+    }
     async function profiles(space: Workspace) {
       try {
         const saved = await api('runner', { workspaceId: space.workspaceId, action: 'search' })
@@ -95,7 +136,7 @@ export function useLibraries(
               session && (same || Object.keys(session.drafts).length) ? session : undefined
             const space = retained ? { ...retained.ws, workspaceName: name } : saved
             add(workspaceDocuments(space, browserData(space, retained)))
-            if (active) await profiles(space)
+            if (active) await Promise.all([profiles(space), specs(space)])
           } catch {
             warn(name)
           }
@@ -104,7 +145,7 @@ export function useLibraries(
         warn('Other workspaces')
       }
     }
-    Promise.all([profiles(ws), otherSpaces()]).then(() => {
+    Promise.all([specs(ws), profiles(ws), otherSpaces()]).then(() => {
       if (active) setLoading(false)
     })
     return () => {

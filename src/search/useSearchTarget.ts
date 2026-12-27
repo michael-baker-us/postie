@@ -17,6 +17,7 @@ export function useSearchTarget(
   const { action, dialogSet, dialog, close } = actions
   function select(next: Destination) {
     setTarget(next)
+    if (next.kind === 'spec') return actions.specs.open(next.file, next.operation)
     if (next.kind === 'runner') return actions.runner.open(next)
     if (next.kind === 'panel') return dialogSet(next.name)
     if (next.kind === 'console') {
@@ -31,7 +32,7 @@ export function useSearchTarget(
     }
     if (next.kind === 'entry' || next.kind === 'response') {
       const info = workspace.items.find((i) => i.node.id === next.id)
-      if (info || navigation.section === 'Runner')
+      if (info || navigation.section === 'Runner' || navigation.section === 'Specs')
         navigation.setSection(info?.node.values ? 'Environments' : 'Collections')
       if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
       const pane = next.kind === 'response' ? 'response' : 'request'

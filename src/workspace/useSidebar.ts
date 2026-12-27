@@ -7,17 +7,18 @@ import type { CollectionView, SidebarMode } from './SidebarControls'
 
 export function useSidebar(pref: (key: string) => string, folders: Info[]) {
   const [editorSection, setEditorSection] = useLocal(pref('sidebarSection'), 'Collections')
-  // Runner is a temporary workspace tab. Keep the editor's last sidebar when it closes.
+  // Keep the editor's sidebar independent of the temporary Runner and Specs tabs.
   const [runnerTab, setRunnerTab] = useState<'active' | 'background'>()
-  const section = runnerTab === 'active' ? 'Runner' : editorSection
+  const [specTab, setSpecTab] = useState<'active' | 'background'>()
+  const section = runnerTab === 'active' ? 'Runner' : specTab === 'active' ? 'Specs' : editorSection
   function setSection(next: string) {
     if (next === section) return
     setSidebarFilter('')
     if (next === 'Runner') setRunnerTab('active')
-    else {
-      setEditorSection(next)
-      if (runnerTab) setRunnerTab('background')
-    }
+    else if (runnerTab) setRunnerTab('background')
+    if (next === 'Specs') setSpecTab('active')
+    else if (specTab) setSpecTab('background')
+    if (next !== 'Runner' && next !== 'Specs') setEditorSection(next)
   }
   function closeRunner() {
     if (section === 'Runner') setSidebarFilter('')
@@ -71,6 +72,11 @@ export function useSidebar(pref: (key: string) => string, folders: Info[]) {
   }
   return {
     section,
+    specTab,
+    closeSpecs: () => {
+      if (section === 'Specs') setSidebarFilter('')
+      setSpecTab(undefined)
+    },
     runnerTab,
     closeRunner,
     setSection,

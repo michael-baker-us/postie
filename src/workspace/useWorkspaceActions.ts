@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useSpecs } from '../specs/useSpecs'
 import { useRunner } from '../runner/useRunner'
 import { api, isDemo } from '../api'
 import { flatten, newRequest, type Action, type Entry, type Info, type Workspace } from '../model'
@@ -44,6 +45,7 @@ export function useWorkspaceActions(
   } = workspace
   const { setSection, filteringCollections, collectionView, reveal } = workspace.navigation
   const { ids, keepOpen, open } = workspace.tabs
+  const specs = useSpecs(workspace, close)
   const runner = useRunner(workspace, close)
   const [target, setTarget] = useState<Entry>()
   const [initialParent, setInitialParent] = useState('')
@@ -52,6 +54,7 @@ export function useWorkspaceActions(
     else removeTabs([node.id])
   }
   const action: Action = (kind, node) => {
+    if (kind === 'import' && isDemo && specs.visible) kind = 'specImport'
     if (kind === 'run') return runner.open(node ? { group: node } : undefined)
     if (kind === 'history' && node) {
       if (!ids.includes(node.id) && !drafts[node.id]) {
@@ -70,7 +73,7 @@ export function useWorkspaceActions(
       close()
       return
     }
-    if (kind === 'scratch') return newTab()
+    if (kind === 'scratch') return newTab(undefined, node)
     if (kind === 'duplicate' || kind === 'up' || kind === 'down') {
       void organize(kind, node!)
       return
@@ -199,7 +202,7 @@ export function useWorkspaceActions(
           n.values = []
           next.environments.push(n)
         } else if (dialog === 'collection') {
-          n.item = []
+          n = target?.item ? { ...target, name: title } : { ...n, item: [] }
           next.collections.push(n)
         } else {
           if (!dest?.item) throw Error('Create a collection first.')
@@ -240,6 +243,7 @@ export function useWorkspaceActions(
     message('Imported ' + names)
   }
   return {
+    specs,
     runner,
     target,
     initialParent,

@@ -246,3 +246,23 @@ test('on a phone the guide keeps the tab, tree and history controls reachable', 
   await page.getByRole('checkbox', { name: 'Unsaved', exact: true }).check()
   await expect(page.locator('.changeButtons')).toBeHidden()
 })
+
+test('Specs demo reviews sample operations and prepares a request without a network call', async ({
+  page,
+  baseURL,
+}) => {
+  const unexpected = []
+  page.on('request', (r) => {
+    if (!r.url().startsWith(baseURL) || r.method() !== 'GET') unexpected.push(r.url())
+  })
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Specs', exact: true }).click()
+  await page.locator('.specOperation').filter({ hasText: 'Get product by ID' }).click()
+  await expect(page.locator('.specDetails')).toContainText('Product details')
+  await page.getByRole('button', { name: 'Open request', exact: true }).click()
+  await expect(page.getByLabel('Request URL')).toHaveValue('https://postie.invalid/demo/products/:id')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.locator('.response .cm-content')).toContainText('Wireless Headphones')
+  await expect(page.locator('.response .cm-content')).not.toContainText('Mechanical Keyboard')
+  expect(unexpected).toEqual([])
+})

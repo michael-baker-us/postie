@@ -6,6 +6,7 @@ import type { WorkspaceActions } from './useWorkspaceActions'
 export function EntryForm({ actions, folders }: { actions: WorkspaceActions; folders: Info[] }) {
   const { dialog, close, target, initialParent, action, submit } = actions
   const [name, setName] = useState(() => {
+    if (dialog === 'collection' && target?.item) return target.name
     if (dialog === 'rename') return target!.name
     if (dialog === 'request') return target?.request ? target.name : 'New Request'
     return ''
@@ -78,6 +79,9 @@ export function EntryForm({ actions, folders }: { actions: WorkspaceActions; fol
               </small>
             )}
           </label>
+          {dialog === 'collection' && target?.item && (
+            <p>This creates an independent copy. Changes to the spec won't overwrite your requests.</p>
+          )}
           {['folder', 'request'].includes(dialog) && (
             <label>
               Save to

@@ -152,6 +152,7 @@ export async function createServer({
             !product.auth
           return json({ ...data, example, dynamicVariables, origin })
         }
+        if (route === '/api/specs') return json(spaces.open(input.workspaceId, false, true).specs(input))
         if (route === '/api/runner')
           return json(
             await spaces
