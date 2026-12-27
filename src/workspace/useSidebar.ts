@@ -1,42 +1,38 @@
 import { useState } from 'react'
+import type { EditorRail } from '../tabs/railTabs'
 import { isDemo } from '../api'
 import type { Entry, Info } from '../model'
 import { read, useLocal, useStoredState } from '../preferences'
 import type { TabStatus } from './CollectionFilters'
 import type { CollectionView, SidebarMode } from './SidebarControls'
 
-export function useSidebar(pref: (key: string) => string, folders: Info[]) {
-  const [editorSection, setEditorSection] = useLocal(pref('sidebarSection'), 'Collections')
+export function useSidebar(pref: (key: string) => string, folders: Info[], close: () => void) {
+  const [editorSection, setEditorSection] = useLocal<Exclude<EditorRail, Tool>>(
+    pref('sidebarSection'),
+    'Collections',
+  )
   // Browsing a library and opening its editor are separate actions, even after reload.
   type Tool = 'Runner' | 'Specs'
   const [sidebarTool, setSidebarTool] = useLocal<Tool | null>(pref('activeSidebarTool'), null)
-  const [activeTool, setActiveTool] = useLocal<Tool | null>(pref('activeToolTab'), null)
-  const [opened, setOpened] = useState(() => ({
-    Runner: activeTool === 'Runner',
-    Specs: activeTool === 'Specs',
-  }))
   const section = sidebarTool ?? editorSection
-  function setSection(next: string) {
+  const [shareTabs, setShareTabs] = useLocal('shareTabs', false)
+  // Browsing the rail in shared mode leaves the selected tab in front.
+  const [selectedSection, selectTabSection] = useLocal<EditorRail>(pref('tabSection'), section)
+  const tabSection = shareTabs ? selectedSection : section
+  function toggleSharedTabs() {
+    if (!shareTabs) selectTabSection(section)
+    setShareTabs(!shareTabs)
+  }
+  function setSection(next: EditorRail, browse = false) {
+    if (!browse || !shareTabs) selectTabSection(next)
     if (next === section) return
+    if (!browse || !shareTabs) close()
     setSidebarFilter('')
     if (next === 'Runner' || next === 'Specs') setSidebarTool(next)
     else {
       setSidebarTool(null)
-      setActiveTool(null)
       setEditorSection(next)
     }
-  }
-  function openTool(tool: Tool) {
-    setSection(tool)
-    setOpened((old) => ({ ...old, [tool]: true }))
-    setActiveTool(tool)
-  }
-  function closeTool(tool: Tool) {
-    if (activeTool === tool) {
-      setActiveTool(null)
-      if (section === tool) setSection(editorSection)
-    }
-    setOpened((old) => ({ ...old, [tool]: false }))
   }
   const [sidebarFilter, setSidebarFilter] = useState('')
   const [statusFilters, setStatusFilters] = useLocal<TabStatus[]>(pref('collectionStatusFilters'), [])
@@ -79,19 +75,17 @@ export function useSidebar(pref: (key: string) => string, folders: Info[]) {
   const sidebar = sidebarMode === 'full'
   const [width, setWidth] = useLocal('width', 264)
 
-  function selectSection(s: string) {
-    setSection(s)
+  function selectSection(s: EditorRail) {
+    setSection(s, true)
     if (s !== section) setStatusFilters([])
     setSidebarMode(s === section && sidebar ? 'rail' : 'full')
   }
   return {
     section,
-    activeTool,
-    openTool,
-    specTab: opened.Specs,
-    closeSpecs: () => closeTool('Specs'),
-    runnerTab: opened.Runner,
-    closeRunner: () => closeTool('Runner'),
+    tabSection,
+    selectTabSection,
+    shareTabs,
+    toggleSharedTabs,
     setSection,
     selectSection,
     sidebarFilter,

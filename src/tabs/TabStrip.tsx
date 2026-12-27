@@ -1,4 +1,4 @@
-import { ChevronDown, Eye, FileCode2, Layers, Play, Plus, X } from 'lucide-react'
+import { ChevronDown, Eye, Layers, Plus } from 'lucide-react'
 import { mod } from '../ui/ControlTooltip'
 import type { Popup } from '../ui/Popover'
 import type { WorkspaceState } from '../workspace/useWorkspace'
@@ -19,70 +19,55 @@ export function TabStrip({
   const { ws, drafts, environment, tabs, newTab, removeTabs } = workspace
   const { active, tabNodes, shownTabs, grouping, open, pinTab, tabBehavior } = tabs
   const { action, closeTab, runner, specs } = actions
-  const { runnerTab } = workspace.navigation
-  const selected = runner.visible
+  const { showCollections } = tabs
+  const { shareTabs, section } = workspace.navigation
+  // With no active tab, the controls follow the section being browsed.
+  const rail = active ? tabs.rail : section
   return (
     <div className="tabstrip" ref={tabStrip}>
-      {runnerTab && (
-        <div className={'runnerTab' + (selected ? ' current' : '')}>
-          <button
-            aria-current={selected || undefined}
-            aria-label="Collection Runner"
-            onClick={() => runner.activate()}
-          >
-            <Play size={14} />
-            <span>{runner.running ? 'Running…' : 'Collection Runner'}</span>
-          </button>
-          <button
-            data-tip=""
-            aria-label="Close runner"
-            disabled={runner.locked}
-            onClick={runner.dismiss}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
-      {workspace.navigation.specTab && (
-        <div className={'runnerTab' + (specs.visible ? ' current' : '')}>
-          <button
-            aria-current={specs.visible || undefined}
-            aria-label="API specs"
-            onClick={specs.activate}
-          >
-            <FileCode2 size={14} /> Specs
-          </button>
-          <button data-tip="" aria-label="Close specs" onClick={specs.dismiss}>
-            <X size={14} />
-          </button>
-        </div>
-      )}
       <OpenTabs
         entries={tabNodes}
         collections={ws.collections}
-        active={selected || specs.visible ? '' : active}
-        drafts={drafts}
+        active={active}
+        dirty={(id) => !!drafts[id] || !!runner.views[id]?.dirty}
+        tools={tabs.tools}
+        locked={runner.isLocked}
+        runningId={runner.runningId}
         open={open}
         close={closeTab}
-        key={grouping}
+        key={(shareTabs ? 'shared' : rail) + grouping}
         state={shownTabs}
         auto={tabs.auto}
         pin={pinTab}
         setState={tabs.updateTabs}
-        tabBehavior={tabBehavior}
+        tabBehavior={showCollections ? tabBehavior : undefined}
         newTab={newTab}
-        closeTabs={removeTabs}
+        closeTabs={(ids) => {
+          if (runner.guard(ids)) removeTabs(ids)
+        }}
       />
-      <button
-        data-tip=""
-        aria-label="New request"
-        aria-keyshortcuts={mod + '+N'}
-        onClick={() => action('scratch')}
-      >
-        <Plus size={18} />
-      </button>
+      {rail === 'Runner' ? (
+        <button data-tip="" aria-label="New runner tab" onClick={() => runner.open({})}>
+          <Plus size={18} />
+        </button>
+      ) : rail === 'Specs' ? (
+        <button data-tip="" aria-label="Import another spec" onClick={() => action('specImport')}>
+          <Plus size={18} />
+        </button>
+      ) : (
+        showCollections && (
+          <button
+            data-tip=""
+            aria-label="New request"
+            aria-keyshortcuts={mod + '+N'}
+            onClick={() => action('scratch')}
+          >
+            <Plus size={18} />
+          </button>
+        )
+      )}
       <div className="spacer" />
-      {!specs.visible && !selected && (
+      {!runner.visible && !specs.visible && (active || (rail !== 'Runner' && rail !== 'Specs')) && (
         <div className="environment">
           <button {...popup('env')}>
             <Layers size={16} />

@@ -7,11 +7,11 @@ const shortcut = (page, digit) => page.keyboard.press('ControlOrMeta+Alt+Digit' 
 const divider = (page) => page.getByRole('separator', { name: 'Resize request and response' })
 
 for (const section of ['Collections', 'Environments', 'Runner', 'Specs', 'History']) {
-  test('footer controls while browsing ' + section + ' with a request open', async ({ page }) => {
+  test('footer controls while browsing ' + section + ' with its own tab strip', async ({ page }) => {
     await page.goto('/')
-    if (section !== 'Collections') await rail(page, section).click()
     const url = page.getByLabel('Request URL')
     const original = await url.inputValue()
+    if (section !== 'Collections') await rail(page, section).click()
     const button = (name) => control(page, name)
     const collections = section === 'Collections'
     for (const name of ['view', 'preview']) await expect(button(name)).toHaveCount(Number(collections))
@@ -21,23 +21,28 @@ for (const section of ['Collections', 'Environments', 'Runner', 'Specs', 'Histor
       await expect(button('view')).toHaveAccessibleName('Show all folders')
       await expect(button('preview')).toHaveAttribute('aria-pressed', 'true')
     }
-    await button('grouping').click()
-    await expect(page.locator('.tabGroup')).toHaveAccessibleName('Storefront API tab group, 3 tabs')
-    await shortcut(page, 4)
-    await expect(page.locator('.tabGroup')).toHaveCount(2)
-    await shortcut(page, 4)
+    if (collections) {
+      await button('grouping').click()
+      await expect(page.locator('.tabGroup')).toHaveAccessibleName('Storefront API tab group, 3 tabs')
+      await shortcut(page, 4)
+      await expect(page.locator('.tabGroup')).toHaveCount(2)
+      await shortcut(page, 4)
 
-    await button('orientation').click()
-    await expect(divider(page)).toHaveAttribute('aria-orientation', 'vertical')
-    await divider(page).press('ArrowRight')
-    const manual = await divider(page).getAttribute('aria-valuenow')
-    await button('ratio').click()
-    await expect(divider(page)).toHaveAttribute('aria-valuenow', '50')
-    await shortcut(page, 7)
-    await expect(divider(page)).toHaveAttribute('aria-valuenow', manual)
-    await shortcut(page, 6)
-    await expect(divider(page)).toHaveAttribute('aria-orientation', 'horizontal')
-
+      await button('orientation').click()
+      await expect(divider(page)).toHaveAttribute('aria-orientation', 'vertical')
+      await divider(page).press('ArrowRight')
+      const manual = await divider(page).getAttribute('aria-valuenow')
+      await button('ratio').click()
+      await expect(divider(page)).toHaveAttribute('aria-valuenow', '50')
+      await shortcut(page, 7)
+      await expect(divider(page)).toHaveAttribute('aria-valuenow', manual)
+      await shortcut(page, 6)
+      await expect(divider(page)).toHaveAttribute('aria-orientation', 'horizontal')
+    } else {
+      for (const name of ['grouping', 'orientation', 'ratio']) await expect(button(name)).toHaveCount(0)
+      for (const digit of [4, 6, 7]) await shortcut(page, digit)
+      await expect(url).toHaveCount(0)
+    }
     await button('console').click()
     await expect(page.locator('.console')).toBeVisible()
     await shortcut(page, 5)
@@ -59,8 +64,9 @@ for (const section of ['Collections', 'Environments', 'Runner', 'Specs', 'Histor
     await expect(page.locator('nav')).toBeHidden()
     await shortcut(page, 1)
     await expect(rail(page, section)).toHaveAttribute('aria-current', 'true')
-    await expect(url).toHaveValue(original)
     if (!collections) await rail(page, 'Collections').click()
+    await expect(url).toHaveValue(original)
+    await expect(button('grouping')).toHaveAccessibleName('Group tabs by collection')
     await expect(button('view')).toHaveAccessibleName(
       collections ? 'Show all folders' : 'Show collections only',
     )
@@ -86,7 +92,7 @@ test('split controls follow the editor across tools, non-request tabs and the em
   await newConfiguration(page)
   await noSplit()
   await rail(page, 'Specs').click()
-  await expect(page.getByRole('region', { name: 'Collection Runner' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Collection Runner' })).toBeHidden()
   await noSplit()
   await page
     .locator('aside')
@@ -111,6 +117,7 @@ test('split controls follow the editor across tools, non-request tabs and the em
   await expect(layout).toBeVisible()
   await request.click({ button: 'right' })
   await page.getByRole('button', { name: 'Close all tabs', exact: true }).click()
+  await expect(rail(page, 'Collections')).toHaveAttribute('aria-current', 'true')
   await expect(page.locator('main .empty h2')).toHaveText('Postie')
   await noSplit()
 })

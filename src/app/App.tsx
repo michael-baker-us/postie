@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { isDemo } from '../api'
 import type { Entry } from '../model'
@@ -8,13 +7,14 @@ import { Editor } from '../editor/Editor'
 import { Response } from '../editor/Response'
 import { useRequests } from '../editor/useRequests'
 import { VariableProvider } from '../editor/Variables'
-import { Runner } from '../runner/Runner'
+import { ToolPanels } from './ToolPanels'
 import { SearchBox } from '../search/SearchBox'
 import { useSearchTarget } from '../search/useSearchTarget'
 import { TabStrip } from '../tabs/TabStrip'
 import { ControlTooltip } from '../ui/ControlTooltip'
 import { popoverTrigger, type PopoverName } from '../ui/Popover'
 import { sameEntry } from '../workspace/drafts'
+import { EmptySection } from '../workspace/EmptySection'
 import { Sidebar } from '../workspace/Sidebar'
 import { useWorkspace } from '../workspace/useWorkspace'
 import { useWorkspaceActions } from '../workspace/useWorkspaceActions'
@@ -26,7 +26,6 @@ import { useSettings } from './useSettings'
 import { useShortcuts } from './useShortcuts'
 
 const GuidedTour = lazy(() => import('./GuidedTour').then((m) => ({ default: m.GuidedTour })))
-const SpecViewer = lazy(() => import('../specs/SpecViewer'))
 
 export function App(props: AppProps) {
   const { initial, session, switchTo } = props
@@ -103,7 +102,7 @@ export function App(props: AppProps) {
     if (!entry || sameEntry(next, entry)) return
     changes.record({ label: 'edit ' + entry.name, edit: active })
     keepOpen(active)
-    updateDraft(next, info?.node)
+    updateDraft(next, workspace.savedEntry)
   }
 
   function switchWorkspace(next: AppProps['initial'], destination?: AppProps['destination']) {
@@ -113,7 +112,10 @@ export function App(props: AppProps) {
         ws,
         drafts,
         tabs: tabs.tabState,
-        active,
+        tools: tabs.tools,
+        active: tabs.activeCollection,
+        historyEntries: tabs.historyEntries,
+        activeHistory: tabs.activeHistory,
         history,
         results,
         cookies: requests.cookies.current,
@@ -180,6 +182,7 @@ export function App(props: AppProps) {
       >
         <Sidebar
           navigation={navigation}
+          counts={tabs.counts}
           runner={runner}
           specs={specs}
           current={active}
@@ -192,31 +195,16 @@ export function App(props: AppProps) {
           move={moveInTree}
           env={env}
           history={history}
+          historySource={workspace.historySource}
         />
         <main>
           <TabStrip tabStrip={tabStrip} workspace={workspace} actions={actions} popup={popup} />
-          {navigation.runnerTab && (
-            <section className="runnerPane" aria-label="Collection Runner" hidden={!inRunner}>
-              <Runner
-                key={runner.session}
-                library={runner}
-                group={workspace.folders.find(({ node }) => node.id === runner.groupId)}
-                ws={ws}
-                env={env}
-                drafts={drafts}
-                config={settings.config}
-                execute={requests.execute}
-                busy={busy}
-              />
-            </section>
-          )}
-          {navigation.specTab && (
-            <section className="runnerPane" aria-label="API specifications" hidden={!specs.visible}>
-              <Suspense fallback={<div className="empty">Loading specs…</div>}>
-                <SpecViewer specs={specs} action={action} hasCollections={!!ws.collections.length} />
-              </Suspense>
-            </section>
-          )}
+          <ToolPanels
+            workspace={workspace}
+            actions={actions}
+            requests={requests}
+            config={settings.config}
+          />
           {showEditor &&
             (entry ? (
               <VariableProvider
@@ -258,14 +246,12 @@ export function App(props: AppProps) {
                 </Editor>
               </VariableProvider>
             ) : (
-              <div className="empty">
-                <img width={52} src={import.meta.env.BASE_URL + 'postie.svg'} />
-                <h2>Postie</h2>
-                <button className="solid" onClick={() => action('scratch')}>
-                  <Plus /> New request
-                </button>
-                <button onClick={() => action('import')}>Import collection</button>
-              </div>
+              <EmptySection
+                navigation={navigation}
+                hasHistory={!!history.length}
+                action={action}
+                startRun={() => runner.open({})}
+              />
             ))}
           {capturing && entry && result && (
             <CaptureForm
@@ -276,7 +262,7 @@ export function App(props: AppProps) {
               environment={environment}
               collection={collectionRows ?? []}
               rules={entry.captures}
-              draft={!!drafts[active]}
+              draft={!!drafts[active] || !info}
               close={close}
               save={saveCapture}
             />

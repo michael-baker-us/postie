@@ -60,7 +60,7 @@ export function useCapture(workspace: WorkspaceState, { dialog, close, dialogSet
       ),
       rule,
     ]
-    const draft = !!drafts[active]
+    const draft = !!drafts[active] || !info
     if (refresh) keepOpen(active)
     const captureChange = { label: 'capture variable ' + key, scope: local ? undefined : scopeId }
     if ((local && value !== undefined) || (refresh && !draft)) {
@@ -71,7 +71,7 @@ export function useCapture(workspace: WorkspaceState, { dialog, close, dialogSet
       await persist(next, captureChange)
     } else changes.record(captureChange)
     if (!local && value !== undefined) variables.current.set(scopeId, rows)
-    const pendingRule = refresh && draft && updateDraft({ ...entry, captures }, info?.node)
+    const pendingRule = refresh && draft && updateDraft({ ...entry, captures }, workspace.savedEntry)
     message(
       (value === undefined ? 'Saved rule for {{' : 'Saved {{') +
         key +

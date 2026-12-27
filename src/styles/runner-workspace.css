@@ -5,30 +5,6 @@
   min-height: 0;
   overflow: auto;
 }
-.runnerTab {
-  display: flex;
-  align-items: center;
-  height: 100%;
-  flex: none;
-  border-right: 1px solid var(--line);
-  padding: 0 7px 0 12px;
-  gap: 4px;
-}
-.runnerTab button:first-child {
-  height: 100%;
-  padding: 0;
-  font-size: 12px;
-  gap: 7px;
-}
-.runnerTab button:first-child:hover {
-  background: none;
-}
-.runnerTab button:first-child svg {
-  color: var(--orange);
-}
-.runnerTab button:last-child {
-  padding: 4px;
-}
 .runnerEmpty {
   display: grid;
   justify-items: center;
@@ -53,6 +29,9 @@
 .profileRow:hover {
   background: var(--surface);
 }
+.profileRow .treeTab {
+  margin-right: 2px;
+}
 .profileRow button:first-child {
   min-width: 0;
   flex: 1;
@@ -76,7 +55,7 @@
   font-weight: 400;
   color: var(--mid);
 }
-.profileRow.selected svg:first-child {
+.profileRow.selected button:first-child svg:first-child {
   color: var(--accent);
 }
 @container workspace (width < 800px) {
@@ -108,9 +87,6 @@
   }
 }
 @container workspace (width < 560px) {
-  .runnerTab span {
-    display: none;
-  }
   .runSetup {
     display: flex;
     flex-direction: column;

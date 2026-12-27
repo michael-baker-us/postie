@@ -1,4 +1,5 @@
-import { ChevronRight, Pin, X } from 'lucide-react'
+import type { ToolTabs } from './toolTabs'
+import { ChevronRight, FileCode2, ListChecks, Play, Pin, X } from 'lucide-react'
 import {
   useEffect,
   useState,
@@ -30,14 +31,17 @@ type TabProps = {
   entries: Entry[]
   collections: Entry[]
   active: string
-  drafts: Record<string, Entry>
+  dirty: (id: string) => boolean
+  tools: ToolTabs
+  locked: (id: string) => boolean
+  runningId?: string
   open: (id: string) => void
   close: (entry: Entry) => void
   state: TabState
   auto?: { toggle: (group: TabGroup) => void; restore: () => void }
   pin: (item: TabItem) => void
   setState: (state: TabState) => void
-  tabBehavior: TabBehavior
+  tabBehavior?: TabBehavior
   newTab: (groupId: string) => void
   closeTabs: (ids: string[]) => void
 }
@@ -55,7 +59,10 @@ function TabRow({
   entries,
   collections,
   active,
-  drafts,
+  dirty,
+  tools,
+  locked,
+  runningId,
   open,
   close,
   state,
@@ -194,24 +201,28 @@ function TabRow({
                   {pinned && <Pin size={12} aria-hidden="true" />}
                   <strong>{group.name}</strong>
                   <small>{group.tabs.length}</small>
-                  {group.collapsed && group.tabs.some((tab) => drafts[tab]) && (
-                    <i data-tip="Unsaved changes" />
-                  )}
+                  {group.collapsed && group.tabs.some(dirty) && <i data-tip="Unsaved changes" />}
                 </span>
               </button>
             )
           const entry = byId.get(id)!
           const temporary = id === state.previewId
+          const tool = tools[id]
+          const running = id === runningId
+          const label = entry.name + (running ? ' · Running' : '')
           return (
             <div
               key={id}
               {...tabProps(slot, index)}
               role="button"
+              data-tool={tool?.kind}
+              aria-current={id === active || undefined}
+              aria-label={tool && label + ' · ' + tool.kind + ' tab'}
               tabIndex={0}
               data-tip={
                 preview
                   ? undefined
-                  : entry.name +
+                  : label +
                     (temporary
                       ? ' · Preview · Double-click to keep open'
                       : pinned
@@ -219,18 +230,29 @@ function TabRow({
                         : ' · Right-click for tab options')
               }
               aria-description={temporary ? 'Preview tab. Double-click to keep open.' : undefined}
-              onDoubleClick={temporary ? () => tabBehavior.keep(id) : undefined}
+              onDoubleClick={temporary ? () => tabBehavior?.keep(id) : undefined}
               onMouseDown={(event) => {
                 if (event.button === 1 && !pinned) close(entry)
               }}
             >
-              <Method
-                entry={entry}
-                collection={!!entry.item && collections.some((n) => n.id === entry.id)}
-              />
-              <span>{entry.name}</span>
+              {tool?.kind === 'Specs' ? (
+                <FileCode2 size={15} />
+              ) : tool?.kind === 'Runner' ? (
+                running ? (
+                  <Play size={15} className="GET" />
+                ) : (
+                  <ListChecks size={15} />
+                )
+              ) : (
+                <Method
+                  entry={entry}
+                  collection={!!entry.item && collections.some((n) => n.id === entry.id)}
+                />
+              )}
+              <span>{label}</span>
               <button
-                className={drafts[id] ? 'dirty' : ''}
+                className={dirty(id) ? 'dirty' : ''}
+                disabled={!pinned && locked(id)}
                 data-tip=""
                 aria-label={(pinned ? 'Unpin ' : 'Close ') + entry.name}
                 onClick={(event) => {
@@ -272,7 +294,7 @@ function TabRow({
           newTab={newTab}
           closeTabs={closeTabs}
           close={() => close(byId.get(popup.slot.id)!)}
-          dirty={(id) => !!drafts[id]}
+          dirty={dirty}
         />
       )}
     </>

@@ -27,8 +27,25 @@ export function useRequests(
     message,
     setHistory,
   } = workspace
-  const { active, activate, tabNodes, keepOpen } = workspace.tabs
-  const [results, setResults] = useState<Record<string, Result>>(session?.results ?? {})
+  const { active, keepOpen, historyEntries } = workspace.tabs
+  const [results, setResults] = useState<Session['results']>(session?.results ?? {})
+  // Retain the matching response while its History tab is open. A subsequent
+  // send in Collections can then replace its own result independently.
+  const previousHistory = useRef(historyEntries)
+  useEffect(() => {
+    const previous = previousHistory.current
+    previousHistory.current = historyEntries
+    if (previous === historyEntries) return
+    setResults((old) => {
+      const next = { ...old }
+      for (const id of Object.keys(previous)) if (!historyEntries[id]) delete next[id]
+      for (const [id, snapshot] of Object.entries(historyEntries)) {
+        const result = old[snapshot.id]
+        if (!previous[id] && result?.snapshot === snapshot) next[id] = { ...result, id }
+      }
+      return next
+    })
+  }, [historyEntries])
   const [sending, setSending] = useState<'request' | 'download'>()
   const busy = !!sending
   const control = useRef<AbortController | null>(null)
@@ -47,15 +64,16 @@ export function useRequests(
       if (!pending.length) return
       const batch = pending.splice(0)
       const history: RecordLine[] = []
-      const updates: Record<string, Result> = Object.create(null)
+      const updates: Session['results'] = Object.create(null)
       for (const r of batch) {
         const { method, url, id, name, code, ms, logs, error } = r
-        const snapshot = snapshots.get(id)
+        const source = snapshots.get(id)
+        const snapshot = source && { ...source }
         if (snapshot) history.push({ method, url, id, name, code, ms, logs, error, snapshot })
         // Missing details in a summary must not replace a complete editor response.
         if (!r.responseHidden && !r.bodyOmitted) {
           const { requestDetails, ...response } = r
-          updates[id] = response
+          updates[id] = { ...response, snapshot }
         }
       }
       report(batch)
@@ -130,7 +148,11 @@ export function useRequests(
     }
     if (dialog === 'capture') close()
     keepOpen(active)
-    const source = parents[0] || { id: 'temp', name: 'Unsaved', item: [entry] }
+    // Replay the snapshot in its original folder scope without using the live request draft.
+    const source =
+      workspace.historySource && parents.length
+        ? parents.reduceRight((child, parent) => ({ ...parent, item: [child] }), entry)
+        : parents[0] || { id: 'temp', name: 'Unsaved', item: [entry] }
     const controller = new AbortController()
     control.current = controller
     setSending(download ? 'download' : 'request')
@@ -148,7 +170,6 @@ export function useRequests(
     }
   }
   useEffect(() => {
-    if (!entry) activate(tabNodes[0]?.id || '')
     if (session) return
     if (active !== 'list-products' || env !== 'development' || !ws.example) return
     const controller = new AbortController()

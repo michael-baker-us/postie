@@ -71,8 +71,9 @@ test('large flat collections keep the last request reachable after filtering, re
   })
   await expect(page.getByLabel('GET Endpoint 0', { exact: true })).toBeInViewport()
   await expect(box).toHaveCount(0)
-  await page.getByRole('button', { name: 'Close runner', exact: true }).click()
+  await page.getByRole('button', { name: 'Close New configuration', exact: true }).click()
   await expect(page.locator('.sequence')).toHaveCount(0)
+  await page.locator('nav').getByRole('button', { name: 'Collections' }).click()
   await expect(page.locator('.filetab.current')).toContainText('Endpoint 1499')
 })
 

@@ -1,5 +1,5 @@
 import { Play } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import {
   flatten,
   selected,
@@ -13,7 +13,7 @@ import { Dropdown, folderOption } from '../ui/Dropdown'
 import { NumberField, useNumberField } from '../ui/NumberField'
 import { detailLabels, directions, RunOrder, useRunOrder } from './RunOrder'
 import { useRunFile } from './RunFile'
-import type { RunnerState } from './useRunner'
+import type { RunPanel } from './useRunner'
 import { layoutOf, type Plan } from './profiles'
 import { ProfileBar } from './ProfileBar'
 import { RunHistory } from './RunHistory'
@@ -22,7 +22,7 @@ import { RunResults } from './RunResults'
 import { useReport, ReportPreview } from './report/ReportPreview'
 
 type RunnerProps = {
-  library: RunnerState
+  library: RunPanel
   busy: boolean
   ws: Workspace
   env: string
@@ -31,7 +31,7 @@ type RunnerProps = {
   execute: Execute
   config: Config
 }
-export function Runner({ library, ws, env, group, drafts, execute, config, busy }: RunnerProps) {
+export default function Runner({ library, ws, env, group, drafts, execute, config, busy }: RunnerProps) {
   const { current, showHistory, setShowHistory } = library
   const [collectionId, setCollectionId] = useState(
     current?.collectionId ?? group?.parents[0]?.id ?? group?.node.id ?? '',
@@ -69,6 +69,7 @@ export function Runner({ library, ws, env, group, drafts, execute, config, busy 
     (Object.keys(plan) as (keyof Plan)[]).some(
       (key) => JSON.stringify(plan[key]) !== JSON.stringify(current[key]),
     )
+  useLayoutEffect(() => library.setDirty(dirty), [dirty])
   const missing = (collectionId && !collection) || (folderId && !scope) || (envId && !environment)
   const valid = !missing && !!order.ids.size && iterations.valid && delay.valid && fileReady
   const needsSave = library.record && dirty
@@ -112,6 +113,7 @@ export function Runner({ library, ws, env, group, drafts, execute, config, busy 
   if (showHistory && current)
     return (
       <RunHistory
+        key={library.start}
         initialStart={library.start}
         name={current.name}
         requests={order.requests}

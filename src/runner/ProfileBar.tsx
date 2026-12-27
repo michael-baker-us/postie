@@ -9,7 +9,7 @@ type Props = {
   choose: (profile?: Profile) => void
   save: (name: string, copy: boolean) => Promise<void>
   remove: () => Promise<void>
-  saveButton: React.RefObject<HTMLButtonElement | null>
+  saveButton?: React.RefObject<HTMLButtonElement | null>
   saving: boolean
   valid: boolean
   dirty: boolean

@@ -54,9 +54,9 @@ Each browser tab remembers its active workspace. Switching preserves open reques
 
 ## Collection runner
 
-Select **Runner** on the left rail to browse saved configurations. Pick one or click **+** to open a new configuration in the **Collection Runner** tab. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
+Select **Runner** on the left rail to browse saved configurations. Each saved configuration opens in its own tab. Click **+** to set up another run. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
 
-Switch to a request tab while you work. The runner keeps your setup, attached data and results in the same workspace. An active run continues in the background. Click the **Collection Runner** tab to return to it or stop the run.
+Each tab keeps its own setup, attached data, results and history view while you switch tabs. You can edit requests or prepare the next run while one runs in the background. Postie runs one configuration at a time per workspace and keeps the running tab open until the run finishes or you stop it.
 
 ![The Runner tab shows the saved Product lookup configuration in the sidebar, with two GET requests selected for two iterations.](images/runner-workspace.png)
 
@@ -66,7 +66,7 @@ Switch to a request tab while you work. The runner keeps your setup, attached da
 2. Click **Save configuration**, enter a name such as `Product lookup`, and click **Save**. To save a setup after a run, first click **Configure run**.
 3. Next time, select the saved name in the **Configurations** sidebar. Filter by configuration, collection or folder name. The chart icon beside each name opens its run history. Use **+** to start a new configuration.
 
-When the sidebar is collapsed, switch configurations using the dropdown above the setup. Save edits before switching configurations or closing the runner tab.
+When the sidebar is collapsed, switch configurations using the dropdown above the setup. An orange dot marks unsaved edits to a saved configuration. Save before closing the tab, switching workspaces or reloading. Attached data and unrecorded results stay in memory.
 
 **Save changes** updates or renames the configuration and keeps its history. **Save as new configuration** starts a separate history. Use a separate configuration for each environment or workload you want to compare. The trash button deletes the configuration and its local history after confirmation.
 
@@ -161,6 +161,8 @@ Set **Request details** and **Response details** before running. The [run summar
 ## OpenAPI specs
 
 Try **Specs → Swagger Petstore** in the default local workspace or the browser demo. Expand **GET /pet/{petId}**, choose **Open request**, then click **Send** in the editor. The sample points to Postie’s stateless simulator. It works offline, and adding or deleting pets leaves the sample data unchanged.
+
+Open several specs to compare them. Each tab keeps its own filters, expanded endpoints and source view while you switch between tabs. Selecting the same file again returns to its open tab.
 
 Choose **Specs → Import spec** to drop a file or paste JSON or YAML. Postie reads HTTP paths from OpenAPI 3.0–3.2 and Swagger 2.0. Use one file up to 5 MB. Bundle external references first. Postie resolves local references and flags missing ones without fetching linked files.
 
@@ -358,15 +360,16 @@ Select the environment name to switch environments. The eye button beside it ope
 
 Drag the divider and watch the percentages change above the footer. Press **Cmd+Option+7** on Mac or **Ctrl+Alt+7** on Windows and Linux to switch to 50/50. Press it again to restore your split.
 
-The tree and **Keep tabs open** buttons appear when the Collections sidebar is expanded. The split buttons follow the active request. You can still resize a request while browsing Runner or Specs. Opening a configuration, spec, environment, collection or folder hides the split buttons until you return to a request. Tab grouping applies to open requests from every rail section.
+The tree and **Keep tabs open** buttons appear when the Collections sidebar is expanded. Automatic tab grouping is available in Collections and on the shared tab bar. Split controls appear while viewing a request.
 
-Use the same modifier keys with the numbers below for the other controls. Hidden and disabled controls keep their numbers, but their shortcuts are inactive.
+Hold **Cmd+Option** or **Ctrl+Alt** and press a key below. Shortcuts work when their controls are visible and enabled.
 
 | Key | Control | What changes |
 | --- | --- | --- |
 | `1` | Sidebar | Cycle between the full sidebar, the navigation rail, and the editor alone. |
 | `2` | Collection tree | Show just collections, show all folders, or restore the branches you opened by hand. |
 | `3` | Keep tabs open | Give each request its own tab or reuse a single preview as you browse. |
+| `T` | Share tabs | Switch between one tab bar for the workspace and separate tabs for each rail section. |
 | `4` | Tab groups | Group open requests by collection or folder, then return to your custom groups. |
 | `5` | Console | Show or hide recent requests and script logs. Drag the top edge to resize. |
 | `6` | Split orientation | Switch between stacked and side-by-side panes while keeping the same ratio. |
@@ -399,6 +402,14 @@ The **App size** button at the far right cycles through Medium (100%), Large (11
 
 The leftmost footer button cycles through the full sidebar, the navigation rail only, and both hidden. It stays blue in both collapsed views. Use **Cmd+Option+1** or **Ctrl+Alt+1** for the same cycle. Click a section on the rail to open it directly.
 
+By default, each section has its own tabs. The badge counts all open tabs, including previews, pins and tabs inside collapsed groups. Switching sections brings back the last active tab. Search finds tabs across sections and takes you to the right one.
+
+Turn on **Share tabs across rail sections** in **Settings** or the footer to use one tab bar. Browsing the rail keeps the current tab visible until you open something else. Turn it off to return to the selected section’s tabs. Switching modes keeps your drafts, pins and open tabs. Postie remembers this preference across local workspaces. Each workspace still has its own tabs.
+
+**Runner** and **Specs** support the same drag, group, pin and close actions as **Collections**. Click the open-tab or pin icon beside a saved configuration or spec to jump to its tab, even in a collapsed group.
+
+**History** opens a separate copy of a sent request, so edits leave your Collections draft alone. History copies stay in memory until you close them or reload Postie.
+
 Postie restores the sidebar view, width, selected section, collection status filters and console visibility after a reload. Reloading clears search text and console output.
 
 ### Editor preferences
@@ -423,11 +434,11 @@ You can also right-click a tab or press Shift+F10 on a focused tab and choose **
 
 Click a group label to collapse or expand it. Drag the label to move the entire group. Right-click it to change its name or color, open a new request in the group, ungroup its tabs, or close them together. **Ungroup** keeps every tab open. Postie saves groups and their collapsed state in this browser. Save new requests before reloading to keep them in the group.
 
-Right-click a tab and choose **Pin tab** to keep it on the left while you scroll. Pinning moves the tab out of its group. You can drag pinned tabs to reorder them. Click the blue pin or choose **Unpin tab** to return a tab to the regular row. Postie remembers pins for saved requests in this browser.
+Right-click a tab and choose **Pin tab** to keep it on the left while you scroll. Pinning moves the tab out of its group. You can drag pinned tabs to reorder them. Click the blue pin or choose **Unpin tab** to return a tab to the regular row. Postie remembers pins for saved requests, environments, run configurations and specs in this browser.
 
 Right-click a group label and choose **Pin group** to keep the whole group on the left. Its name, color, tab order, and collapsed state stay intact. New tabs in that group are pinned too. Choose **Unpin group** to move the group back together, or **Ungroup** to keep its tabs as individual pins.
 
-Right-click any tab or group label and choose **Close unpinned tabs** to keep your pins open, or **Close all tabs** to clear the entire row, including collapsed groups. Postie asks for confirmation before a bulk close that includes pins or unsaved changes. Saved requests stay in their collections.
+Right-click any tab or group label and choose **Close unpinned tabs** to keep your pins open, or **Close all tabs** to close every tab in the current section, including collapsed groups. In shared mode this closes tabs across all sections. Postie asks for confirmation before a bulk close that includes pins or unsaved changes. Saved requests stay in their collections.
 
 ### Split views and console
 

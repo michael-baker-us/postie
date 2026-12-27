@@ -146,6 +146,7 @@ test('a collection becomes a folder in the runner and export, then converts back
       .getByRole('checkbox', { name: 'GET List payments' }),
   ).toBeChecked()
   await page.keyboard.press('Escape')
+  await page.locator('nav').getByRole('button', { name: 'Collections' }).click()
   await hoverDrag(page, 'Payments API', 'Products')
   const zone = page.locator('.rootDrop')
   await expect(zone).toBeVisible()

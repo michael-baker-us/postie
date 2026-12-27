@@ -1,5 +1,4 @@
 import {
-  AppWindow,
   Box,
   Check,
   ChevronRight,
@@ -12,7 +11,6 @@ import {
   Layers,
   ListFilter,
   MoreHorizontal,
-  Pin,
   Play,
   Plus,
   Search,
@@ -21,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import type { Action, Entry, RecordLine } from '../model'
+import { TabIndicator, tabStatus } from '../tabs/TabIndicator'
 import type { TabState } from '../tabs/tabGroups'
 import { SpecSidebar } from '../specs/SpecSidebar'
 import type { SpecsState } from '../specs/useSpecs'
@@ -35,6 +34,7 @@ import type { SidebarState } from './useSidebar'
 
 export function Sidebar({
   navigation,
+  counts,
   runner,
   specs,
   roots,
@@ -47,8 +47,10 @@ export function Sidebar({
   move,
   env,
   history,
+  historySource,
 }: {
   navigation: SidebarState
+  counts: Record<SidebarState['section'], number>
   specs: SpecsState
   runner: RunnerState
   roots: Entry[]
@@ -61,6 +63,7 @@ export function Sidebar({
   move: (drop: TreeDrop) => void
   env: string
   history: RecordLine[]
+  historySource?: Entry
 }) {
   const {
     section,
@@ -120,8 +123,7 @@ export function Sidebar({
         hasBranch && (drag.opened.has(n.id) || (filtering ? !folded.includes(n.id) : expanded.has(n.id)))
       const pinned = statuses.Pinned.has(n.id)
       const preview = tabs.previewId === n.id
-      const isOpen = collections && statuses.Open.has(n.id)
-      const tabLabel = pinned ? 'Pinned tab' : preview ? 'Preview tab' : 'Open tab'
+      const isOpen = statuses.Open.has(n.id)
       const dirty = unsaved.has(n.id)
       // Show hidden edits at the nearest visible branch, including direct
       // requests under an expanded parent in the folders-only view.
@@ -132,14 +134,7 @@ export function Sidebar({
           ? n.item.some(containsDraft)
           : !filtering && foldersOnly && n.item.some((child) => child.request && unsaved.has(child.id)))
       const changes = dirty ? 'Unsaved changes' : hiddenEdits ? 'Unsaved changes inside' : undefined
-      const status = [isOpen && tabLabel, changes].filter(Boolean).join(' · ')
-      const marker = changes && (
-        <i
-          className={dirty ? 'treeUnsaved' : 'treeUnsaved inside'}
-          data-tip={changes}
-          aria-hidden="true"
-        />
-      )
+      const status = isOpen ? tabStatus(pinned, preview, changes) : changes
       function context(e: React.MouseEvent<HTMLElement>) {
         e.preventDefault()
         e.stopPropagation()
@@ -183,22 +178,15 @@ export function Sidebar({
             )}
             <span className={preview ? 'previewName' : undefined}>{n.name}</span>
             {n.id === env && <Check className="GET" />}
-            {isOpen ? (
-              <button
-                className="treeTab"
-                data-tip={status + ' · Show ' + n.name}
-                aria-label={'Show tab for ' + n.name}
-                aria-description={changes}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  open(n.id, true)
-                }}
-              >
-                {pinned ? <Pin size={14} /> : <AppWindow size={14} />}
-                {marker}
-              </button>
-            ) : (
-              marker
+            {(isOpen || changes) && (
+              <TabIndicator
+                inTree
+                name={n.name}
+                pinned={pinned}
+                preview={preview}
+                changes={changes}
+                open={isOpen ? () => open(n.id, true) : undefined}
+              />
             )}
             <button
               data-tip=""
@@ -227,16 +215,22 @@ export function Sidebar({
   return (
     <>
       <nav>
-        {[
-          { name: 'Collections', Icon: Box },
-          { name: 'Environments', Icon: Layers },
-          { name: 'Runner', Icon: Play },
-          { name: 'Specs', Icon: FileCode2 },
-          { name: 'History', Icon: Clock3 },
-        ].map(({ name, Icon }) => (
+        {(
+          [
+            { name: 'Collections', Icon: Box },
+            { name: 'Environments', Icon: Layers },
+            { name: 'Runner', Icon: Play },
+            { name: 'Specs', Icon: FileCode2 },
+            { name: 'History', Icon: Clock3 },
+          ] as const
+        ).map(({ name, Icon }) => (
           <button
             key={name}
             data-section={name}
+            aria-label={name}
+            aria-description={counts[name] + (counts[name] === 1 ? ' open tab' : ' open tabs')}
+            data-tab-count={counts[name] > 99 ? '99+' : counts[name] || undefined}
+            data-tip={counts[name] > 99 ? counts[name] + ' open tabs' : undefined}
             aria-current={section === name || undefined}
             className={section === name ? 'current' : ''}
             onClick={() => {
@@ -275,12 +269,7 @@ export function Sidebar({
               </button>
             </>
           ) : inRunner ? (
-            <button
-              data-tip=""
-              aria-label="New configuration"
-              disabled={runner.locked}
-              onClick={() => runner.open({})}
-            >
+            <button data-tip="" aria-label="New configuration" onClick={() => runner.open({})}>
               <Plus size={18} />
             </button>
           ) : section === 'History' ? (
@@ -348,15 +337,20 @@ export function Sidebar({
           {...drag.handlers}
         >
           {inSpecs ? (
-            <SpecSidebar specs={specs} query={query} />
+            <SpecSidebar specs={specs} query={query} pinned={statuses.Pinned} />
           ) : inRunner ? (
-            <RunnerSidebar runner={runner} collections={roots} query={query} />
+            <RunnerSidebar runner={runner} collections={roots} query={query} pinned={statuses.Pinned} />
           ) : section === 'History' ? (
             history.length ? (
               history.map(
                 (r, i) =>
                   (r.name + ' ' + r.url).toLowerCase().includes(query) && (
-                    <button className="history" key={i} onClick={() => action('history', r.snapshot)}>
+                    <button
+                      className="history"
+                      aria-current={r.snapshot === historySource || undefined}
+                      key={i}
+                      onClick={() => action('history', r.snapshot)}
+                    >
                       <b className={r.method}>{r.method}</b>
                       <span>{r.name}</span>
                       <small>{r.code || 'Error'}</small>

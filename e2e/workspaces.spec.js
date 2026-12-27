@@ -72,6 +72,8 @@ test('switch workspaces with identical request IDs and keep drafts, undo, result
   await choose(page, 'Payments team')
   await expect(page.locator('.history')).toHaveCount(1)
   await expect(page.locator('.environment')).toContainText('Private env')
+  await expect(url(page)).toHaveCount(0)
+  await page.locator('nav').getByText('Collections').click()
   await expect(page.locator('.response')).toContainText('shipped')
   await trigger(page).click()
   await expect(menu(page).locator('code')).toContainText('/workspaces/payments-team')

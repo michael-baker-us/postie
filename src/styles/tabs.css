@@ -149,7 +149,7 @@ main {
   gap: 5px;
   padding: 0 7px 0 10px;
   min-width: 98px;
-  max-width: min(156px, 100%);
+  max-width: 156px;
   background: var(--surface);
 }
 .filetab.pinned > button {
@@ -164,7 +164,6 @@ main {
   top: -1px;
   right: -1px;
 }
-.runnerTab.current,
 .filetab.current {
   --tab-accent: var(--orange);
   background: var(--bg);

@@ -5,7 +5,7 @@ import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
 import { runFooterShortcut } from './footerShortcuts'
 
 export function useShortcuts(
-  { dialog, close, save, action, runner, specs }: WorkspaceActions,
+  { dialog, close, closeTab, save, action, runner, specs }: WorkspaceActions,
   send: Requests['send'],
   changes: WorkspaceState['changes'],
   historyBlocked: boolean,
@@ -19,9 +19,14 @@ export function useShortcuts(
         if (dialog) {
           e.preventDefault()
           close()
-        } else if (runner.visible && !runner.locked && !document.querySelector('.tourCard')) {
+        } else if (
+          runner.active &&
+          !runner.pinned &&
+          !runner.isLocked(runner.active.id) &&
+          !document.querySelector('.tourCard')
+        ) {
           e.preventDefault()
-          runner.dismiss()
+          closeTab(runner.active)
         }
         return
       }

@@ -101,6 +101,7 @@
 .tree.top span {
   font-size: 13px;
 }
+.history[aria-current='true'],
 .profileRow.selected,
 .tree.selected {
   background: var(--selected);

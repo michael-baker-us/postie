@@ -11,6 +11,7 @@ import {
   type TabItem,
   type TabState,
 } from '../tabs/tabGroups'
+import type { ToolTabs } from '../tabs/toolTabs'
 import { mod } from '../ui/ControlTooltip'
 
 type Snapshot = {
@@ -18,6 +19,8 @@ type Snapshot = {
   drafts: Record<string, Entry>
   variables: Map<string, Row[]>
   tabs: TabState
+  tools: ToolTabs
+  historyEntries: Record<string, Entry>
   active: string
   env: string
   view: RequestView
@@ -38,6 +41,7 @@ function available(state: Snapshot) {
   return new Set([
     ...flatten([...state.ws.collections, ...state.ws.environments]).map((i) => i.node.id),
     ...Object.keys(state.drafts),
+    ...Object.keys(state.historyEntries ?? {}),
   ])
 }
 
@@ -49,6 +53,12 @@ export function restoredTabs(current: Snapshot, target: Snapshot, change: Change
   const discarded = new Set(change.discarded)
   const was = available(current)
   const exists = available(target)
+  // Navigation is independent of undo. Preserve currently open tool tabs only.
+  for (const id of Object.keys(current.tools ?? {})) {
+    was.add(id)
+    exists.add(id)
+  }
+  for (const id of Object.keys(current.historyEntries ?? {})) exists.add(id)
   const keep = (id: string) => exists.has(id) && (!discarded.has(id) || targetOpen.has(id))
   const pinned = filterTabs(current.tabs.pinned, keep)
   const tabs = filterTabs(current.tabs.tabs, keep)

@@ -1,80 +1,119 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Entry } from '../model'
+import { tabIds } from '../tabs/tabGroups'
+import { useTabViews, type RunnerTab } from '../tabs/toolTabs'
 import type { WorkspaceState } from '../workspace/useWorkspace'
-import type { Profile } from './profiles'
+import type { Profile, Plan } from './profiles'
 import { useProfiles } from './useProfiles'
 
 type Target = { profile?: Profile; group?: Entry; start?: number; history?: boolean }
+type View = { history?: boolean; start?: number; report?: boolean; dirty?: boolean; reset?: number }
 
-export function useRunner({ ws, navigation, message }: WorkspaceState, close: () => void) {
-  const library = useProfiles(ws, navigation.runnerTab || navigation.section === 'Runner')
+export function useRunner({ ws, navigation, tabs, message, removeTabs }: WorkspaceState) {
+  const panels = Object.values(tabs.tools).filter((tab): tab is RunnerTab => tab.kind === 'Runner')
+  const active = panels.find((tab) => tab.id === tabs.active)
+  const library = useProfiles(ws, !!panels.length || navigation.section === 'Runner')
+  const pinned = tabIds(tabs.tabState.pinned)
+  useEffect(() => {
+    for (const tab of panels) {
+      const profile = library.profiles.find((p) => p.id === tab.profileId)
+      if (profile && tab.name !== profile.name) tabs.putTool({ ...tab, name: profile.name })
+    }
+  }, [library.profiles, tabs.tools])
   const saveButton = useRef<HTMLButtonElement>(null)
   const runButton = useRef<HTMLButtonElement>(null)
-  const [running, setRunning] = useState(false)
-  const [session, setSession] = useState(0)
-  const [groupId, setGroupId] = useState<string>()
-  const [showHistory, setShowHistory] = useState(false)
-  const [start, setStart] = useState<number>()
-  const locked = running || library.saving
-
-  function choose(profile?: Profile, target?: Target) {
-    if (locked) return
-    library.choose(profile)
-    setGroupId(target?.group?.id)
-    setShowHistory(!!target?.history || target?.start != null)
-    setStart(target?.start)
-    setSession((value) => value + 1)
+  const [runningId, setRunningId] = useState<string>()
+  const [views, setViews] = useTabViews<View>(tabs.tools)
+  function update(id: string, change: View) {
+    setViews((old) => ({ ...old, [id]: { ...old[id], ...change } }))
   }
-  function activate() {
-    close()
-    navigation.openTool('Runner')
+  const locked = (id: string) => id === runningId || id === library.savingId
+  function nextName(base = 'New configuration') {
+    let name = base
+    for (let i = 2; panels.some((tab) => tab.name === name); i++) name = base + ' ' + i
+    return name
+  }
+  function browse(profile: Profile, history?: boolean, start?: number) {
+    const tab = panels.find((t) => t.profileId === profile.id) ?? {
+      kind: 'Runner',
+      id: crypto.randomUUID(),
+      profileId: profile.id,
+      name: profile.name,
+    }
+    tabs.openTool(tab)
+    if (!locked(tab.id) && (history !== undefined || start !== undefined))
+      update(tab.id, { history: history || start != null, start })
+    if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
   }
   function open(target?: Target) {
-    activate()
     navigation.setSidebarMode(window.innerWidth < 700 ? 'hidden' : 'full')
-    if (!target) return
-    if (locked)
-      return message('Wait for the current run or save to finish before switching configurations.')
     navigation.setSidebarFilter('')
-    choose(target.profile, target)
+    if (target?.profile) return browse(target.profile, target.history, target.start)
+    if (!target && panels.length)
+      return tabs.openTool(active ?? panels.find((t) => t.id === tabs.activeRunner) ?? panels[0])
+    const group = target?.group
+    tabs.openTool({
+      kind: 'Runner',
+      id: crypto.randomUUID(),
+      name: nextName(group && group.name + ' run'),
+      groupId: group?.id,
+    })
   }
-  function browse(profile: Profile, history = false) {
-    if (locked) return
-    activate()
-    if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
-    if (profile.id === library.current?.id) {
-      // The current session may have edits or an attached data file.
-      setStart(undefined)
-      setShowHistory(history)
-    } else choose(profile, { history })
+  function forTab(tab: RunnerTab) {
+    const { id } = tab
+    const view = views[id] ?? {}
+    const current = library.profiles.find((p) => p.id === tab.profileId)
+    const profile = library.forTab(id, current, !!view.report, (report) => update(id, { report }))
+    return {
+      ...profile,
+      saveButton: active === tab ? saveButton : undefined,
+      runButton: active === tab ? runButton : undefined,
+      session: view.reset,
+      showHistory: !!view.history,
+      setShowHistory: (history: boolean) => update(id, { history, start: undefined }),
+      start: view.start,
+      running: id === runningId,
+      setRunning: (running: boolean) => setRunningId(running ? id : undefined),
+      setDirty: (dirty: boolean) => {
+        if (dirty !== !!view.dirty) update(id, { dirty })
+      },
+      choose: (value?: Profile) => (value ? browse(value) : open({})),
+      async save(plan: Plan, name: string, copy: boolean) {
+        const saved = await profile.save(plan, name, copy)
+        tabs.putTool({ kind: 'Runner', id, name: saved.name, profileId: saved.id })
+      },
+      async remove() {
+        await profile.remove()
+        if (panels.length > 1 || pinned.includes(id)) return removeTabs([id])
+        tabs.putTool({ kind: 'Runner', id, name: nextName() })
+        update(id, { reset: (view.reset ?? 0) + 1, dirty: false, history: false, report: false })
+      },
+    }
   }
-  function dismiss() {
-    if (locked) return
-    navigation.closeRunner()
-    choose()
+  function guard(ids: string[]) {
+    if (!ids.some(locked)) return true
+    message('Wait for the run or save to finish before closing its tab.')
+    return false
   }
   return {
     ...library,
-    visible: navigation.activeTool === 'Runner',
-    saveButton,
-    runButton,
-    running,
-    setRunning,
-    locked,
-    session,
-    groupId,
-    start,
-    showHistory,
-    setShowHistory,
-    choose,
-    activate,
+    panels,
+    forTab,
+    views,
     open,
     browse,
-    dismiss,
-    async remove() {
-      await library.remove()
-      choose()
-    },
+    saveButton,
+    runButton,
+    runningId,
+    running: !!runningId,
+    locked: !!runningId || !!library.savingId,
+    visible: !!active,
+    current: library.profiles.find((p) => p.id === active?.profileId),
+    isLocked: locked,
+    guard,
+    active,
+    pinned: !!active && pinned.includes(active.id),
   }
 }
 export type RunnerState = ReturnType<typeof useRunner>
+export type RunPanel = ReturnType<RunnerState['forTab']>

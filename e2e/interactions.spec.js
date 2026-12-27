@@ -234,7 +234,7 @@ test('a response cannot overwrite pending environment edits or a newer save made
     await p.getByLabel('Value 1', { exact: true }).fill('local-edit')
   }
   await edit()
-  await p.locator('.filetab').filter({ hasText: 'Get all products' }).click()
+  await click(p.locator('nav'), 'Collections')
   await click(p.locator('.response'), 'Capture value')
   await dialog(p).getByLabel('Find response field').fill('data[0].name')
   await dialog(p).getByLabel('Find response field').press('Enter')
@@ -243,7 +243,7 @@ test('a response cannot overwrite pending environment edits or a newer save made
   const pending = new Promise((resolve) => p.route('**/api/run', (route) => resolve(route)))
   await click(p, 'Send')
   const request = await pending
-  await p.locator('.filetab').filter({ hasText: 'Development' }).click()
+  await click(p.locator('nav'), 'Environments')
   await p.keyboard.press('Control+s')
   await expect(p.locator('.toast')).toHaveText('Saved to local files')
   await request.fulfill({

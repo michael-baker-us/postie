@@ -1,3 +1,4 @@
+import { TabIndicator } from '../tabs/TabIndicator'
 import { ChartNoAxesCombined, ListChecks } from 'lucide-react'
 import { useMemo } from 'react'
 import { flatten, type Entry } from '../model'
@@ -8,12 +9,14 @@ export function RunnerSidebar({
   runner,
   collections,
   query,
+  pinned,
 }: {
   runner: RunnerState
   collections: Entry[]
   query: string
+  pinned: ReadonlySet<string>
 }) {
-  const { profiles, loading, locked, browse } = runner
+  const { profiles, loading, browse } = runner
   const current = runner.visible ? runner.current : undefined
   const scopes = useMemo(() => {
     const paths = new Map<string, string>()
@@ -39,31 +42,44 @@ export function RunnerSidebar({
   if (!matches.length) return <p>No matching configurations</p>
   return (
     <div role="group" aria-label="Saved run configurations">
-      {matches.map((profile) => (
-        <div key={profile.id} className={'profileRow' + (current?.id === profile.id ? ' selected' : '')}>
-          <button
-            aria-current={current?.id === profile.id || undefined}
-            aria-label={profile.name}
-            aria-description={scope(profile)}
-            disabled={locked}
-            onClick={() => browse(profile)}
+      {matches.map((profile) => {
+        const tab = runner.panels.find((t) => t.profileId === profile.id)
+        return (
+          <div
+            key={profile.id}
+            className={'profileRow' + (current?.id === profile.id ? ' selected' : '')}
           >
-            <ListChecks size={16} />
-            <span>
-              {profile.name}
-              <small>{scope(profile)}</small>
-            </span>
-          </button>
-          <button
-            aria-label={'Run history for ' + profile.name}
-            data-tip=""
-            disabled={locked}
-            onClick={() => browse(profile, true)}
-          >
-            <ChartNoAxesCombined size={15} />
-          </button>
-        </div>
-      ))}
+            <button
+              aria-current={current?.id === profile.id || undefined}
+              aria-label={profile.name}
+              aria-description={scope(profile)}
+              onClick={() => browse(profile)}
+            >
+              <ListChecks size={16} />
+              <span>
+                {profile.name}
+                <small>{scope(profile)}</small>
+              </span>
+            </button>
+            {tab && (
+              <TabIndicator
+                name={tab.name}
+                pinned={pinned.has(tab.id)}
+                changes={runner.views[tab.id]?.dirty ? 'Unsaved changes' : undefined}
+                open={() => browse(profile)}
+              />
+            )}
+            <button
+              disabled={!!tab && runner.isLocked(tab.id)}
+              aria-label={'Run history for ' + profile.name}
+              data-tip=""
+              onClick={() => browse(profile, true)}
+            >
+              <ChartNoAxesCombined size={15} />
+            </button>
+          </div>
+        )
+      })}
     </div>
   )
 }

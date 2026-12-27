@@ -7,7 +7,9 @@ import type { HistoryRun } from '../runner/changes'
 import { tabIds, type TabState } from '../tabs/tabGroups'
 import type { Document, Field, Library } from './query'
 
-export type LocalData = Partial<Pick<Session, 'drafts' | 'history' | 'results' | 'variables' | 'tabs'>>
+export type LocalData = Partial<
+  Pick<Session, 'drafts' | 'history' | 'results' | 'variables' | 'tabs' | 'tools' | 'historyEntries'>
+>
 export type SavedRun = {
   profile: Profile
   file?: string
@@ -165,6 +167,28 @@ export function workspaceDocuments(ws: Workspace, local: LocalData): Library {
   }
   for (const { node, parents } of entries) index(node, parents)
   for (const n of Object.values(drafts)) index(n, saved.get(n.id)?.parents ?? [], true)
+  for (const { id, name, kind } of Object.values(local.tools ?? {})) {
+    docs.push({
+      source: 'Tabs',
+      title: name,
+      path: kind,
+      flags: flags.get(id) ?? [],
+      fields: [],
+      destination: { kind: 'entry', id },
+    })
+  }
+  for (const [id, entry] of Object.entries(local.historyEntries ?? {})) {
+    if (!drafts[id])
+      docs.push({
+        source: 'Tabs',
+        title: entry.name,
+        path: 'History',
+        method: entry.request?.method,
+        flags: flags.get(id) ?? [],
+        fields: requestFields(entry),
+        destination: { kind: 'entry', id },
+      })
+  }
   for (const line of history) {
     const { method, code, name, ms } = line
     const status = String(code ?? 'Error')
@@ -195,8 +219,12 @@ export function workspaceDocuments(ws: Workspace, local: LocalData): Library {
     })
   }
   for (const r of Object.values(results)) {
-    const snapshot = history.find((h) => h.id === r.id)?.snapshot
-    if (!saved.has(r.id) && !drafts[r.id] && !snapshot) continue
+    // A newly opened History tab can share the same response as its source.
+    if (r.snapshot && r.id !== r.snapshot.id && results[r.snapshot.id]?.snapshot === r.snapshot) continue
+    const snapshot = history.find(
+      (h) => h.id === r.id && (!r.snapshot || h.snapshot === r.snapshot),
+    )?.snapshot
+    if (!saved.has(r.id) && !drafts[r.id] && !local.historyEntries?.[r.id] && !snapshot) continue
     docs.push({
       source: 'Responses',
       title: r.name,

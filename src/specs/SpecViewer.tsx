@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { SpecHeader } from './SpecHeader'
 import type { Action } from '../model'
 import { Dropdown } from '../ui/Dropdown'
-import type { SpecsState } from './useSpecs'
+import type { SpecPanel } from './useSpecs'
 import { entries, inspect, type Node, type Operation } from './openapi'
 import { makeCollection } from './generate'
 import { Example } from './Example'
@@ -12,7 +12,7 @@ import { Endpoints } from './Endpoints'
 import { useServers } from './Servers'
 import { CopyButton } from './Documentation'
 
-type Props = { specs: SpecsState; action: Action; hasCollections: boolean }
+type Props = { specs: SpecPanel; action: Action; hasCollections: boolean }
 type Document = { source: string; doc: Node }
 
 export default function SpecViewer(props: Props) {

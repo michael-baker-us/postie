@@ -128,6 +128,7 @@ test('the guide tracks individual footer buttons and the current tab preference'
     'sidebar',
     'view',
     'preview',
+    'sharing',
     'grouping',
     'console',
     'orientation',
@@ -142,7 +143,7 @@ test('the guide tracks individual footer buttons and the current tab preference'
     expect(ring.x).toBeCloseTo(box.x - 4, 0)
     expect(ring.width).toBeCloseTo(box.width + 8, 0)
     await expect(card.locator('kbd')).toBeVisible()
-    if (name === 'preview') {
+    if (name === 'preview' || name === 'sharing') {
       await expect(card).toContainText('Off ·')
       await control.click()
       await expect(card).toContainText('On ·')
@@ -166,6 +167,8 @@ test('the guide reveals hidden controls and follows the environment editor', asy
   await expect(card).toContainText('blank row')
   await card.getByText('Back to request').click()
   await expect(page.getByLabel('Request URL')).toHaveValue(/products/)
+  await expect(page.locator('nav [data-section="Collections"]')).toHaveAttribute('aria-current', 'true')
+  await page.locator('nav [data-section="Environments"]').click()
   await jump('Cycle the collection tree')
   await card.getByText('Show collections').click()
   await expect(page.locator('.collectionView')).toBeVisible()

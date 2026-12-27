@@ -25,6 +25,7 @@ export function useTabDrag(
       const current = drag.current
       if (!current) return
       if (event.key === 'Escape') {
+        event.preventDefault()
         dragged.current = true
         cancel()
       } else if (event.key === 'Shift') {
@@ -32,12 +33,12 @@ export function useTabDrag(
         if (current.preview) schedule(current)
       }
     }
-    window.addEventListener('keydown', keys)
+    window.addEventListener('keydown', keys, true)
     window.addEventListener('keyup', keys)
     window.addEventListener('blur', cancel)
     window.addEventListener('resize', cancel)
     return () => {
-      window.removeEventListener('keydown', keys)
+      window.removeEventListener('keydown', keys, true)
       window.removeEventListener('keyup', keys)
       window.removeEventListener('blur', cancel)
       window.removeEventListener('resize', cancel)

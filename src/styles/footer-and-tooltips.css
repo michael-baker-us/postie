@@ -170,13 +170,13 @@ footer .localStatus {
 }
 .footerButton button.active,
 .tabGrouping button.auto,
-.previewToggle button[aria-pressed='true'] {
+.sidebarControls button[aria-pressed='true'] {
   color: var(--blue);
   background: color-mix(in srgb, var(--blue) 11%, transparent);
 }
 .footerButton button.active:hover,
 .tabGrouping button.auto:hover,
-.previewToggle button[aria-pressed='true']:hover {
+.sidebarControls button[aria-pressed='true']:hover {
   background: color-mix(in srgb, var(--blue) 18%, transparent);
 }
 .footerButton .splitTip,
@@ -200,4 +200,13 @@ footer .localStatus {
 .footerButton button[aria-haspopup] + .splitTip::after,
 .footerButton:last-child .splitTip::after {
   left: calc(100% - 14px);
+}
+
+@container viewport (width < 420px) {
+  .sidebarControls .splitTip {
+    max-width: calc(100cqw - 140px);
+  }
+  footer .vr {
+    margin-inline: 2px;
+  }
 }

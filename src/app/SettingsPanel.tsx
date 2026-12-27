@@ -52,6 +52,10 @@ export function SettingsPanel({
         Keep tabs open when browsing Collections
       </label>
       <label className="check">
+        <input type="checkbox" checked={navigation.shareTabs} onChange={navigation.toggleSharedTabs} />
+        Share tabs across rail sections
+      </label>
+      <label className="check">
         <input
           type="checkbox"
           checked={showTreeLines}

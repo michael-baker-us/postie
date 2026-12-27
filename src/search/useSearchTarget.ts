@@ -25,19 +25,22 @@ export function useSearchTarget(
       return close()
     }
     if (next.kind === 'history') {
-      navigation.setSection('History')
       navigation.setSidebarMode('full')
       navigation.setSidebarFilter('')
       return action('history', next.line.snapshot)
     }
     if (next.kind === 'entry' || next.kind === 'response') {
-      const info = workspace.items.find((i) => i.node.id === next.id)
-      if (info || navigation.section === 'Runner' || navigation.section === 'Specs')
-        navigation.setSection(info?.node.values ? 'Environments' : 'Collections')
       if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
       const pane = next.kind === 'response' ? 'response' : 'request'
       if (settings.layout.position.hidden === pane) settings.layout.change({ size: 50 })
-      if (!info && next.kind === 'response' && next.snapshot) action('history', next.snapshot)
+      if (
+        next.kind === 'response' &&
+        next.snapshot &&
+        !tabs.ids.includes(next.id) &&
+        !tabs.historyEntries[next.id] &&
+        !workspace.drafts[next.id]
+      )
+        action('history', next.snapshot)
       else tabs.open(next.id)
     }
   }

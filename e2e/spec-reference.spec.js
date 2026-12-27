@@ -125,7 +125,7 @@ test('Markdown, multi-tag endpoints, server variables and event docs stay local'
   }
   await button(viewer, 'Open request').click()
   await expect(page.getByLabel('Request URL')).toHaveValue('https://qa.example.org/subscribe')
-  await button(page, 'API specs').click()
+  await button(page.locator('nav'), 'Specs').click()
   await button(viewer, 'Remove spec').click()
   await button(viewer, 'Remove file').click()
   await expect(viewer.getByRole('heading', { name: /Swagger Petstore/ })).toBeVisible()

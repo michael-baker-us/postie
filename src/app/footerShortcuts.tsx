@@ -3,12 +3,12 @@ import { tooltipDelay, useTooltipDismiss } from '../ui/ControlTooltip'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
 
-function shortcut(digit: number, label: string) {
+function shortcut(key: number | 'T', label: string) {
   return {
     label,
-    code: 'Digit' + digit,
-    aria: (mac ? 'Meta' : 'Control') + '+Alt+' + digit,
-    keys: (mac ? '⌘⌥' : 'Ctrl+Alt+') + digit,
+    code: typeof key === 'number' ? 'Digit' + key : 'Key' + key,
+    aria: (mac ? 'Meta' : 'Control') + '+Alt+' + key,
+    keys: (mac ? '⌘⌥' : 'Ctrl+Alt+') + key,
   }
 }
 
@@ -17,6 +17,7 @@ export const footerShortcuts = {
   sidebar: shortcut(1, 'Cycle sidebar and navigation rail'),
   view: shortcut(2, 'Cycle collection tree view'),
   preview: shortcut(3, 'Toggle Keep tabs open'),
+  sharing: shortcut('T', 'Share tabs across rail sections'),
   grouping: shortcut(4, 'Cycle tab grouping'),
   console: shortcut(5, 'Toggle console'),
   orientation: shortcut(6, 'Switch split orientation'),

@@ -1,5 +1,6 @@
 import type { Destination } from '../search/query'
 import type { Entry, RecordLine, Result, Row, Workspace } from '../model'
+import type { ToolTabs } from '../tabs/toolTabs'
 import type { TabState } from '../tabs/tabGroups'
 import type { ChangeStacks } from '../workspace/changeHistory'
 
@@ -8,11 +9,14 @@ export type Session = {
   ws: Workspace
   drafts: Record<string, Entry>
   tabs: TabState
+  tools: ToolTabs
   active: string
+  historyEntries: Record<string, Entry>
+  activeHistory: string
   variables: Map<string, Row[]>
   cookies: unknown
   history: RecordLine[]
-  results: Record<string, Result>
+  results: Record<string, Result & { snapshot?: Entry }>
   stacks: ChangeStacks
 }
 

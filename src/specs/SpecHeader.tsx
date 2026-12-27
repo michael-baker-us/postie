@@ -5,13 +5,13 @@ import { Description, DocLink, MoreDocs } from './Documentation'
 import { schemes, Security } from './Security'
 import { text, type Node, type Operation, type inspect } from './openapi'
 import { serverBase } from './generate'
-import type { SpecsState } from './useSpecs'
+import type { SpecPanel } from './useSpecs'
 
 type Props = {
   doc: Node
   source: string
   file: string
-  specs: SpecsState
+  specs: SpecPanel
   api: ReturnType<typeof inspect>
   server: string
   controls: React.ReactNode

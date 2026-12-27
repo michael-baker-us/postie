@@ -47,7 +47,7 @@ export function TabMenu({
   restoreCustom?: () => void
   togglePin: (item: TabItem) => void
   state: TabState
-  tabBehavior: TabBehavior
+  tabBehavior?: TabBehavior
   pinned: boolean
   setState: (state: TabState) => void
   dismiss: () => void
@@ -60,10 +60,11 @@ export function TabMenu({
   const regularIds = tabIds(state.tabs)
   const pinnedIds = tabIds(state.pinned)
   const { slot, left, top } = popup
-  const group = slot.header ? slot.group : undefined
   const groups = [...state.pinned, ...state.tabs].filter(
     (item): item is TabGroup => typeof item !== 'string',
   )
+  // The rail can rebuild a group's member list after a drop.
+  const group = slot.header ? groups.find((item) => item.id === slot.id) : undefined
   const [mode, setMode] = useState<MenuMode>(group ? 'edit' : 'tab')
   const defaults = group ?? groupDefaults(groups)
   const [name, setName] = useState(defaults.name)
@@ -153,7 +154,7 @@ export function TabMenu({
           {state.previewId === slot.id && (
             <button
               onClick={() => {
-                tabBehavior.keep(slot.id)
+                tabBehavior?.keep(slot.id)
                 dismiss()
               }}
             >
@@ -173,7 +174,7 @@ export function TabMenu({
           )}
           {!restoreCustom &&
             groups
-              .filter((item) => item !== slot.group && (!pinned || state.pinned.includes(item)))
+              .filter((item) => item.id !== slot.group?.id && (!pinned || state.pinned.includes(item)))
               .map((item) => (
                 <button
                   key={item.id}
@@ -272,15 +273,17 @@ export function TabMenu({
               </button>
               {!restoreCustom && (
                 <>
-                  <button
-                    onClick={() => {
-                      dismiss()
-                      newTab(group.id)
-                    }}
-                  >
-                    <Plus />
-                    New tab in group
-                  </button>
+                  {tabBehavior && (
+                    <button
+                      onClick={() => {
+                        dismiss()
+                        newTab(group.id)
+                      }}
+                    >
+                      <Plus />
+                      New tab in group
+                    </button>
+                  )}
                   <button
                     onClick={() =>
                       commit(tabs.flatMap<TabItem>((item) => (item === group ? group.tabs : [item])))
@@ -313,7 +316,7 @@ export function TabMenu({
             <CopyX />
             Close all tabs
           </button>
-          <hr />
+          {tabBehavior && <hr />}
           {restoreCustom && (
             <button
               onClick={() => {
@@ -325,7 +328,7 @@ export function TabMenu({
               Restore custom tab groups
             </button>
           )}
-          <KeepTabsOption mode={tabBehavior} dismiss={dismiss} />
+          {tabBehavior && <KeepTabsOption mode={tabBehavior} dismiss={dismiss} />}
         </>
       )}
     </div>

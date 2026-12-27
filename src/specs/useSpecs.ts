@@ -1,22 +1,24 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { useLocal } from '../preferences'
+import { tabIds } from '../tabs/tabGroups'
+import { useTabViews, type SpecTab } from '../tabs/toolTabs'
 import { api } from '../api'
 import type { WorkspaceState } from '../workspace/useWorkspace'
 
 export type SpecFile = { file: string; title: string; version: string; format: string; error?: string }
 
-export function useSpecs({ ws, navigation, message }: WorkspaceState, close: () => void) {
-  const visible = navigation.activeTool === 'Specs'
+export function useSpecs({ ws, navigation, tabs, message, removeTabs }: WorkspaceState) {
+  const panels = Object.values(tabs.tools).filter((tab): tab is SpecTab => tab.kind === 'Specs')
+  const active = panels.find((tab) => tab.id === tabs.active)
   const [files, setFiles] = useState<SpecFile[]>([])
-  const [selection, select] = useLocal('specFile.' + ws.root, '')
-  const [operation, setOperation] = useState<string>()
+  const [targets, setTargets] = useTabViews<{ operation?: string; revision: number }>(tabs.tools)
   const [revision, refresh] = useState(0)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const current = selection ? files.find((f) => f.file === selection) : files[0]
+  const fileFor = (tab: SpecTab) => (tab.file ? files.find((f) => f.file === tab.file) : files[0])
+  const current = active && fileFor(active)
   const request = (action: string, args?: object) =>
     api('specs', { workspaceId: ws.workspaceId, action, ...args })
-  const opened = navigation.specTab || navigation.section === 'Specs'
+  const opened = !!panels.length || navigation.section === 'Specs'
   function link(file: string, operation: string) {
     const url = new URL(location.href)
     url.hash = 'spec?' + new URLSearchParams({ workspace: ws.workspaceId, file, operation })
@@ -56,57 +58,77 @@ export function useSpecs({ ws, navigation, message }: WorkspaceState, close: () 
       cancelled = true
     }
   }, [opened, revision, ws.workspaceId])
-  function browse(file: string) {
-    activate()
-    setOperation(undefined)
-    select(file)
+  useEffect(() => {
+    for (const tab of panels) {
+      const file = fileFor(tab)
+      if (!file) continue
+      const siblings = files.filter((f) => f.title === file.title && f.file !== file.file)
+      const suffix =
+        !file.version || siblings.some((f) => f.version === file.version) ? file.file : file.version
+      const name = siblings.length ? file.title + ' · ' + suffix : file.title
+      if (tab.name !== name || tab.file !== file.file) tabs.putTool({ ...tab, file: file.file, name })
+    }
+  }, [files, tabs.tools])
+  function browse(file: string, title?: string) {
+    const tab = panels.find((t) => t.file === file) ?? {
+      id: crypto.randomUUID(),
+      kind: 'Specs',
+      file,
+      name: title || files.find((f) => f.file === file)?.title || file,
+    }
+    tabs.openTool(tab)
     if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
+    return tab
   }
   async function add(source: string) {
     const saved: SpecFile = await request('import', { source })
-    open(saved.file)
+    setFiles((old) => [saved, ...old.filter((f) => f.file !== saved.file)])
+    open(saved.file, undefined, saved.title)
   }
-  function activate() {
-    close()
-    navigation.openTool('Specs')
-  }
-  function open(file: string, endpoint?: string) {
-    activate()
-    setLoading(true)
+  function open(file: string, endpoint?: string, title?: string) {
     navigation.setSidebarFilter('')
     navigation.setSidebarMode(window.innerWidth < 700 ? 'hidden' : 'full')
-    setOperation(endpoint)
-    select(file)
-    refresh((v) => v + 1)
+    const tab = browse(file, title)
+    if (endpoint || title)
+      setTargets((old) => ({
+        ...old,
+        [tab.id]: { operation: endpoint, revision: (old[tab.id]?.revision ?? 0) + 1 },
+      }))
   }
   async function remove(file: string, source: string) {
     try {
       await request('delete', { file, source })
-      select('')
-      setFiles((old) => old.filter((f) => f.file !== file))
+      const remaining = files.filter((f) => f.file !== file)
+      setFiles(remaining)
+      const tab = panels.find((t) => t.file === file)
+      if (tab) {
+        if (panels.length === 1 && remaining.length && !tabIds(tabs.tabState.pinned).includes(tab.id)) {
+          tabs.putTool({ ...tab, file: remaining[0].file, name: remaining[0].title })
+          setTargets((old) => ({ ...old, [tab.id]: { revision: 0 } }))
+        } else removeTabs([tab.id])
+      }
       message('Spec removed. Saved collections are unchanged.')
     } catch (e) {
       message(String(e))
     }
   }
-  return {
-    visible,
-    link,
-    activate,
-    open,
-    operation,
-    files,
-    current,
-    missing: !!selection && !current,
-    loading,
-    error,
-    add,
-    remove,
-    browse,
-    revision,
-    read: (file: string) => request('read', { file }),
-    reload: () => refresh((v) => v + 1),
-    dismiss: navigation.closeSpecs,
+  const reload = () => refresh((v) => v + 1)
+  function forTab(tab: SpecTab) {
+    const current = fileFor(tab)
+    return {
+      current,
+      link,
+      loading,
+      error,
+      remove,
+      reload,
+      missing: !!tab.file && !current,
+      operation: targets[tab.id]?.operation,
+      revision: [revision, targets[tab.id]?.revision],
+      read: (file: string) => request('read', { file }),
+    }
   }
+  return { visible: !!active, panels, forTab, open, files, current, loading, error, add, browse, reload }
 }
 export type SpecsState = ReturnType<typeof useSpecs>
+export type SpecPanel = ReturnType<SpecsState['forTab']>

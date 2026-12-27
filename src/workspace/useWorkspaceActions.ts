@@ -43,25 +43,23 @@ export function useWorkspaceActions(
     newTab,
     message,
   } = workspace
-  const { setSection, filteringCollections, collectionView, reveal } = workspace.navigation
+  const { filteringCollections, collectionView, reveal } = workspace.navigation
   const { ids, keepOpen, open } = workspace.tabs
-  const specs = useSpecs(workspace, close)
-  const runner = useRunner(workspace, close)
+  const specs = useSpecs(workspace)
+  const runner = useRunner(workspace)
   const [target, setTarget] = useState<Entry>()
   const [initialParent, setInitialParent] = useState('')
   function closeTab(node: Entry) {
-    if (drafts[node.id]) action('close', node)
+    if (!runner.guard([node.id])) return
+    if (drafts[node.id] || runner.views[node.id]?.dirty) action('close', node)
     else removeTabs([node.id])
   }
   const action: Action = (kind, node) => {
     if (kind === 'import' && isDemo && workspace.navigation.section === 'Specs') kind = 'specImport'
     if (kind === 'run') return runner.open(node ? { group: node } : undefined)
     if (kind === 'history' && node) {
-      if (!ids.includes(node.id) && !drafts[node.id]) {
-        changes.record({ label: 'open request from history' })
-        setDrafts((old) => ({ ...old, [node.id]: node }))
-      }
-      open(node.id)
+      workspace.tabs.openHistory(node)
+      if (window.innerWidth < 700) workspace.navigation.setSidebarMode('hidden')
       return
     }
     if (kind === 'clear') {
@@ -208,18 +206,22 @@ export function useWorkspaceActions(
           if (!dest?.item) throw Error('Create a collection first.')
           if (dialog === 'folder') n.item = []
           else if (target?.request)
-            n = { ...target, name: title, id: ids.includes(target.id) ? n.id : target.id }
+            n = {
+              ...target,
+              name: title,
+              id: ids.includes(target.id) || workspace.tabs.historyEntries[target.id] ? n.id : target.id,
+            }
           else n = newRequest(title)
           dest.item.push(n)
         }
         await persist(next, { label: 'create ' + n.name })
-        if (n.values) {
-          setEnv(n.id)
-          setSection('Environments')
-        } else setSection('Collections')
+        if (n.values) setEnv(n.id)
         setDrafts((old) => without(old, [n.id]))
         const path = pick(next, n.id)!.parents
-        open(n.id, { path: n.item ? [...path, n] : path })
+        open(n.id, {
+          rail: n.values ? 'Environments' : 'Collections',
+          path: n.item ? [...path, n] : path,
+        })
       }
       close()
     } catch (e) {
@@ -236,9 +238,11 @@ export function useWorkspaceActions(
     const environment = nodes.find((n) => n.values)
     if (environment) setEnv(environment.id)
     const first = nodes.find((n) => n.item) || nodes[0]
-    setSection(first.values ? 'Environments' : 'Collections')
     const firstRequest = flatten([first]).find((i) => i.node.request)
-    open(firstRequest?.node.id || first.id, { path: firstRequest?.parents })
+    open(firstRequest?.node.id || first.id, {
+      rail: first.values ? 'Environments' : 'Collections',
+      path: firstRequest?.parents,
+    })
 
     message('Imported ' + names)
   }

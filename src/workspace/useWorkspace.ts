@@ -3,7 +3,7 @@ import type { AppProps } from '../app/session'
 import type { RequestView } from '../editor/editorTypes'
 import { flatten, newRequest, type Entry, type RecordLine, type Row, type Workspace } from '../model'
 import { useLocal } from '../preferences'
-import { filterTabs, retainPreview } from '../tabs/tabGroups'
+import { filterTabs, retainPreview, tabIds } from '../tabs/tabGroups'
 import { useTabs } from '../tabs/useTabs'
 import { restoredTabs, useChangeHistory, type Change } from './changeHistory'
 import { sameEntry } from './drafts'
@@ -27,12 +27,12 @@ export function useWorkspace(
   const [ws, setWs] = useState(initial)
   const currentWs = useRef(ws)
   const groupList = useMemo(() => flatten(ws.collections), [ws.collections])
-  const items = [...groupList, ...flatten(ws.environments)]
+  const items = useMemo(() => [...groupList, ...flatten(ws.environments)], [groupList, ws.environments])
   const folders = groupList.filter((i) => i.node.item)
 
-  const navigation = useSidebar(pref, folders)
+  const navigation = useSidebar(pref, folders, close)
   const { setSection, filteringCollections, collectionView, reveal } = navigation
-  const tabs = useTabs(pref, session, drafts, groupList, items, navigation, close)
+  const tabs = useTabs(pref, session, drafts, groupList, items, navigation, close, ws.root)
   const { active, activate, tabState, setTabState, open, tabNodes } = tabs
   const requestView = useLocal<RequestView>('requestView', { tab: 'Params', script: 'prerequest' })
   const [env, setEnv] = useLocal(
@@ -45,8 +45,11 @@ export function useWorkspace(
   const variables = useRef(session?.variables ?? new Map<string, Row[]>())
   const info = items.find((i) => i.node.id === active)
   const draft = drafts[active]
-  const entry = draft && info?.node.item ? { ...draft, item: info.node.item } : draft || info?.node
-  const parents = info?.parents || []
+  const historySource = tabs.historyEntries[active]
+  const savedEntry = historySource ? { ...historySource, id: active } : info?.node
+  const entry = draft && info?.node.item ? { ...draft, item: info.node.item } : draft || savedEntry
+  const parents =
+    (historySource ? items.find((i) => i.node.id === historySource.id) : info)?.parents ?? []
   const scopeId = parents[0]?.id || 'temp'
   const collectionRows = variables.current.get(scopeId) ?? (drafts[scopeId] || parents[0])?.variable
   const snapshot = {
@@ -54,6 +57,8 @@ export function useWorkspace(
     drafts,
     variables: variables.current,
     tabs: tabState,
+    tools: tabs.tools,
+    historyEntries: tabs.historyEntries,
     active,
     env,
     view: requestView[0],
@@ -67,7 +72,22 @@ export function useWorkspace(
       setWs(next.ws)
       setDrafts(next.drafts)
       setTabState(restored.tabs)
-      activate(restored.active)
+      const openIds = new Set(tabIds([...restored.tabs.pinned, ...restored.tabs.tabs]))
+      const historyEntries = Object.fromEntries(
+        Object.entries({ ...tabs.historyEntries, ...next.historyEntries }).filter(([id]) =>
+          openIds.has(id),
+        ),
+      )
+      tabs.setHistoryEntries(historyEntries)
+      const restoredEntry = pick(next.ws, restored.active)
+      const owner = Object.hasOwn(tabs.tools, restored.active)
+        ? tabs.tools[restored.active].kind
+        : historyEntries[restored.active]
+          ? 'History'
+          : restoredEntry?.node.values
+            ? 'Environments'
+            : 'Collections'
+      if (restored.active) activate(restored.active, owner)
       if (focus && focus === restored.active && next.active === focus) requestView[1](next.view)
       if (change.scope) {
         const rows = next.variables.get(change.scope)
@@ -80,12 +100,14 @@ export function useWorkspace(
       )
         setEnv(next.env)
       if (restored.active && restored.active !== active) {
-        const found = pick(next.ws, restored.active)
-        if (found?.node.values) setSection('Environments')
-        else if (found) {
-          setSection('Collections')
-          if (!filteringCollections && collectionView === 'manual') reveal(found.parents)
-        }
+        setSection(owner)
+        if (
+          owner === 'Collections' &&
+          restoredEntry &&
+          !filteringCollections &&
+          collectionView === 'manual'
+        )
+          reveal(restoredEntry.parents)
       }
     },
     message,
@@ -96,12 +118,16 @@ export function useWorkspace(
       changes.record({ label: 'discard changes', discarded: list })
     const keep = (id: string) => !list.includes(id)
     const pinned = filterTabs(tabState.pinned, keep)
-    const tabs = filterTabs(tabState.tabs, keep)
-    setTabState(retainPreview({ pinned, tabs }, tabState.previewId))
+    const regular = filterTabs(tabState.tabs, keep)
+    setTabState(retainPreview({ pinned, tabs: regular }, tabState.previewId))
     if (list.includes(active)) {
       close()
-      activate(tabNodes.findLast((node) => keep(node.id))?.id || '')
+      const next = tabNodes.findLast((node) => keep(node.id))?.id
+      if (next) activate(next)
+      else activate('', tabs.rail)
     }
+    tabs.removeTools(list)
+    if (list.some((id) => tabs.historyEntries[id])) tabs.setHistoryEntries((old) => without(old, list))
     setDrafts((old) => without(old, list))
   }
   function updateDraft(next: Entry, saved?: Entry) {
@@ -151,6 +177,8 @@ export function useWorkspace(
     folders,
     info,
     entry,
+    savedEntry,
+    historySource,
     parents,
     drafts,
     setDrafts,

@@ -92,11 +92,11 @@ test('each footer button shows the matching key in its tooltip and the shortcuts
   await page.setViewportSize({ width: 760, height: 640 })
   await page.goto('/')
   const buttons = page.locator('footer button')
-  await expect(buttons).toHaveCount(10)
+  const bindings = [1, 2, 3, 'T', 4, 5, 6, 7, 8, 9, 0]
+  await expect(buttons).toHaveCount(bindings.length)
   const mac = await page.evaluate(() => navigator.platform.toLowerCase().includes('mac'))
   const keys = []
-  for (let i = 0; i < 10; i++) {
-    const n = (i + 1) % 10
+  for (const [i, n] of bindings.entries()) {
     const button = buttons.nth(i)
     await expect(button).toHaveAttribute('aria-keyshortcuts', (mac ? 'Meta' : 'Control') + '+Alt+' + n)
     await button.hover()
@@ -112,7 +112,7 @@ test('each footer button shows the matching key in its tooltip and the shortcuts
   await press(page, 9)
   const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' })
   await expect(dialog).toBeVisible()
-  expect((await dialog.locator('kbd').allTextContents()).slice(-10)).toEqual(keys)
+  expect((await dialog.locator('kbd').allTextContents()).slice(-bindings.length)).toEqual(keys)
   await expect(dialog.locator('kbd').last()).toBeInViewport({ ratio: 1 })
   await dialog.screenshot({ path: 'test-results/shortcuts.png' })
 })

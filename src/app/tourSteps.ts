@@ -40,7 +40,7 @@ function footerSteps(workspace: WorkspaceState): TourStep[] {
     footer(
       'sidebar',
       'Show or hide the sidebar',
-      'Cycle through the full sidebar, navigation icons only and a wider editor with both hidden. Click again to bring the sidebar back.',
+      'Badges count open tabs, including pinned and grouped ones. Click here to cycle through the full sidebar, rail only and editor only.',
     ),
     footer(
       'view',
@@ -63,9 +63,17 @@ function footerSteps(workspace: WorkspaceState): TourStep[] {
         : showCollections,
     ),
     footer(
+      'sharing',
+      'Share tabs across rail sections',
+      workspace.navigation.shareTabs
+        ? 'On · Browse any section without leaving the current tab. Turn this off to show only tabs from the selected section. Your other tabs stay open.'
+        : 'Off · Each rail section remembers its own tabs. Turn this on to see all open tabs together and keep the current tab visible as you browse.',
+    ),
+    footer(
       'grouping',
       'Group open tabs',
-      'Cycle between collection groups, folder groups and your custom groups. Click a group name to expand it. In custom mode, right-click a tab to group or pin it.',
+      'In Collections, cycle between collection groups, folder groups and your custom groups. Click a group name to expand it. In custom mode, right-click a tab to group or pin it.',
+      tabs.showCollections ? undefined : showCollections,
     ),
     footer(
       'console',
@@ -92,7 +100,7 @@ function footerSteps(workspace: WorkspaceState): TourStep[] {
     footer(
       'shortcuts',
       'Find a keyboard shortcut',
-      'Open the shortcut list for common actions. Footer shortcuts follow the buttons from left to right, starting with 1 and ending with 0.',
+      'Open the shortcut list for common actions. Hover over any footer button to see its shortcut.',
     ),
     footer(
       'size',
@@ -113,7 +121,13 @@ export function tourSteps(
   const picker = '.environment button:first-child'
   const sample = '{{postieOrigin}}/demo/products?limit=2'
   const request = entry?.request
-  const back = tabs.tabNodes.find((n) => n.id === previousRequest)
+  const back =
+    previousRequest &&
+    (workspace.drafts[previousRequest] ||
+      tabs.historyEntries[previousRequest] ||
+      tabs.ids.includes(previousRequest))
+      ? previousRequest
+      : undefined
   const environmentTarget =
     navigation.sidebarMode === 'hidden'
       ? picker
@@ -193,7 +207,9 @@ export function tourSteps(
           ? 'Open the sidebar from the bottom left, choose Environments and click a name. You can also open the editor directly below.'
           : 'Choose Environments in the sidebar, then click a name to edit its variables. The picker controls which environment your requests use.',
       action: editing
-        ? back && { label: 'Back to request', run: () => tabs.open(back.id), advance: true }
+        ? back
+          ? { label: 'Back to request', run: () => tabs.open(back), advance: true }
+          : undefined
         : { label: environment ? 'Edit ' + environment.name : 'New environment', run: openEnvironment },
     },
     {
@@ -228,7 +244,7 @@ export function tourSteps(
       target: 'nav [data-section="Runner"]',
       fallback: 'header .runner',
       title: 'Run a collection',
-      text: 'Select Runner to browse saved configurations. Pick one or use + to open a new configuration. Drag requests into run order without changing Collections. Record history to compare runs.',
+      text: 'Each saved configuration opens in its own tab. Use + to prepare another run while the first runs. Drag requests into run order without changing Collections. Record history to compare runs.',
     },
     ...workspaceSteps(workspace, edit),
     ...footerSteps(workspace),

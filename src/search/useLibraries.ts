@@ -26,7 +26,7 @@ function settingsDocuments(settings: AppSettings): Document[] {
     [
       'settings',
       'Editor preferences',
-      'Variable autocomplete · Two-pane split view · Keep tabs open · Tree lines',
+      'Variable autocomplete · Two-pane split view · Keep tabs open · Share tabs across rail sections · Tree lines',
     ],
     ['themes', 'Color theme', settings.theme.current.name + ' · Light · Dark'],
     ['shortcuts', 'Keyboard shortcuts', 'Undo · Redo · Search · Footer controls'],

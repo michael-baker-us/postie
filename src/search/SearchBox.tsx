@@ -121,7 +121,15 @@ export function SearchBox({ actions, workspace, results, sessions, settings, sel
   const list = useRef<HTMLDivElement>(null)
   const { ws, drafts, tabs, history, variables, workspaceName } = workspace
   const local = useMemo(
-    () => ({ drafts, tabs: tabs.shownTabs, history, variables: variables.current, results }),
+    () => ({
+      drafts,
+      tabs: tabs.allTabs,
+      tools: tabs.tools,
+      historyEntries: tabs.historyEntries,
+      history,
+      variables: variables.current,
+      results,
+    }),
     [workspace, results],
   )
   const space = useMemo(() => ({ ...ws, workspaceName }), [ws, workspaceName])
