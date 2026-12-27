@@ -93,7 +93,8 @@ export function Popover({
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return
-      if (panel.querySelector('[role="combobox"][aria-expanded="true"]')) return
+      // A nested dropdown handles Escape first. Inline search results belong to this panel.
+      if (panel.querySelector(':popover-open')) return
       event.preventDefault()
       dismiss.current()
       if (anchor?.current?.contains(previous)) {

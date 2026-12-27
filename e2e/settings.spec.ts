@@ -55,6 +55,8 @@ test('Settings and the footer share size, sidebar, collection and tab controls a
   await close()
   await expect(panel).toBeVisible()
   await expect(choice('App size')).toHaveAttribute('aria-expanded', 'false')
+  await close()
+  await expect(panel).toBeHidden()
 })
 
 test('Settings restores collapsed splits, resizes the console and opens shortcuts', async ({ page }) => {

@@ -34,6 +34,7 @@ test('snippet search filters names and code, appends editable scripts and keeps 
   await expect(editor).not.toContainText('pm.environment.set("uuid"')
   await add.click()
   await search.press('Escape')
+  await expect(search).toBeHidden()
   await expect(add).toBeFocused()
   await button('Pre-request').click()
   await expect(editor).toContainText('text/csv')
