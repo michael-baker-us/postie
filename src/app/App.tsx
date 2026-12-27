@@ -82,6 +82,7 @@ export function App(props: AppProps) {
   const actions = useWorkspaceActions(workspace, dialog, dialogSet, close)
   const { action, save, moveInTree, runner, specs } = actions
   const inRunner = runner.visible
+  const showEditor = !inRunner && !specs.visible
   const requests = useRequests(workspace, session, settings.config, actions)
   const { busy, sending, send, results } = requests
   const { capture, captureSource, captureLine, setCaptureLine, saveCapture } = useCapture(
@@ -216,8 +217,7 @@ export function App(props: AppProps) {
               </Suspense>
             </section>
           )}
-          {!inRunner &&
-            !specs.visible &&
+          {showEditor &&
             (entry ? (
               <VariableProvider
                 enabled={autocomplete}
@@ -301,7 +301,14 @@ export function App(props: AppProps) {
         </ConsolePanel>
       )}
 
-      <Footer footer={footer} navigation={navigation} tabs={tabs} settings={settings} popup={popup} />
+      <Footer
+        footer={footer}
+        requestVisible={showEditor && !!entry?.request}
+        navigation={navigation}
+        tabs={tabs}
+        settings={settings}
+        popup={popup}
+      />
       {tour && (
         <Suspense fallback={null}>
           <GuidedTour

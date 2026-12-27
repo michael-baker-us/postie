@@ -358,6 +358,8 @@ Select the environment name to switch environments. The eye button beside it ope
 
 Drag the divider and watch the percentages change above the footer. Press **Cmd+Option+7** on Mac or **Ctrl+Alt+7** on Windows and Linux to switch to 50/50. Press it again to restore your split.
 
+The tree and **Keep tabs open** buttons appear when the Collections sidebar is expanded. The split buttons follow the active request. You can still resize a request while browsing Runner or Specs. Opening a configuration, spec, environment, collection or folder hides the split buttons until you return to a request. Tab grouping applies to open requests from every rail section.
+
 Use the same modifier keys with the numbers below for the other controls. Hidden and disabled controls keep their numbers, but their shortcuts are inactive.
 
 | Key | Control | What changes |

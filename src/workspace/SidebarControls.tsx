@@ -168,7 +168,7 @@ export function SidebarControls({
   filtered,
   change,
 }: {
-  tabs?: TabBehavior
+  tabs: TabBehavior
   grouping: TabGrouping
   changeGrouping: (mode: TabGrouping) => void
   view?: CollectionView
@@ -207,7 +207,7 @@ export function SidebarControls({
           )}
         </div>
       )}
-      {tabs && (
+      {view && (
         <div className="previewToggle">
           <button
             aria-label="Keep tabs open"

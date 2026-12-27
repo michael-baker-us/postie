@@ -105,12 +105,14 @@ export function Header({
 }
 export function Footer({
   footer,
+  requestVisible,
   navigation,
   tabs,
   settings,
   popup,
 }: {
   footer: React.RefObject<HTMLElement | null>
+  requestVisible: boolean
   navigation: WorkspaceState['navigation']
   tabs: WorkspaceState['tabs']
   settings: AppSettings
@@ -125,16 +127,17 @@ export function Footer({
     filteringCollections,
     changeCollectionView,
   } = navigation
+  const collectionsVisible = sidebar && section === 'Collections'
   const { grouping, changeGrouping, tabBehavior } = tabs
   const { consoleOpen, showConsole, layout, manual, toggleLayout, appSize, setAppSize } = settings
   return (
     <footer ref={footer}>
       <SidebarButton mode={sidebarMode} change={setSidebarMode} />
       <SidebarControls
-        tabs={sidebar ? tabBehavior : undefined}
+        tabs={tabBehavior}
         grouping={grouping}
         changeGrouping={changeGrouping}
-        view={sidebar && section === 'Collections' ? collectionView : undefined}
+        view={collectionsVisible ? collectionView : undefined}
         filtered={filteringCollections}
         change={changeCollectionView}
       />
@@ -149,10 +152,12 @@ export function Footer({
         <SquareTerminal size={16} />
       </FooterButton>
       <div className="spacer" />
-      {section !== 'Runner' && section !== 'Specs' && (
-        <SplitControls layout={layout} manual={manual} toggleLayout={toggleLayout} />
+      {requestVisible && (
+        <>
+          <SplitControls layout={layout} manual={manual} toggleLayout={toggleLayout} />
+          <div className="vr" />
+        </>
       )}
-      <div className="vr" />
       <FooterButton
         shortcut="workspace"
         label={isDemo ? 'Browser demo' : 'Local only'}
