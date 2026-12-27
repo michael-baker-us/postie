@@ -18,6 +18,4 @@ npm run build
 npm start
 ```
 
-Open [Postie](http://127.0.0.1:3210), choose **Storefront API → Products → Get all products** and click **Send**. The sample API runs locally. You can also import Postman v2 collections and environments, or browse an OpenAPI spec and turn selected endpoints into requests.
-
 [User guide](docs/guide.md) · [Development](docs/development.md)
