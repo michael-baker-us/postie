@@ -1,4 +1,4 @@
-import type { RunnerInput } from '../shared/contracts.ts'
+import type { RunnerInput, RunnerResponses } from '../shared/contracts.ts'
 import type { Profile } from '../src/runner/profiles.ts'
 import type { HistoryRun } from '../src/runner/changes.ts'
 import type { Summary } from '../src/runner/metrics.ts'
@@ -10,6 +10,14 @@ import { collectionVersion } from './collectionVersion.ts'
 import { runSources } from './runSources.ts'
 import { slug } from './storage.ts'
 import { decode, encode } from './yaml.ts'
+
+type RunnerHandler = <const T extends RunnerInput>(
+  input: T,
+) => T['action'] extends keyof RunnerResponses ? RunnerResponses[T['action']] : unknown
+
+export function runsAt(root: string) {
+  return runnerStore.bind(null, root) as RunnerHandler
+}
 
 const stat = (file: string) => fs.lstatSync(file, { throwIfNoEntry: false })
 

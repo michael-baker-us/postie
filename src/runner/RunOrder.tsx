@@ -1,7 +1,7 @@
 import { ChevronRight, Folder, GripVertical, ListTree, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { flatten, type Entry, type RunDetails } from '../model'
-import { layoutOf, restoreLayout, type Profile } from './profiles'
+import type { Entry, RunDetails } from '../model'
+import { layoutOf, restoreLayout, runRequests, type Profile } from './profiles'
 import { moveTreeItem, useTreeDrag, type TreeDrop } from '../workspace/treeDrag'
 
 // Only the child arrays are edited. Keep payloads and scripts out of the copy.
@@ -11,10 +11,6 @@ function copyOrder(node: Entry): Entry {
 
 export const detailLabels = { request: 'Request', response: 'Response' }
 export const directions = Object.keys(detailLabels) as (keyof RunDetails)[]
-
-function runRequests(source?: Entry) {
-  return flatten(source?.item ?? []).filter(({ node }) => node.request)
-}
 
 function requestIds(source?: Entry) {
   return runRequests(source).map(({ node }) => node.id)

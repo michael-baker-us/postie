@@ -32,3 +32,8 @@ playwright-report/
 
 # Compiled standalone tour
 /docs/tour/build/
+
+# Native CLI and local run reports
+/build/
+/postie-*.tgz
+postie-reports/

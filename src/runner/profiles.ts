@@ -1,4 +1,4 @@
-import { flatten, type Entry, type RunDetails } from '../model'
+import { flatten, type Entry, type RunDetails } from '../model.ts'
 
 export type Layout = (string | { folder: string; items: Layout })[]
 export type Plan = {
@@ -52,4 +52,8 @@ export function restoreLayout(root: Entry, layout: Layout) {
   }
   appendNew(root)
   return { ...root, item }
+}
+
+export function runRequests(source?: Entry) {
+  return flatten(source?.item ?? []).filter(({ node }) => node.request)
 }

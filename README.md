@@ -18,4 +18,6 @@ npm run build
 npm start
 ```
 
+The [Postie CLI](docs/cli.md) runs collections and saved configurations locally or in CI. Try `npx --offline postie list` after building.
+
 [User guide](docs/guide.md) · [Development](docs/development.md)

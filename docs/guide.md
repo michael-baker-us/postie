@@ -7,7 +7,7 @@
 | Get started | [Run locally](#run-locally) · [Workspaces](#local-workspaces) · [First request](#first-request) · [OpenAPI specs](#openapi-specs) · [Import and scripts](#bring-your-own-api) |
 | Send requests | [Variables](#variable-autocomplete) · [Bodies and headers](#body-formats-and-headers) · [cURL](#copy-a-curl-snippet) · [Downloads](#download-a-response) |
 | Reuse responses | [Search](#search-a-response) · [Capture a value](#save-a-response-value) · [Match by conditions](#find-a-matching-item) |
-| Run tests | [Script snippets](#script-snippets) · [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [HTML reports](#html-reports) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
+| Run tests | [Script snippets](#script-snippets) · [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [HTML reports](#html-reports) · [Postie CLI](cli.md) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
 | Organize your desk | [Workspace search](#workspace-search) · [Themes](#color-themes) · [Fonts](#fonts) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
 | Manage local data | [Files and Git](#files-and-git) · [Scope and trust](#scope-and-trust) |
 
@@ -507,7 +507,7 @@ Environment files are plaintext and ignored by Git in the default workspace. A n
 
 This version focuses on HTTP requests, text response viewing and file downloads. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Scripts have a 5-second timeout.
 
-Only execute collections you trust. In the app, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. Use trusted iteration data and review the [known dependency advisories](../SECURITY.md#dependency-review) before using sensitive environments.
+Only execute collections you trust. In the app and native CLI, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. Use trusted iteration data and review the [known dependency advisories](../SECURITY.md#dependency-review) before using sensitive environments.
 
 ## Client comparison
 
@@ -522,4 +522,4 @@ Only execute collections you trust. In the app, scripts run through the runtime�
 | Collections without sign-in (app) | ✓ | [Sign-in required](https://learning.postman.com/docs/getting-started/basics/using-api-client/) | [✓](https://docs.usebruno.com/introduction/getting-started) |
 | Runner data files in the app | [CSV, JSON (free)](#runner-data-files) | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON (paid)](https://docs.usebruno.com/get-started/bruno-basics/run-a-collection) |
 | Collection files in Git | [YAML](#files-and-git) | [v3 YAML](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [YAML, `.bru`](https://docs.usebruno.com/bru-lang/language) |
-| CLI | [Newman](#run-saved-collections-with-newman) | [Postman CLI, Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [Bruno CLI](https://docs.usebruno.com/bru-cli/quick-start) |
+| CLI | [Postie CLI](cli.md) and [Newman](#run-saved-collections-with-newman) | [Postman CLI, Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [Bruno CLI](https://docs.usebruno.com/bru-cli/quick-start) |

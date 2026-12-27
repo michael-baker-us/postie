@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
+import { select } from './select.ts'
 import { storage } from './storage.ts'
 import { exportFile } from './export.ts'
 import { globals } from './variables.ts'
@@ -17,16 +18,6 @@ npm run export -- <collection> [-e <environment>]
 
 Select saved entries by name or ID. Set POSTIE_HOME for another workspace.
 Export writes to newman/ and replaces matching files. Environment files include plaintext secrets.`
-
-function select(entries: Entry[], selector: string, type: string) {
-  const byID = entries.find((n) => n.id === selector)
-  if (byID) return byID
-  const matches = entries.filter((n) => n.name === selector)
-  if (matches.length > 1)
-    throw Error('Multiple ' + type + 's named ' + selector + '. Use an ID from --list.')
-  if (!matches.length) throw Error('Unknown ' + type + ' "' + selector + '". See --list.')
-  return matches[0]
-}
 
 function write(dir: string, node: Entry, portable: boolean) {
   const { filename, data } = exportFile(node, portable ? origin : undefined)

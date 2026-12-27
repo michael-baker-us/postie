@@ -9,18 +9,21 @@
   },
   "scripts": {
     "dev": "npm run build:tour && node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts --dev",
-    "build": "npm run build:tour && npm run typecheck && vite build",
+    "build": "npm run build:tour && npm run typecheck && vite build && npm run build:cli",
     "build:demo": "npm run typecheck && vite build --mode demo --base ./ --outDir dist-demo",
     "start": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/index.ts",
-    "test": "npm run build:tour && node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "test": "npm run build:tour && npm run build:cli && node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
     "test:performance": "npm run build && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/performance/index.ts",
     "test:ui": "npm run build && playwright test",
     "test:demo": "npm run build:demo && playwright test --config demo/playwright.config.ts",
     "newman": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli.ts run",
     "export": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/cli.ts export",
-    "coverage": "npm run build:tour && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/coverage.ts",
+    "coverage": "npm run build:tour && npm run build:cli && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/coverage.ts",
     "typecheck": "tsc --noEmit",
-    "build:tour": "tsc -p docs/tour"
+    "build:tour": "tsc -p docs/tour",
+    "build:cli": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/build-cli.ts",
+    "postie": "npm run --silent build:cli && node build/postie.js",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -61,6 +64,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "esbuild": "^0.28.2",
     "istanbul-lib-coverage": "^3.2.2",
     "istanbul-lib-instrument": "^6.0.3",
     "istanbul-lib-report": "^3.0.1",
@@ -91,5 +95,20 @@
   "bugs": {
     "url": "https://github.com/michael-baker-us/postie/issues"
   },
-  "homepage": "https://github.com/michael-baker-us/postie#readme"
+  "homepage": "https://github.com/michael-baker-us/postie#readme",
+  "bin": {
+    "postie": "build/postie.js"
+  },
+  "files": [
+    "build/postie.js",
+    "build/worker.js",
+    "dist",
+    "demo/petstore.openapi.yaml",
+    "THIRD_PARTY_NOTICES.md",
+    "docs/licenses",
+    "docs/cli.md",
+    "docs/guide.md",
+    "docs/development.md",
+    "public/postie.svg"
+  ]
 }

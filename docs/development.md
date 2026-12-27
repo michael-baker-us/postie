@@ -21,9 +21,14 @@ Postie uses strict TypeScript throughout. Run `npm run typecheck` to check the a
 | `src/ui/` | Shared controls, menus, and tooltips |
 | `src/styles/` | Feature styles in the order defined by `src/style.css`. The theme picker module loads the color palettes separately. |
 | `shared/` | API and worker message types shared by the browser and server |
+| `cli/` | Native Postie commands, CI checks and report writers |
 | `server/` | Local HTTP server, file storage, runner profiles and history, request worker, and Newman CLI |
 | `demo/` | Browser-only sample API, temporary workspace and Pages smoke tests |
 | `tests/`, `e2e/`, `scripts/` | Node tests, Playwright tests, and coverage tooling |
+
+## Native CLI
+
+`npm run build:cli` bundles the TypeScript CLI and its restricted worker into `build/`. `npm run postie -- list` rebuilds and runs it directly from the checkout. The production build also includes the CLI. Run `npm pack` to create a local installable package with the browser build. See the [CLI guide](cli.md) for examples.
 
 ## Verification
 
@@ -33,7 +38,7 @@ npm run test:ui
 npm run test:demo
 ```
 
-The Node suite tests the client modules, HTTP server, request worker, file storage, and Newman CLI. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.
+The Node suite tests the client modules, HTTP server, request worker, file storage, native CLI, and Newman integration. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.
 
 For [large collection and load tests](performance.md), run `npm run test:performance`. This opt-in suite builds Postie, writes temporary workspaces, drives Chrome and sends requests to an isolated local demo API.
 

@@ -1,23 +1,13 @@
-import type {
-  WorkspaceInfo,
-  RunnerInput,
-  RunnerResponses,
-  SpecInput,
-  SpecResponses,
-  SaveWorkspace,
-} from '../shared/contracts.ts'
+import type { WorkspaceInfo, SpecInput, SpecResponses, SaveWorkspace } from '../shared/contracts.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { encode, decode } from './yaml.ts'
 import { upgradeWorkspace } from './migrate.ts'
 import { specStore } from './specStore.ts'
-import { runnerStore } from './runnerStore.ts'
+import { runsAt } from './runnerStore.ts'
 import { slug, storage } from './storage.ts'
 
-type RunnerHandler = <const T extends RunnerInput>(
-  input: T,
-) => T['action'] extends keyof RunnerResponses ? RunnerResponses[T['action']] : unknown
 type SpecHandler = <const T extends SpecInput>(
   input: T,
 ) => T['action'] extends keyof SpecResponses ? SpecResponses[T['action']] : unknown
@@ -139,7 +129,7 @@ export function workspaces(home: string) {
       entry.id === 'default' ? primary : storage(entry.root, { seedSamples: false, readOnly, cache })
     return {
       specs: specStore.bind(null, entry.root) as SpecHandler,
-      runner: runnerStore.bind(null, entry.root) as RunnerHandler,
+      runner: runsAt(entry.root),
       load: () => ({ ...db.load(), workspaceId: entry.id, workspaceName: entry.name }),
       save: (data: SaveWorkspace) => {
         if (data.root && data.root !== entry.root)
