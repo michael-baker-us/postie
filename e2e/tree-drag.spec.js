@@ -1,5 +1,5 @@
 import { choose } from './dropdown'
-import { expect, test } from './test'
+import { expect, test } from './workspace'
 
 const row = (page, name) => page.locator('.tree').filter({ has: page.getByText(name, { exact: true }) })
 const children = (page, name) =>
@@ -13,24 +13,8 @@ async function hoverDrag(page, from, to) {
   await page.mouse.move(target.x + 105, target.y + target.height / 2, { steps: 10 })
 }
 
-// The suite shares a temporary server. Restore the sample tree after each move test.
-let initial
 test.beforeEach(async ({ page }) => {
-  const loaded = page.waitForResponse('**/api/load')
-  await page.goto('/')
-  initial = await (await loaded).json()
   await expect(row(page, 'Products')).toBeVisible()
-})
-
-test.afterEach(async ({ page, baseURL }) => {
-  const headers = { origin: baseURL, 'sec-fetch-site': 'same-origin', 'x-postie': 'local' }
-  const current = await (await page.request.post('/api/load', { headers })).json()
-  if (current.revision === initial.revision) return
-  const saved = await page.request.post('/api/save', {
-    headers,
-    data: { ...initial, revision: current.revision },
-  })
-  expect(saved.ok()).toBeTruthy()
 })
 
 test('move an edited request, nest its folder in another collection and reload', async ({ page }) => {
@@ -121,6 +105,7 @@ test('scroll at the edge of the sidebar and cancel by releasing outside', async 
 test('a collection becomes a folder in the runner and export, then converts back at the root', async ({
   page,
   baseURL,
+  initial,
 }) => {
   const store = row(page, 'Storefront API')
   const payments = row(page, 'Payments API')

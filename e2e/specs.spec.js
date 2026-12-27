@@ -1,5 +1,5 @@
 import { tryPetstore } from './petstore'
-import { test, expect } from './test'
+import { test, expect } from './workspace'
 import { choose } from './dropdown'
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const source = `# server documentation
@@ -72,7 +72,6 @@ components:
 test('specs are read-only, open editable drafts, save requests and create independent collections', async ({
   page,
 }) => {
-  await page.goto('/')
   await expect(page.getByLabel('Request URL')).toBeVisible()
   const calls = []
   page.on('request', (r) => {
@@ -144,7 +143,6 @@ test('specs are read-only, open editable drafts, save requests and create indepe
 test('header import recognizes Swagger JSON and rejects invalid specs without fetching references', async ({
   page,
 }) => {
-  await page.goto('/')
   await button(page.locator('header'), 'Import').click()
   const input = page.getByPlaceholder('Or paste JSON here')
   await input.fill('{"openapi":"3.1.0"}')
@@ -172,7 +170,6 @@ test('header import recognizes Swagger JSON and rejects invalid specs without fe
 test('generated collection variables and path parameters resolve when explicitly sent from the editor', async ({
   page,
 }) => {
-  await page.goto('/')
   await button(page, 'Specs').click()
   await button(page, 'Import spec').click()
   const dialog = page.getByRole('dialog')
@@ -206,6 +203,5 @@ test('generated collection variables and path parameters resolve when explicitly
 })
 
 test('default workspace includes the offline Swagger Petstore spec', async ({ page }) => {
-  await page.goto('/')
   await tryPetstore(page)
 })

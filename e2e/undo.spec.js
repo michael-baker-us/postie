@@ -1,4 +1,4 @@
-import { expect, test } from './test'
+import { api, expect, test } from './workspace'
 
 const button = (page, name) => page.locator('header').getByRole('button', { name, exact: true })
 const undo = (page) => button(page, 'Undo')
@@ -10,27 +10,8 @@ const product = 'Get all products'
 const create = 'Create product'
 const changed = '{{baseUrl}}/products?draft=1'
 
-let initial
-async function api(page, action, data) {
-  const headers = {
-    origin: new URL(page.url()).origin,
-    'x-postie': 'local',
-    'sec-fetch-site': 'same-origin',
-  }
-  const response = await page.request.post('/api/' + action, { headers, data })
-  expect(response.ok()).toBeTruthy()
-  return response.json()
-}
 test.beforeEach(async ({ page }) => {
-  const loaded = page.waitForResponse('**/api/load')
-  await page.goto('/')
-  initial = await (await loaded).json()
   await expect(url(page)).toBeVisible()
-})
-test.afterEach(async ({ page }) => {
-  const current = await api(page, 'load')
-  if (current.revision !== initial.revision)
-    await api(page, 'save', { ...initial, revision: current.revision })
 })
 
 test('undo groups typing, crosses requests, and clears redo on a new edit without saving drafts', async ({
