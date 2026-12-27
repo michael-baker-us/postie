@@ -72,12 +72,25 @@ The Git workflow will feel familiar. Here’s what to try in the editor and runn
 
 ## Postie in motion
 
-Watch the split percentages change as you drag, then follow a product ID from a JSON response into the next request. The tour also shows how to check a test, generate cURL, rearrange a collection run, and keep a respectable number of tabs open. Whatever that number is.
+Follow the **01 / 12** counter in the GIF, or pick a feature below to try it yourself.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/live-split.png">
   <img src="docs/images/postie-tour.gif" width="100%" alt="Postie switches to side-by-side editing and shows live percentages while the divider moves. The demo captures a product ID, sends and tests a request, runs a collection, and customizes the workspace.">
 </picture>
+
+1. **[Split views](docs/guide.md#split-views-and-console)** — Drag side-by-side panes to see live percentages. Toggle between your split and 50/50.
+2. **[Response search](docs/guide.md#search-a-response)** — Search JSON and review [pre-request and post-response scripts](#2-use-it-in-the-next-request).
+3. **[Capture a value](#1-find-the-right-id)** — Match a product by category and price, then check its ID in the active environment.
+4. **[Variable autocomplete](#2-use-it-in-the-next-request)** — Find a request, insert `{{productId}}` in the URL, send, and check the tests.
+5. **[Copy as cURL](docs/guide.md#copy-a-curl-snippet)** — Keep variable names or fill in environment values.
+6. **[Collection runner](docs/guide.md#run-order)** — Drag folders to reorder one run, then inspect each response and its tests.
+7. **[Themes](docs/guide.md#color-themes)** — Preview colors across the whole app before choosing.
+8. **[JSON bodies](docs/guide.md#body-formats-and-headers)** — Autocomplete `{{$uuid}}` for a fresh ID on every send. Postie sets `Content-Type` for you.
+9. **[Quick actions](docs/guide.md#undo-and-redo)** — Undo and redo unsaved edits, [pin a tab](docs/guide.md#groups-and-pins), or [import collections and environments](docs/guide.md#bring-your-own-api).
+10. **[Tabs and folders](docs/guide.md#collections-and-sidebar)** — Restore your folder view, keep tabs open, and group them by collection or folder.
+11. **[Console and sidebar](docs/guide.md#footer-controls)** — Inspect recent requests, then hide the sidebar and navigation rail for more room.
+12. **[Workspace controls](docs/guide.md#footer-controls)** — Switch workspaces, reload from disk, look up shortcuts, or resize the whole app.
 
 [Open the looping GIF](docs/images/postie-tour.gif) · [Try the example](#postie-in-action) · [Explore the controls](docs/guide.md#footer-controls)
 
@@ -107,7 +120,7 @@ Open **Get product by ID**. Replace the final `1` in its URL with `{{productId}}
 GET {{baseUrl}}/products/{{productId}}
 ```
 
-Under **Scripts → Post-response**, add a price check.
+Under **Scripts → Post-response**, add a price check. For common checks, **Add snippet** lets you [search by name or code](docs/guide.md#script-snippets), including [retries and polling](docs/guide.md#retries-and-polling).
 
 ```js
 pm.test("The product costs less than $100", () => {

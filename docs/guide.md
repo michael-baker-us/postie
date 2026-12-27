@@ -7,7 +7,7 @@
 | Get started | [Run locally](#run-locally) · [Workspaces](#local-workspaces) · [First request](#first-request) · [Import and scripts](#bring-your-own-api) |
 | Send requests | [Variables](#variable-autocomplete) · [Bodies and headers](#body-formats-and-headers) · [cURL](#copy-a-curl-snippet) · [Downloads](#download-a-response) |
 | Reuse responses | [Search](#search-a-response) · [Capture a value](#save-a-response-value) · [Match by conditions](#find-a-matching-item) |
-| Run tests | [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
+| Run tests | [Script snippets](#script-snippets) · [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
 | Organize your desk | [Themes](#color-themes) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
 | Manage local data | [Files and Git](#files-and-git) · [Scope and trust](#scope-and-trust) |
 
@@ -132,6 +132,32 @@ pm.environment.set("lastCount", String(pm.response.json().data.length))
 
 The selected environment persists changes on successful run completion. Collection variable changes from scripts and HTTP cookies last for the page session. Clear cookies under **Settings**. Request history, logs, and response bodies stay in memory. Tab IDs, theme, and UI preferences use local browser storage.
 
+## Script snippets
+
+Open **Scripts → Pre-request** or **Post-response** and click **Add snippet**. Search by name or code, such as `429`, `pm.test` or `text/csv`. Click a result or use ↑, ↓ and Enter. Postie appends editable JavaScript below your existing script and moves the cursor to the new block. Adjust field names and conditions to match your API before sending. Folder and collection scripts apply to every request beneath them.
+
+| To do this | Choose these snippets |
+| --- | --- |
+| Pass an ID between requests | Add **Save a JSON ID** to the first response. Use `{{productId}}` in the second URL, then **Compare with a saved ID** on the second response. |
+| Sign in once per run | Add **Save a token for this run** to the login response and **Use a bearer token** before the next request. The example reads `access_token` into a run-local variable. Run both requests together. |
+| Generate a body | Set **Body → raw** to `{{payload}}` without quotes. Pick a **Build** snippet for JSON, CSV, XML, GraphQL, URL-encoded form data or plain text. It sets the matching content type at send time. |
+| Handle several response formats | Use **Validate body by content type** to choose a check from the response header. For stricter checks, search for JSON schema, CSV columns, XML, HTML selectors, GraphQL errors or regular expressions. |
+| Test data rows | Add **Skip disabled data rows** before sending and **Check status from runner data** afterward. Supply `enabled` and `expectedStatus` in a [CSV or JSON file](#runner-data-files). |
+| Change the run order conditionally | **Branch to another request** jumps on HTTP 201. Set `nextRequest` to the name or ID of a later selected request. **Stop iteration on HTTP error** ends the current iteration on 4xx or 5xx. |
+| Fetch more pages | Start with an empty `cursor` variable and `?cursor={{cursor}}` in the URL. **Follow paginated JSON results** reads `nextCursor` and stops on the last page, a repeated cursor or ten pages. |
+
+### Retries and polling
+
+Choose **one** repeat snippet under **Post-response** for a request. These scripts can repeat a single **Send** as well as a request in the runner.
+
+- **Retry transient HTTP errors** retries GET and HEAD on 408, 429, 500, 502, 503 or 504. The default waits are 250 ms, 500 ms and 1 second.
+- **Poll while HTTP status is 202** repeats a GET or HEAD while work is pending.
+- **Poll until a JSON condition matches** repeats a GET while the response is 200 and `status` differs from `"ready"`. Change that expression to match your API.
+
+Polling waits 500 ms by default. All three honor `Retry-After` in seconds or HTTP date format. A wait over three seconds, an invalid delay or a fourth unsuccessful attempt fails a test and ends that iteration. Postie limits each script to five seconds.
+
+The runner shows **each attempt**. An earlier 503 still counts as a failure even if the next request succeeds. Leave **Stop on error or test failure** off when a separate assertion could fail on an intermediate response. Use **Console** to see retry counts and waits.
+
 ## Variable autocomplete
 
 Type `{{` in the URL, a parameter, a header, or a request body. Keep typing to filter names, or type `{{$` to find generators. Use ↑ and ↓ to move through matches, Enter or Tab to insert a complete token, and Escape to dismiss. Ctrl+Space opens suggestions at the caret. You can turn off **Variable autocomplete** in Settings.
@@ -195,7 +221,7 @@ By default, zero or multiple matches keep the previous value. You can explicitly
 
 The request stores the rule, including comparison values, separately from the captured value. Keep secrets out of conditions. Save a draft request to keep its rules. After a send, open **Scripts → Post-response** to edit a rule using the latest response. Removing a rule keeps the last value. Exports include the rules as post-response scripts.
 
-For other common tasks, choose **Scripts → Add snippet**. Pre-request snippets set a timestamp, generate a UUID or add a request ID header. Post-response snippets check the status, response time or JSON body.
+For XML, CSV, tokens and other formats, try the [script snippets](#script-snippets).
 
 ## Run saved collections with Newman
 

@@ -189,11 +189,11 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
   flex: 1;
   color: var(--text);
 }
-.popover-search .scroll {
+.popover:is(.popover-search, .popover-snippets) .scroll {
   max-height: min(420px, 55vh);
   padding: 5px;
 }
-.popover-search .scroll p {
+.popover:is(.popover-search, .popover-snippets) .scroll p {
   padding: 16px;
   text-align: center;
 }
@@ -211,4 +211,18 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .popover .found small {
   max-width: 48%;
   color: var(--muted);
+}
+.searchGroup {
+  color: var(--mid);
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.popover-snippets .found {
+  padding-block: 6px;
+  font-size: 12px;
+}
+.popover-snippets .found[aria-selected='true'] {
+  background: color-mix(in srgb, var(--blue) 10%, var(--bg));
+  color: var(--blue);
 }

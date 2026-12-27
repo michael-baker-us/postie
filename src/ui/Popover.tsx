@@ -14,6 +14,7 @@ const placement = {
   settings: 'right',
   requestSettings: 'left',
   code: 'right',
+  snippets: 'left',
 } as const
 export type PopoverName = keyof typeof placement
 export function isPopover(name: string): name is PopoverName {

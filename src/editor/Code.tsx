@@ -24,7 +24,7 @@ import {
   lineNumbers,
 } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { ResponseSearch, responseSearch, type PanelState } from './ResponseSearch'
 import { missing, useVariablePicker } from './Variables'
 
@@ -40,6 +40,7 @@ const colors = HighlightStyle.define([
 ])
 type Props = {
   value: string
+  appendRef?: Ref<(script: string) => void>
   language?: string
   change?: (value: string) => void
   wrap?: boolean
@@ -53,6 +54,7 @@ type Props = {
 }
 export function Code({
   value,
+  appendRef,
   language,
   change,
   wrap,
@@ -92,6 +94,23 @@ export function Code({
   show.current = suggest
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
+  useImperativeHandle(
+    appendRef,
+    () => (script) => {
+      const view = editor.current!
+      const from = view.state.doc.length
+      const insert = (from ? '\n\n' : '') + script
+      const anchor = from + insert.length - script.length
+      view.dispatch({
+        changes: { from, insert },
+        selection: { anchor },
+        effects: EditorView.scrollIntoView(anchor, { y: 'start' }),
+        userEvent: 'input.snippet',
+      })
+      view.focus()
+    },
+    [],
+  )
   const update = useRef(change)
   update.current = change
   const findPanel = panel?.dom

@@ -1,24 +1,11 @@
-import { BookmarkPlus, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useRef } from 'react'
+import { BookmarkPlus, Pencil, Trash2 } from 'lucide-react'
 import { describeConditions, sourceName } from '../capture/captureFields'
 import type { Capture } from '../model'
-import { Dropdown } from '../ui/Dropdown'
+import { SnippetPicker } from './snippets/SnippetPicker'
 import { Code } from './Code'
 import type { EditProps, RequestView } from './editorTypes'
 
-const snippets = {
-  prerequest: {
-    'Set timestamp': 'pm.environment.set("timestamp", Date.now());',
-    'Generate UUID': 'pm.environment.set("uuid", pm.variables.replaceIn("{{$guid}}"));',
-    'Add request ID header':
-      'pm.request.headers.upsert({ key: "X-Request-ID", value: pm.variables.replaceIn("{{$guid}}") });',
-  },
-  test: {
-    'Check status 200': 'pm.test("Status code is 200", () => {\n  pm.response.to.have.status(200);\n});',
-    'Check response time':
-      'pm.test("Responds in under 500 ms", () => {\n  pm.expect(pm.response.responseTime).to.be.below(500);\n});',
-    'Check JSON body': 'pm.test("Response is JSON", () => {\n  pm.response.to.be.json;\n});',
-  },
-}
 type ScriptKind = RequestView['script']
 
 export function Scripts({
@@ -32,7 +19,7 @@ export function Scripts({
   kind: ScriptKind
   setKind: (kind: ScriptKind) => void
 }) {
-  const choices: Record<string, string> = snippets[kind]
+  const append = useRef<(script: string) => void>(null)
   const events = entry.event || []
   const get = (key: string) =>
     events
@@ -56,16 +43,7 @@ export function Scripts({
             {(get(k) || (k === 'test' && !!entry.captures?.length)) && <i />}
           </button>
         ))}
-        <Dropdown
-          value=""
-          label="Add snippet"
-          options={Object.keys(choices)}
-          change={(name) => {
-            if (choices[name]) update([get(kind), choices[name]].filter(Boolean).join('\n'))
-          }}
-        >
-          <Plus /> Add snippet
-        </Dropdown>
+        <SnippetPicker key={kind} kind={kind} add={(script) => append.current!(script)} />
       </div>
       <div className="scriptContent">
         {kind === 'test' && entry.request && (
@@ -111,7 +89,7 @@ export function Scripts({
             ))}
           </div>
         )}
-        <Code key={kind} language="javascript" value={get(kind)} change={update} />
+        <Code key={kind} language="javascript" appendRef={append} value={get(kind)} change={update} />
       </div>
     </div>
   )
