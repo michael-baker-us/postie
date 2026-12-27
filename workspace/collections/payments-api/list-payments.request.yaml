@@ -1,0 +1,8 @@
+id: list-payments
+name: List payments
+request:
+  method: GET
+  url: "{{baseUrl}}/payments"
+  header:
+    - key: Accept
+      value: application/json

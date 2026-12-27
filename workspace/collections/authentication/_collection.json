@@ -1,8 +1,0 @@
-{
-  "id": "auth",
-  "name": "Authentication",
-  "order": [
-    "login",
-    "profile"
-  ]
-}

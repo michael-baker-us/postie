@@ -115,7 +115,7 @@ export function WorkspacePicker({
               if ('error' in space)
                 return (
                   <p className="error" key={space.root}>
-                    {space.error} in {space.root}/_workspace.json
+                    {space.error}
                   </p>
                 )
               const current = space.id === id

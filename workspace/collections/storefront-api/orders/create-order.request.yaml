@@ -1,0 +1,18 @@
+id: create-order
+name: Create order
+request:
+  method: POST
+  url: "{{baseUrl}}/orders"
+  header:
+    - key: Accept
+      value: application/json
+  body:
+    mode: raw
+    raw: |-
+      {
+        "productId": 1,
+        "quantity": 2
+      }
+    options:
+      raw:
+        language: json

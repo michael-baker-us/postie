@@ -34,10 +34,10 @@ test('an unavailable workspace can be recovered and invalid metadata is displaye
   await expect(p.getByRole('alert')).toContainText('File conflict')
   await p.keyboard.press('Escape')
   await p.route('**/api/workspaces', (r) =>
-    r.fulfill({ json: [{ error: 'Duplicate workspace ID', root: 'copy' }] }),
+    r.fulfill({ json: [{ error: 'Duplicate workspace ID in copy/_workspace.yaml', root: 'copy' }] }),
   )
   await p.locator('.workspace').click()
-  await expect(dialog(p)).toContainText('copy/_workspace.json')
+  await expect(dialog(p)).toContainText('copy/_workspace.yaml')
 })
 test('server errors preserve drafts, original collection order and export state', async ({
   page: p,

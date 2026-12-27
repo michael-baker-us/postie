@@ -73,7 +73,7 @@ test('broken metadata and copied workspace IDs do not block other workspaces or 
   assert.throws(() => spaces.open(id).save(saved), /not found/)
   assert.equal(spaces.list().filter((entry) => entry.error).length, 2)
   assert.equal(spaces.open(other).load().workspaceName, 'Billing')
-  fs.writeFileSync(join(copy, '_workspace.json'), 'invalid')
+  fs.writeFileSync(join(copy, '_workspace.yaml'), 'id: [')
   assert.equal(spaces.list().filter((entry) => entry.error).length, 1)
   assert.deepEqual(spaces.open(id).load(), saved)
   assert.equal(spaces.open().load().workspaceId, 'default')
@@ -91,7 +91,7 @@ test('partial workspaces seed only the missing directory and discovery skips unr
     const child = join(root, 'workspaces', 'other')
     fs.mkdirSync(child, { recursive: true })
     assert.equal(spaces.list().length, 1)
-    fs.writeFileSync(join(child, '_workspace.json'), '{"id":2,"name":false}')
+    fs.writeFileSync(join(child, '_workspace.yaml'), 'id: 2\nname: false')
     assert.match(spaces.list()[1].error, /Invalid workspace/)
   }
 })

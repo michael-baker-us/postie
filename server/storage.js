@@ -1,9 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash, randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
+import { encode, decode } from './yaml.js'
+import { upgradeWorkspace } from './migrate.js'
 import { samples, development } from './demo.js'
 
-const collectionOrder = path.join('collections', '_order.json')
+const collectionOrder = path.join('collections', '_order.yaml')
 
 export function slug(name) {
   return (
@@ -40,14 +43,14 @@ function serialize({ collections, environments }) {
       let file
       if (item) {
         const folder = path.join(dir, name)
-        file = path.join(folder, type === 'collection' ? '_collection.json' : '_folder.json')
+        file = path.join(folder, type === 'collection' ? '_collection.yaml' : '_folder.yaml')
         node.order = item.map((child) => child.id)
         visit(item, folder, 'item')
       } else {
         if (type !== 'environment' && !node.request) throw Error('Missing request')
-        file = path.join(dir, name + (type === 'environment' ? '.environment.json' : '.request.json'))
+        file = path.join(dir, name + (type === 'environment' ? '.environment.yaml' : '.request.yaml'))
       }
-      files.set(file, JSON.stringify(node, null, 2) + '\n')
+      files.set(file, node)
     }
   }
   visit(collections, 'collections', 'collection')
@@ -56,13 +59,17 @@ function serialize({ collections, environments }) {
 }
 
 export function storage(root, { readOnly = false, seedSamples = true } = {}) {
+  upgradeWorkspace(root, readOnly)
   const resolve = (file) => path.join(root, file)
   function scan() {
     const files = new Map()
+    const contents = []
     function read(file) {
       const text = fs.readFileSync(resolve(file), 'utf8')
-      files.set(file, text)
-      return JSON.parse(text)
+      contents.push([file, text])
+      const data = decode(text, file)
+      files.set(file, data)
+      return data
     }
     function load(dir, type) {
       const stat = fs.lstatSync(resolve(dir), { throwIfNoEntry: false })
@@ -73,7 +80,7 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
         const file = path.join(dir, entry.name)
         if (entry.isSymbolicLink()) throw Error('Symlinks are not supported in ' + dir)
         if (entry.isDirectory() && type !== 'environment') {
-          const meta = path.join(file, type === 'collection' ? '_collection.json' : '_folder.json')
+          const meta = path.join(file, type === 'collection' ? '_collection.yaml' : '_folder.yaml')
           if (!fs.existsSync(resolve(meta))) continue
           if (fs.lstatSync(resolve(meta)).isSymbolicLink()) throw Error('Invalid metadata file')
           const { order = [], ...data } = read(meta)
@@ -81,8 +88,8 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
           result.push({ ...data, item })
         } else if (
           entry.isFile() &&
-          ((type === 'item' && file.endsWith('.request.json')) ||
-            (type === 'environment' && file.endsWith('.environment.json')))
+          ((type === 'item' && file.endsWith('.request.yaml')) ||
+            (type === 'environment' && file.endsWith('.environment.yaml')))
         )
           result.push(read(file))
       }
@@ -95,9 +102,7 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
       : ['store']
     sortByOrder(collections, order)
     const environments = load('environments', 'environment')
-    const revision = createHash('sha256')
-      .update(JSON.stringify([...files].sort()))
-      .digest('hex')
+    const revision = createHash('sha256').update(JSON.stringify(contents.sort())).digest('hex')
     return { files, data: { collections, environments, revision, root } }
   }
   function save(next) {
@@ -108,7 +113,7 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
     // Avoid adding metadata to legacy workspaces on unrelated request edits.
     const order = next.collections.map((node) => node.id)
     if (files.has(collectionOrder) || order.some((id, i) => id !== data.collections[i]?.id))
-      updated.set(collectionOrder, JSON.stringify(order, null, 2) + '\n')
+      updated.set(collectionOrder, order)
     // Check all destinations before changing anything, including unmanaged directories.
     for (const file of updated.keys()) {
       for (let p = path.dirname(file); p !== '.'; p = path.dirname(p)) {
@@ -118,12 +123,12 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
       if (!files.has(file) && fs.lstatSync(resolve(file), { throwIfNoEntry: false }))
         throw Error('File already exists: ' + file)
     }
-    for (const [file, text] of updated) {
-      if (files.get(file) === text) continue
+    for (const [file, node] of updated) {
+      if (isDeepStrictEqual(files.get(file), node)) continue
       const target = resolve(file)
       fs.mkdirSync(path.dirname(target), { recursive: true })
       const tmp = target + '.' + randomUUID() + '.tmp'
-      fs.writeFileSync(tmp, text, { flag: 'wx', mode: 0o600 })
+      fs.writeFileSync(tmp, encode(node), { flag: 'wx', mode: 0o600 })
       fs.renameSync(tmp, target)
     }
     for (const file of files.keys())

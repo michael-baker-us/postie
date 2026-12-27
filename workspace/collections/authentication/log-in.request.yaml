@@ -1,0 +1,17 @@
+id: login
+name: Log in
+request:
+  method: POST
+  url: "{{baseUrl}}/auth"
+  header:
+    - key: Accept
+      value: application/json
+  body:
+    mode: raw
+    raw: |-
+      {
+        "username": "demo"
+      }
+    options:
+      raw:
+        language: json

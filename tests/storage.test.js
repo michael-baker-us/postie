@@ -16,7 +16,7 @@ function snapshot(root) {
   return new Map(
     fs
       .readdirSync(root, { recursive: true })
-      .filter((f) => f.endsWith('.json'))
+      .filter((f) => f.endsWith('.yaml'))
       .map((f) => [f, fs.statSync(join(root, f)).ino]),
   )
 }
@@ -30,14 +30,14 @@ test('editing a request only writes that file and a competing save cannot overwr
   const after = snapshot(root)
   assert.deepEqual(
     [...before.keys()].filter((f) => before.get(f) !== after.get(f)),
-    ['collections/storefront-api/products/get-all-products.request.json'],
+    ['collections/storefront-api/products/get-all-products.request.yaml'],
   )
   assert.throws(() => db.save(stale), /changed on disk/)
   assert.equal(products(db.load()).item[0].request.header.at(-1).value, 'test')
 })
 test('collection reordering persists in one file and legacy workspaces upgrade on reorder', (t) => {
   const { root, db } = setup(t)
-  const orderFile = join('collections', '_order.json')
+  const orderFile = join('collections', '_order.yaml')
   fs.unlinkSync(join(root, orderFile))
   const legacy = db.load()
   assert.equal(legacy.collections[0].id, 'store')
@@ -76,8 +76,8 @@ test('moving a collection into a folder and back preserves files, scope and expo
   )
   db.save(nested)
   const path = join(root, 'collections/storefront-api/products/payments-api')
-  assert.ok(fs.existsSync(join(path, '_folder.json')))
-  assert.ok(fs.existsSync(join(path, 'list-payments.request.json')))
+  assert.ok(fs.existsSync(join(path, '_folder.yaml')))
+  assert.ok(fs.existsSync(join(path, 'list-payments.request.yaml')))
   assert.ok(!fs.existsSync(join(root, 'collections/payments-api')))
   const moved = db.load()
   const exported = exportFile(store(moved)).data
@@ -91,7 +91,7 @@ test('moving a collection into a folder and back preserves files, scope and expo
   moved.collections.push(products(moved).item.pop())
   db.save(moved)
   assert.ok(!fs.existsSync(path))
-  assert.ok(fs.existsSync(join(root, 'collections/payments-api/_collection.json')))
+  assert.ok(fs.existsSync(join(root, 'collections/payments-api/_collection.yaml')))
   assert.deepEqual(exportFile(db.load().collections.at(-1)).data, standalone)
 })
 test('round trips nested folders, duplicate names, ordering and removal', (t) => {
@@ -104,7 +104,7 @@ test('round trips nested folders, duplicate names, ordering and removal', (t) =>
   db.save(data)
   assert.deepEqual(products(db.load()), folder)
   assert.ok(
-    fs.existsSync(join(root, 'collections/storefront-api/renamed/delete-product-2.request.json')),
+    fs.existsSync(join(root, 'collections/storefront-api/renamed/delete-product-2.request.yaml')),
   )
   const next = db.load()
   store(next).item.shift()
@@ -118,8 +118,8 @@ test('storage validates metadata, directories, and all destinations before repla
   const collection = join(root, 'collections', 'test')
   fs.mkdirSync(collection)
   assert.deepEqual(db.load().collections, [])
-  const file = join(collection, '_collection.json')
-  fs.writeFileSync(file, '{"order":{}}')
+  const file = join(collection, '_collection.yaml')
+  fs.writeFileSync(file, 'order: {}')
   assert.throws(db.load, /array of IDs/)
   fs.unlinkSync(file)
   fs.symlinkSync(join(root, '.gitignore'), file)
@@ -138,7 +138,7 @@ test('storage validates metadata, directories, and all destinations before repla
   fs.writeFileSync(collection, 'occupied')
   assert.throws(() => save(c), /Invalid directory/)
   fs.unlinkSync(collection)
-  const env = join(root, 'environments', 'test.environment.json')
+  const env = join(root, 'environments', 'test.environment.yaml')
   fs.mkdirSync(env)
   assert.throws(
     () => db.save({ ...data, environments: [{ name: 'Test', id: 'env', values: [] }] }),

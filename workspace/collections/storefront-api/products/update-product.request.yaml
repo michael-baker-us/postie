@@ -1,0 +1,17 @@
+id: update-product
+name: Update product
+request:
+  method: PUT
+  url: "{{baseUrl}}/products/1"
+  header:
+    - key: Accept
+      value: application/json
+  body:
+    mode: raw
+    raw: |-
+      {
+        "price": 149.99
+      }
+    options:
+      raw:
+        language: json

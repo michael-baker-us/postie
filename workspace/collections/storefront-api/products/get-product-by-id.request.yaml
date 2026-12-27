@@ -1,0 +1,8 @@
+id: get-product
+name: Get product by ID
+request:
+  method: GET
+  url: "{{baseUrl}}/products/1"
+  header:
+    - key: Accept
+      value: application/json

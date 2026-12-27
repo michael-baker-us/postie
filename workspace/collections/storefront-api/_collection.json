@@ -1,9 +1,0 @@
-{
-  "id": "store",
-  "name": "Storefront API",
-  "order": [
-    "products",
-    "orders",
-    "customers"
-  ]
-}

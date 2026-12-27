@@ -1,0 +1,8 @@
+id: list-customers
+name: Get all customers
+request:
+  method: GET
+  url: "{{baseUrl}}/customers"
+  header:
+    - key: Accept
+      value: application/json

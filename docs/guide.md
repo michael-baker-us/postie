@@ -281,23 +281,27 @@ The original **Local Workspace** stays in `workspace/` or the directory specifie
 ```text
 workspace/
   collections/
-    _order.json
+    _order.yaml
     storefront-api/
-      _collection.json
+      _collection.yaml
       products/
-        _folder.json
-        get-all-products.request.json
+        _folder.yaml
+        get-all-products.request.yaml
   environments/
-    development.environment.json
+    development.environment.yaml
 ```
 
-Additional workspaces live in `workspaces/<folder>/` under the original workspace. Each has its own `_workspace.json` with a stable ID and display name, plus the same collection and environment layout shown above. The workspace menu shows the active folder path. To use Newman or export from a specific workspace, set `POSTIE_HOME` to that path for the command.
+Postie saves one YAML file per request. [Scripts](../workspace/collections/storefront-api/products/get-all-products.request.yaml) and [multiline bodies](../workspace/collections/storefront-api/products/create-product.request.yaml) stay readable in diffs. Quote strings like `"007"`, `"true"`, and `"{{baseUrl}}/products"` when editing by hand. Postie leaves unchanged files alone. Saving edits rewrites the affected files, so keep lasting notes in description fields.
+
+**Upgrading a JSON workspace?** Start Postie once before using the CLI. Postie checks that each converted file reads back with the same data, writes the YAML files, then removes the old workspace JSON files. If both versions exist and disagree, reconcile them and restart. Commit the YAML additions and JSON deletions together. Postman v2 imports and Newman exports still use JSON.
+
+Additional workspaces live in `workspaces/<folder>/` under the original workspace. Each has its own `_workspace.yaml` with a stable ID and display name, plus the same collection and environment layout shown above. The workspace menu shows the active folder path. To use Newman or export from a specific workspace, set `POSTIE_HOME` to that path for the command.
 
 ```sh
 POSTIE_HOME="$PWD/workspace/workspaces/payments" npm run newman -- --list
 ```
 
-Commit the collection tree and its metadata files, including `_workspace.json` when present. Request files have stable IDs. The file `collections/_order.json` records the collection order. Existing workspaces without it keep their original order until you change it. Folder metadata holds the ordered child IDs, shared scripts, and authorization. Editing one request normally changes just that file. Rename, move, or reorder items from their sidebar menus. After pulling changes, open the workspace menu and choose **Reload from disk**. A revision check blocks writes over newer on-disk changes.
+Commit the collection tree and its metadata files, including `_workspace.yaml` when present. Request files have stable IDs. The file `collections/_order.yaml` records the collection order. Existing workspaces without it keep their original order until you change it. Folder metadata holds the ordered child IDs, shared scripts, and authorization. Editing one request normally changes just that file. Rename, move, or reorder items from their sidebar menus. After pulling changes, open the workspace menu and choose **Reload from disk**. A revision check blocks writes over newer on-disk changes.
 
 Environment files are plaintext and ignored by Git in the default workspace. A new workspace creates its own `.gitignore` when one is absent. Verify ignore rules if reusing a directory. Put credentials in an environment and use placeholders such as `{{token}}` in collections. Literal secrets in request headers, bodies, scripts, examples, collection variables, or auth settings can enter Git. Secret fields only mask values in the UI.
 

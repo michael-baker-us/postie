@@ -17,7 +17,7 @@
   <a href="docs/development.md">Development</a>
 </p>
 
-Postie runs locally in your browser. Send HTTP requests, turn responses into variables, and run a collection of tests. Each saved request gets its own JSON file, so you can review it in the same pull request as the code it tests.
+Postie runs locally in your browser. Send HTTP requests, turn responses into variables, and run a collection of tests. Each saved request gets its own YAML file, so you can review it in the same pull request as the code it tests.
 
 [Postman](https://www.postman.com/) inspired the request editor, scripts, and collection runner. [Bruno](https://www.usebruno.com/) inspired the idea that your collections should feel at home in a Git repo.
 
@@ -51,7 +51,7 @@ Open [Postie at 127.0.0.1:3210](http://127.0.0.1:3210). A local Node process ser
 | Collection runner | ✓ | ✓ | ✓ |
 | Collections without an account | ✓ | [Sign-in required](https://learning.postman.com/docs/getting-started/basics/using-api-client/) | [✓](https://docs.usebruno.com/introduction/getting-started) |
 | Runner data files in the app | JSON | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON](https://docs.usebruno.com/get-started/bruno-basics/run-a-collection) |
-| Collection files in Git | [JSON](#what-goes-into-git) | [v3 YAML](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [YAML, `.bru`](https://docs.usebruno.com/bru-lang/language) |
+| Collection files in Git | [YAML](#what-goes-into-git) | [v3 YAML](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [YAML, `.bru`](https://docs.usebruno.com/bru-lang/language) |
 | CLI | [Newman](#4-take-it-to-the-terminal) | [Postman CLI, Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [Bruno CLI](https://docs.usebruno.com/bru-cli/quick-start) |
 
 ### Where Postie stands out
@@ -142,14 +142,14 @@ Postie converts the capture rule into a post-response script for Newman. The CLI
 
 ## What goes into Git?
 
-Change the URL in the walkthrough and the diff lives in [`get-product-by-id.request.json`](workspace/collections/storefront-api/products/get-product-by-id.request.json).
+Change the URL in the walkthrough and the diff lives in [`get-product-by-id.request.yaml`](workspace/collections/storefront-api/products/get-product-by-id.request.yaml).
 
 ```diff
--    "url": "{{baseUrl}}/products/1",
-+    "url": "{{baseUrl}}/products/{{productId}}",
+-  url: "{{baseUrl}}/products/1"
++  url: "{{baseUrl}}/products/{{productId}}"
 ```
 
-Commit the collection tree and its metadata. The capture rule lives with the list request. The captured value lives in the Development environment, which the default workspace ignores in Git.
+Postie [upgrades existing workspaces](docs/guide.md#files-and-git) to YAML automatically. Commit the collection tree and its metadata. The capture rule lives with the list request. The captured value lives in the Development environment, which the default workspace ignores in Git.
 
 **Environment files are plaintext.** Keep credentials out of tracked requests and scripts. Check ignore rules if you use a custom workspace. Save drafts before reloading, since drafts and responses live in memory.
 

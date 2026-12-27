@@ -1,21 +1,23 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { encode, decode } from './yaml.js'
+import { upgradeWorkspace } from './migrate.js'
 import { slug, storage } from './storage.js'
 
-const metadata = '_workspace.json'
+const metadata = '_workspace.yaml'
 const stat = (file) => fs.lstatSync(file, { throwIfNoEntry: false })
 
 function writeInfo(root, id, name) {
   const target = path.join(root, metadata)
   const tmp = target + '.' + randomUUID() + '.tmp'
-  fs.writeFileSync(tmp, JSON.stringify({ id, name }, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
+  fs.writeFileSync(tmp, encode({ id, name }), { flag: 'wx', mode: 0o600 })
   fs.renameSync(tmp, target)
 }
 
 function readInfo(file) {
   try {
-    const { id, name } = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const { id, name } = decode(fs.readFileSync(file, 'utf8'), file)
     if (typeof id === 'string' && id && typeof name === 'string' && name.trim()) return { id, name }
   } catch {
     // A broken checkout should only affect its own workspace.
@@ -39,18 +41,26 @@ export function workspaces(home) {
     for (const child of fs.readdirSync(base, { withFileTypes: true })) {
       if (!child.isDirectory()) continue
       const root = path.join(base, child.name)
+      if (stat(path.join(root, '_workspace.json'))?.isFile()) {
+        try {
+          upgradeWorkspace(root)
+        } catch (error) {
+          entries.push({ root, error: error.message })
+          continue
+        }
+      }
       const info = path.join(root, metadata)
       if (!stat(info)?.isFile()) continue
       const data = readInfo(info)
       if (!data || data.id === 'default') {
-        entries.push({ root, error: 'Invalid workspace metadata' })
+        entries.push({ root, error: 'Invalid workspace metadata in ' + info })
         continue
       }
       const previous = seen.get(data.id)
       if (previous) {
         // Never choose between two copies of the same workspace for a write.
-        previous.error = 'Duplicate workspace ID'
-        entries.push({ root, error: previous.error })
+        previous.error = 'Duplicate workspace ID in ' + path.join(previous.root, metadata)
+        entries.push({ root, error: 'Duplicate workspace ID in ' + info })
         continue
       }
       const entry = { ...data, root }

@@ -39,7 +39,14 @@ export default {
     ws: false,
     hmr: false,
     fs: {
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/workspace/**', '**/*.environment.json'],
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem}',
+        '**/.git/**',
+        '**/workspace/**',
+        '**/*.environment.{json,yaml,yml}',
+      ],
     },
   },
   build: {

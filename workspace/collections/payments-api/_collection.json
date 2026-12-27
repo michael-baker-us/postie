@@ -1,8 +1,0 @@
-{
-  "id": "payments",
-  "name": "Payments API",
-  "order": [
-    "list-payments",
-    "get-payment"
-  ]
-}

@@ -1,9 +1,0 @@
-{
-  "id": "orders",
-  "name": "Orders",
-  "order": [
-    "list-orders",
-    "get-order",
-    "create-order"
-  ]
-}
