@@ -13,6 +13,19 @@ async function setup(page) {
   return { button, field, toggle: field('Download HTML report after run') }
 }
 
+async function simulate(page, rows) {
+  await page.route('**/api/run', (r) =>
+    r.fulfill({
+      body: [
+        ...rows.map((result) => ({ result })),
+        { done: { values: r.request().postDataJSON().environment.values, variables: [] } },
+      ]
+        .map((x) => JSON.stringify(x) + '\n')
+        .join(''),
+    }),
+  )
+}
+
 async function download(page, trigger) {
   const pending = page.waitForEvent('download', { timeout: 6000 })
   await trigger.click()
@@ -75,6 +88,10 @@ test('opt in to standalone HTML reports, preview a real run, save the choice loc
   await expect(offline.getByText('Status code is 200', { exact: false }).first()).toBeVisible()
   await offline.locator('.entry > summary').first().click()
   await offline.locator('.entry > summary').nth(1).click()
+  await offline.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  await expect(offline.locator('details:not([open])')).toHaveCount(0)
+  await offline.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await expect(offline.locator('details[open]')).toHaveCount(1)
   await offline.screenshot({ path: 'test-results/html-report.png', fullPage: true })
   await offline.setViewportSize({ width: 390, height: 800 })
   expect(await offline.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
@@ -138,16 +155,7 @@ test('report filters attempts, escapes untrusted responses and masks common cred
     tests: [],
     ...row,
   }))
-  await page.route('**/api/run', (r) =>
-    r.fulfill({
-      body: [
-        ...rows.map((result) => ({ result })),
-        { done: { values: r.request().postDataJSON().environment.values, variables: [] } },
-      ]
-        .map((x) => JSON.stringify(x) + '\n')
-        .join(''),
-    }),
-  )
+  await simulate(page, rows)
   await toggle.check()
   const report = await download(page, button('Run Products'))
   const html = await readFile(await report.path(), 'utf8')
@@ -230,4 +238,87 @@ test('report respects detail retention independently of local history', async ({
   await button('Delete configuration').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
   await expect(toggle).not.toBeChecked()
+})
+
+test('jump to slow attempts and compare retained responses across iterations and retries', async ({
+  page,
+}) => {
+  const { button, toggle, field } = await setup(page)
+  await field('Iterations').fill('2')
+  const unsafe = '<img src=x onerror=alert(1)>'
+  const rows = [
+    { body: JSON.stringify({ items: [{ price: 12 }], token: 'private-old' }) },
+    { id: 'other', name: 'List', skipped: true, code: 0 },
+    { iteration: 2, error: 'Timed out', code: 0, ms: 1550, body: '' },
+    {
+      iteration: 2,
+      ms: 810,
+      body: JSON.stringify({ items: [{ price: 14 }], token: 'private-new', note: unsafe }),
+      tests: [{ name: 'Price unchanged', passed: false, error: 'Price increased' }],
+    },
+    { iteration: 2, ms: 0, body: 'not JSON' },
+    { iteration: 2, responseHidden: true, body: 'private-hidden' },
+  ].map((row) => ({
+    id: 'item',
+    iteration: 1,
+    method: 'GET',
+    name: 'Item',
+    code: 200,
+    url: 'https://test.local/',
+    headers: [{ key: 'Via', value: 'edge-proxy' }],
+    tests: [],
+    logs: [],
+    ms: 35,
+    ...row,
+  }))
+  await simulate(page, rows)
+  await toggle.check()
+  const file = await download(page, button('Run Products'))
+  expect(await readFile(await file.path(), 'utf8')).not.toContain('private-')
+  await button('View report').click()
+  const frame = page.frameLocator('iframe')
+  await expect(frame.locator('.rate')).toContainText('3 of 5 passed · 1 skipped')
+  expect(
+    await frame
+      .locator('.iteration h2')
+      .first()
+      .evaluate((h) => h.clientHeight),
+  ).toBeLessThan(50)
+  await frame.getByLabel('Filter iteration').selectOption('1')
+  await frame.locator('.peaks button').click()
+  await expect(frame.locator('.entry[open]')).toContainText('Timed out')
+  await expect(frame.locator('#iteration')).toHaveValue('')
+  await frame.getByText('Review all', { exact: false }).click()
+  await expect(frame.locator('.entry[open]:visible')).toHaveCount(2)
+  await frame.locator('#reset').click()
+  await frame.getByLabel('Search results').fill('absent')
+  await frame.locator('.issue').filter({ hasText: 'Price increased' }).click()
+  const current = frame.locator('.entry').nth(3)
+  await expect(current.locator('summary').first()).toBeFocused()
+  await expect(current.locator('.target')).toContainText('Attempt 2')
+  await current.getByText('Compare responses').click()
+  const dialog = frame.getByRole('dialog')
+  const reference = dialog.getByLabel('Reference attempt')
+  await expect(reference).toHaveValue('#1 · Iteration 1 · Passed · 35 ms')
+  await expect(dialog.locator('td')).toHaveText([
+    '$["items"][0]["price"]',
+    '12',
+    '14',
+    '$["note"]',
+    'Missing',
+    JSON.stringify(unsafe),
+  ])
+  await expect(dialog.locator('img')).toHaveCount(0)
+  await expect(dialog.locator('.response .json-key').first()).toBeVisible()
+  await reference.selectOption({ index: 2 })
+  await expect(dialog).toContainText('Response bodies differ')
+  await reference.selectOption({ index: 3 })
+  await expect(dialog).toContainText('Response details not retained')
+  await expect(dialog.locator('table')).toHaveCount(0)
+  await dialog.getByText('Close').click()
+  await current.getByText('Copy body').click()
+  await expect(current.locator('.payload button')).toHaveText(/Copied|Selected/)
+  await frame.getByLabel('Search results').fill('edge-proxy')
+  await frame.locator('.entry > summary').first().click()
+  await expect(frame.locator('.headers dd').first()).toBeVisible()
 })

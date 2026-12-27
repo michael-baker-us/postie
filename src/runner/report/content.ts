@@ -1,5 +1,5 @@
 import type { Result, Row } from '../../model'
-import { displaySize } from '../../model'
+import { displaySize, methods } from '../../model'
 import { outcome } from '../metrics'
 
 // All runtime text, including test names and error messages, is untrusted.
@@ -41,7 +41,11 @@ function body(raw: string | null) {
   } catch {
     // Keep plain text, XML, CSV and malformed JSON readable.
   }
-  return '<pre>' + text(value) + '</pre>'
+  return (
+    '<div class="payload"><button class="copy link">Copy body</button><pre>' +
+    text(value) +
+    '</pre></div>'
+  )
 }
 
 function headers(rows: Row[]) {
@@ -68,11 +72,23 @@ function exchange(r: Result) {
       : headers(r.headers) + body(r.bodyOmitted ? null : r.body)
   return `<div class="exchange">
     <section><h3>Request</h3>${sent}</section>
-    <section><h3>Response · ${Number(r.code) || '–'} ${text(r.status || '')} ${r.bytes == null ? '' : ' · ' + displaySize(r.bytes)}</h3>${response}</section>
+    <section class="response"><h3>Response · ${Number(r.code) || '–'} ${text(r.status || '')} ${r.bytes == null ? '' : ' · ' + displaySize(r.bytes)}</h3>${response}</section>
   </div>`
 }
 
-export function entry(r: Result, number: number, path: string, max: number) {
+export function method(r: Result) {
+  const verb = methods.includes(r.method) ? r.method : ''
+  return `<b class="method ${verb}">${text(r.method)}</b>`
+}
+
+export function entry(
+  r: Result,
+  number: number,
+  path: string,
+  max: number,
+  request: number,
+  attempt: number,
+) {
   const state = outcome(r)
   const passed = r.tests.filter((test) => test.passed && !test.skipped).length
   const tests = r.tests.map((test) => {
@@ -80,20 +96,21 @@ export function entry(r: Result, number: number, path: string, max: number) {
     return `<li><b class="${status}">${status}</b> ${text(test.name)}
       ${test.error ? '<pre class="failure">' + text(test.error) + '</pre>' : ''}</li>`
   })
-  const timing = Number.isFinite(r.ms)
-    ? `<meter min="0" max="${max}" value="${r.ms}"></meter>${r.ms} ms`
-    : '–'
-  return `<details class="entry" data-state="${state}" data-iteration="${Number(r.iteration)}">
+  const timing =
+    !r.skipped && Number.isFinite(r.ms)
+      ? `<meter aria-hidden="true" min="0" max="${max}" value="${r.ms}"></meter>${r.ms} ms`
+      : '–'
+  return `<details class="entry" data-request="${request}" data-state="${state}" data-iteration="${Number(r.iteration)}">
     <summary>
       <span class="number">${number}</span>
-      <b class="method">${text(r.method)}</b>
-      <span class="target"><small>${text(path)}</small><strong>${text(r.name)}</strong></span>
-      <small class="testCount">${tests.length ? passed + '/' + tests.length + ' tests' : ''}</small>
+      ${method(r)}
+      <span class="target"><small>${text(path)}</small><strong>${text(r.name)}</strong>${attempt > 1 ? '<small>Attempt ' + attempt + '</small>' : ''}</span>
+      <small class="testCount">${tests.length ? passed + '/' + tests.length : '–'}</small>
       <span class="badge ${state}">${state === 'Errors' ? 'Error' : state}</span>
       <span>${Number(r.code) || '–'}</span><span class="time">${timing}</span>
     </summary>
     <div class="detail">
-      ${r.url ? '<code>' + text(r.url) + '</code>' : ''}
+      <div class="endpoint"><code>${text(r.url)}</code>${r.url ? '<button class="copy link">Copy URL</button>' : ''}</div>
       ${r.error ? '<pre class="failure">' + text(r.error) + '</pre>' : ''}
       ${tests.length ? '<ul>' + tests.join('') + '</ul>' : ''}
       ${exchange(r)}

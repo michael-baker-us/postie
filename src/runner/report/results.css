@@ -1,0 +1,259 @@
+.iteration {
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.iteration h2,
+.entry > summary {
+  display: grid;
+  grid-template-columns: 16px 28px 65px minmax(0, 1fr) 76px 85px 48px 167px;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  font-size: 13px;
+}
+.iteration h2 {
+  background: var(--code);
+  padding-block: 9px;
+}
+.iteration h2 small {
+  font-weight: 550;
+}
+.iteration h2 span {
+  grid-column: 1 / 5;
+}
+.iteration h2 small:last-child {
+  text-align: right;
+}
+.entry {
+  border-top: 1px solid var(--line);
+}
+.entry > summary {
+  list-style: none;
+  scroll-margin-top: 70px;
+}
+.entry > summary::-webkit-details-marker {
+  display: none;
+}
+.entry > summary:before {
+  content: '›';
+  color: var(--sub);
+  font: 20px/16px system-ui;
+  text-align: center;
+}
+.entry[open] > summary:before {
+  transform: rotate(90deg);
+}
+.entry > summary:focus-visible {
+  outline-offset: -2px;
+}
+.entry[open] > summary {
+  background: var(--hover);
+}
+.entry .badge {
+  text-align: center;
+  justify-self: start;
+}
+.target strong,
+.target small {
+  display: block;
+}
+.method.GET {
+  color: var(--green);
+}
+.method.POST {
+  color: var(--amber);
+}
+.method.DELETE {
+  color: var(--red);
+}
+.method {
+  color: var(--blue);
+  font-size: 12px;
+}
+.time,
+.endpoint {
+  display: flex;
+  align-items: center;
+}
+.time {
+  justify-content: end;
+  gap: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+meter {
+  width: 80px;
+  margin-right: auto;
+  height: 11px;
+  accent-color: var(--blue);
+}
+meter::-webkit-meter-bar {
+  background: var(--line);
+  border: 0;
+}
+meter::-webkit-meter-optimum-value {
+  background: var(--blue);
+  border-radius: 8px;
+}
+.detail {
+  padding: 14px 20px 18px;
+  font-size: 13px;
+}
+code,
+pre,
+dd {
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.endpoint code {
+  flex: 1;
+  min-width: 120px;
+}
+.endpoint {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  gap: 8px;
+}
+.json-key {
+  color: var(--blue);
+}
+.json-string {
+  color: var(--green);
+}
+.json-value {
+  color: var(--amber);
+}
+.payload {
+  display: flex;
+  margin-top: 8px;
+  background: var(--code);
+  border-radius: 6px;
+}
+.payload .copy {
+  align-self: flex-start;
+  margin: 4px;
+  order: 2;
+}
+.payload pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  background: none;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+li {
+  margin-top: 5px;
+}
+li b {
+  display: inline-block;
+  width: 62px;
+  font-size: 12px;
+}
+pre {
+  margin: 8px 0 0;
+  background: var(--code);
+  border-radius: 6px;
+  padding: 11px;
+  max-height: 360px;
+  overflow: auto;
+}
+.failure {
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+}
+.exchange {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 14px;
+}
+.exchange section {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.headers,
+.logs {
+  margin-top: 8px;
+}
+.detail summary,
+dialog summary {
+  font-size: 12px;
+  color: var(--blue);
+}
+dl {
+  display: grid;
+  grid-template-columns: minmax(80px, 32%) 1fr;
+  gap: 4px;
+  font-size: 12px;
+}
+dt {
+  color: var(--sub);
+}
+dd {
+  margin: 0;
+}
+dialog {
+  width: min(1080px, 94%);
+  max-height: 90vh;
+  color: var(--ink);
+  padding: 0 20px 20px;
+  font-size: 13px;
+}
+dialog::backdrop {
+  background: #121b2b88;
+}
+dialog > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--card);
+}
+dialog small {
+  display: block;
+  margin-bottom: 6px;
+}
+dialog select {
+  max-width: 100%;
+}
+dialog table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+  margin-top: 16px;
+}
+dialog caption {
+  color: var(--sub);
+  font-size: 12px;
+  text-align: left;
+  padding-bottom: 8px;
+}
+dialog td,
+dialog th {
+  padding: 8px;
+  border: 1px solid var(--line);
+}
+dialog td {
+  font:
+    12px/1.55 ui-monospace,
+    monospace;
+}
+dialog th,
+dialog td:first-child {
+  background: var(--code);
+}
+dialog td:last-child {
+  background: var(--hover);
+}

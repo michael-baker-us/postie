@@ -116,11 +116,18 @@ HTML reports are off by default. To enable them, check **Download HTML report af
 
 Each run or rerun downloads one self-contained HTML file. Open it offline or choose **View report** in the results. Use **Download HTML** there if the browser blocked the automatic download. A stopped or interrupted run includes the results received so far.
 
-![Postie HTML report with two iterations, response timings and a POST request expanded beside its JSON response.](images/html-report.png)
+In this simulated checkout run, the shipping endpoint returned HTTP 200 but charged $12 instead of $8. Select **Estimate shipping** under **Needs attention** to open the failed test and the response that explains it.
 
-- Filter by outcome or iteration, or search for a URL, assertion, response value or log message. Each retry has its own row.
-- Expand a request to see its tests, timing, headers, bodies and console output. **Print / PDF** expands the matching rows for printing.
-- To limit the report, set **Request details** and **Response details** before running. The [run summary limits](#run-summary) also apply to the file.
+![Postie report showing three failures, the slowest requests, and the shipping response with an unexpected fee.](images/html-report.png)
+
+- **Review all** opens every failure and error. Runs without either show a breakdown by HTTP status. Each retry has its own row. The request pass rate excludes skipped results, and the test total excludes skipped tests.
+- **Slowest requests** ranks up to four requests by their longest recorded time. Select a row to inspect that exact attempt.
+- **Compare responses** opens two attempts of the same request in this run. Postie prefers a passing reference with a retained body. Choose another attempt to compare status, timing, headers and bodies. The table shows up to 30 changed JSON fields, matching array items by index.
+- Search for a URL, assertion, response value or log message. Combine search with outcome and iteration filters. **Reset** clears the filters. **Print / PDF** expands matching results and restores your view afterward.
+
+![Side-by-side comparison showing the shipping fee changing from 8 to 12.](images/response-comparison.png)
+
+Set **Request details** and **Response details** before running. The [run summary limits](#run-summary) also apply to the file. Comparisons and copy buttons use only the values displayed in the report.
 
 **Review the file before sharing.** Postie masks common credentials such as authorization headers, cookies and JSON passwords. URLs, custom fields, tests and logs can still reveal sensitive values. The report stays separate from workspace files and run history. Clearing history leaves downloaded reports on disk.
 
