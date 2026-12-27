@@ -1,0 +1,221 @@
+.specDetails {
+  border-top: 1px solid var(--verb);
+  font-size: 13px;
+}
+.specBand {
+  padding: 10px 18px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  border-block: 1px solid var(--line);
+}
+.specBand .dropdown,
+.specResponse .dropdown {
+  min-width: min(220px, 100%);
+}
+.specInset {
+  padding: 16px 18px;
+}
+.specDetails .specOpIntro {
+  font-size: 12px;
+  color: var(--mid);
+}
+.specOpIntro code,
+.specParam code {
+  color: var(--text);
+}
+.specPage small {
+  font-size: 11px;
+  color: var(--red);
+  font-weight: 560;
+}
+.specResponse,
+.specParam {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+.specResponse {
+  grid-template-columns: 62px minmax(0, 1fr) minmax(75px, auto);
+}
+.specParam {
+  grid-template-columns: minmax(115px, 22%) minmax(0, 1fr);
+}
+.specResponse > div,
+.specParam > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.specParam > div:first-child {
+  display: block;
+}
+.specResponse + .specResponse,
+.specParam + .specParam {
+  border-top: 1px solid color-mix(in srgb, var(--verb) 25%, var(--line));
+  padding-top: 14px;
+  margin-bottom: 4px;
+}
+.specResponse .specStatus {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 640;
+}
+.specStatus[data-class='2'] {
+  color: var(--green);
+}
+.specStatus:is([data-class='4'], [data-class='5']) {
+  color: var(--red);
+}
+.specLinksColumn,
+.specParam em {
+  font-size: 12px;
+  color: var(--mid);
+}
+.specHeaders {
+  padding-top: 5px;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.specHeaders > div {
+  background: var(--panel);
+  padding: 8px;
+  border-radius: 4px;
+}
+.specExample,
+.specSource {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 0;
+}
+.specSource > button {
+  float: right;
+  margin: 6px;
+}
+.specExample > .specLine {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--mid);
+  font-size: 12px;
+}
+.specExample > .specMarkdown {
+  padding: 8px 12px 0;
+}
+.specExample pre {
+  max-height: 410px;
+}
+.specModels {
+  border: 1px solid var(--edge);
+  margin-top: 24px;
+  padding: 14px;
+  border-radius: 6px;
+}
+.specModels > summary {
+  font-size: 15px;
+}
+.specSchema {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel);
+}
+.specSchema > summary {
+  padding: 12px 15px;
+}
+.specSchema > .specExample {
+  border: 0;
+}
+.specExample > .specModel,
+.specRaw {
+  padding: 12px 16px;
+}
+.specModel {
+  font-size: 12px;
+}
+.specModel strong,
+.specModel summary {
+  font-family: JetBrains, monospace;
+}
+.specModel .specMarkdown {
+  margin: 4px 0;
+}
+.specModel :is(summary, div) > span:first-of-type {
+  color: var(--blue);
+}
+.specModel summary > :is(code, span, strong),
+.specModel strong {
+  margin-right: 8px;
+}
+.specModel .specFields {
+  border-left: 1px solid var(--edge);
+  margin: 5px 0 0 3px;
+  padding-left: 14px;
+}
+.specFields > .specModel {
+  padding: 7px 0;
+}
+.specFields > .specModel + .specModel {
+  border-top: 1px solid var(--line);
+}
+.specConstraints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+.specConstraints strong {
+  color: var(--accent);
+}
+.specConstraints code {
+  color: var(--string);
+}
+.specRaw {
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--mid);
+}
+@container workspace (width < 740px) {
+  .specBand,
+  .specInset {
+    padding: 10px;
+  }
+  .specResponse {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .specResponse > :last-child {
+    grid-column: 2;
+  }
+  .specColumnNames.specResponse > :last-child,
+  .specLinksColumn:has(> em) {
+    display: none;
+  }
+  .specParam {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .specParam.specColumnNames {
+    display: none;
+  }
+  .specDetails .specLine > code {
+    max-width: 100%;
+  }
+}
+.specEvents {
+  padding: 15px 0;
+}
+.specEvents h3 {
+  margin-bottom: 12px;
+}
+.specDetails .specEvents {
+  padding-inline: 18px;
+}
+.specOpIntro > .specLine > code {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.specResponse .specLinksColumn {
+  max-width: 170px;
+}

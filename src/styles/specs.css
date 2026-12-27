@@ -9,61 +9,132 @@
 }
 .specPage {
   width: 100%;
-  max-width: 1340px;
+  max-width: 1380px;
   margin-inline: auto;
-  padding: 22px 26px 52px;
+  padding: 24px 26px 52px;
   overflow-wrap: anywhere;
 }
-.specPage :is(code, pre, .specOperation b, .specCodes button) {
-  font:
-    12px/1.65 JetBrains,
-    monospace;
-  letter-spacing: 0;
-}
-.specPage :is(h2, h3, p, pre) {
+.specPage :is(h2, h3, h4, p, pre, ul, ol, blockquote) {
   margin: 0;
 }
 .specPage p {
-  color: var(--mid);
-  white-space: pre-line;
-  max-width: 95ch;
-  line-height: 1.65;
+  line-height: 1.6;
+}
+.specPage :is(h2, h3, h4) {
+  font-weight: 660;
 }
 .specPage h2 {
-  font-size: 20px;
-  letter-spacing: -0.55px;
-  font-weight: 630;
+  font-size: 25px;
+  letter-spacing: -0.8px;
+  line-height: 1.25;
 }
 .specPage h3 {
-  font-size: 13px;
-  font-weight: 620;
+  font-size: 14px;
 }
-.specLine {
+.specPage h4 {
+  font-size: 13px;
+}
+.specPage a {
+  color: var(--blue);
+  text-decoration: none;
+}
+.specPage a:hover {
+  text-decoration: underline;
+}
+.specPage a svg {
+  margin-left: 4px;
+}
+.specPage summary {
+  cursor: pointer;
+  font-weight: 560;
+}
+.specPage pre {
+  padding: 14px;
+  white-space: pre-wrap;
+  overflow: auto;
+}
+.specPage .select {
+  border: 1px solid var(--edge);
+  background: var(--bg);
+  justify-content: space-between;
+  min-height: 31px;
+  color: var(--text);
+}
+.specPage .dropdown {
+  min-width: 0;
+  max-width: 100%;
+}
+.specLine,
+.specBand {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 9px;
 }
 .specIntro,
-.specDetails,
-.specPayloads > div {
+.specSecurity,
+.specScheme,
+.specInset,
+.specMarkdown {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+}
+.specMarkdown {
+  color: var(--mid);
+  line-height: 1.55;
+  max-width: 100%;
+}
+.specMarkdown:empty,
+.specLinks:empty,
+.specConstraints:empty {
+  display: none;
+}
+.specMarkdown code,
+.specMarkdown pre,
+.specMarkdown blockquote {
+  background: var(--surface);
+  border-radius: 4px;
+}
+.specMarkdown code {
+  padding: 2px 4px;
+  color: var(--text);
+}
+.specMarkdown blockquote {
+  padding: 8px 12px;
+  border-left: 3px solid var(--edge);
+}
+.specMarkdown table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+.specMarkdown :is(td, th) {
+  padding: 6px 10px;
+  border: 1px solid var(--edge);
+  text-align: left;
+}
+.specMarkdown :is(ul, ol) {
+  padding-left: 22px;
 }
 .specIntro .specLine:first-child > code,
 .specBadge,
 .specGroupTitle span {
-  background: var(--surface);
   padding: 2px 7px;
   font-size: 11px;
-  border-radius: 5px;
+  line-height: 1.5;
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--mid);
-  font-weight: 530;
+  font-weight: 620;
 }
 .specBadge {
   background: var(--mint);
   color: var(--green);
+}
+.specLinks {
+  font-size: 12px;
+  gap: 8px 20px;
 }
 .specServer,
 .specToolbar,
@@ -72,19 +143,60 @@
   font-size: 12px;
 }
 .specServer {
-  margin: 4px 0 8px;
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+  margin-top: 6px;
+  align-items: baseline;
 }
-.specServer .dropdown {
-  flex: 0 1 390px;
+.specServers {
+  flex: 1 1 360px;
+  max-width: 100%;
+  min-width: 0;
 }
-.specPage .select {
-  border: 1px solid var(--edge);
-  justify-content: space-between;
-  min-height: 31px;
-  color: var(--text);
+.specServers .dropdown {
+  flex: 1 1 240px;
 }
-.specServer .select {
+.specServers .select {
   font-family: JetBrains, monospace;
+}
+.specServers > .specMarkdown,
+.specVariables {
+  margin-top: 9px;
+}
+.specVariables {
+  display: grid;
+  gap: 8px;
+}
+.specVariables input {
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  padding: 6px;
+  background: var(--bg);
+}
+.specAuth {
+  color: var(--green);
+  border: 1px solid currentColor;
+  padding: 6px 16px;
+  font-weight: 600;
+}
+.specSecurity {
+  padding: 14px 16px;
+  background: var(--panel);
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.specScheme {
+  gap: 6px;
+  padding-block: 6px;
+}
+.specScheme + .specScheme {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 12px;
+}
+.specScheme code {
+  color: var(--blue);
 }
 .specToolbar {
   position: sticky;
@@ -98,71 +210,113 @@
   flex: 1 1 180px;
 }
 .specGroupTitle {
-  justify-content: flex-start;
-  width: 100%;
-  font-size: 14px;
-  font-weight: 610;
-  color: var(--text);
-  padding: 7px 4px;
-  white-space: normal;
-  margin: 13px 0 5px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  border-bottom: 1px solid var(--edge);
+  margin: 18px 0 9px;
+  padding: 0 8px 8px 0;
 }
-.specGroupTitle[aria-expanded='true'] svg,
-.specOperation[aria-expanded='true'] .lucide-chevron-right {
-  transform: rotate(90deg);
+.specGroupTitle button {
+  font-size: 19px;
+  font-weight: 660;
+  color: var(--text);
+  padding: 2px 5px;
+  white-space: normal;
+}
+.specGroupTitle a {
+  font-size: 12px;
+}
+.specGroupTitle [aria-expanded='true'] svg,
+.specOperation[aria-expanded='true'] .lucide-chevron-down {
+  transform: rotate(180deg);
 }
 .specRow {
-  --verb: var(--blue);
-  margin-bottom: 8px;
-  border: 1px solid color-mix(in srgb, var(--verb) 30%, var(--line));
-  border-radius: 7px;
+  --verb: #6191ad;
+  margin: 0 0 11px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--verb) 78%, var(--line));
+  background: color-mix(in srgb, var(--verb) 9%, var(--bg));
   scroll-margin-top: 75px;
 }
-.specRow[data-verb='GET'],
-.specRow[data-verb='HEAD'] {
-  --verb: var(--green);
+.specRow[data-verb='GET'] {
+  --verb: #388deb;
 }
 .specRow[data-verb='POST'] {
-  --verb: var(--yellow);
+  --verb: #1db67a;
+}
+.specRow[data-verb='PUT'] {
+  --verb: #f49a21;
 }
 .specRow[data-verb='PATCH'] {
-  --verb: var(--purple);
+  --verb: #12ae9b;
 }
 .specRow[data-verb='DELETE'] {
-  --verb: var(--red);
+  --verb: #ed5259;
+}
+.specRow[data-verb='HEAD'] {
+  --verb: #9460da;
+}
+.specRow[data-deprecated] {
+  --verb: var(--muted);
+}
+.specRow[data-deprecated] .specOperation code {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.specSummary {
+  position: relative;
 }
 .specOperation {
+  scroll-margin-top: 72px;
+  padding: 5px 10px 5px 5px;
   width: 100%;
-  border-radius: 6px;
-  padding: 9px 12px;
   text-align: left;
-  background: color-mix(in srgb, var(--verb) 6%, var(--bg));
-  color: var(--mid);
-  gap: 15px;
+  gap: 12px;
   white-space: normal;
+  min-height: 40px;
 }
 .specOperation:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--verb) 10%, var(--bg));
-}
-.specOperation code {
-  font-size: 13px;
-  font-weight: 570;
-  color: var(--text);
-  max-width: 52%;
+  background: color-mix(in srgb, var(--verb) 9%, transparent);
 }
 .specOperation b {
-  color: var(--verb);
-  background: color-mix(in srgb, var(--verb) 12%, var(--bg));
+  background: color-mix(in srgb, var(--verb) 70%, #08141e);
+  color: #fff;
+  min-width: 76px;
+  padding: 5px 7px;
   border-radius: 4px;
-  min-width: 66px;
-  padding: 3px;
+  font-size: 13px;
+  font-weight: 730;
   text-align: center;
-  font-weight: 700;
+  line-height: 1.4;
+}
+.specOperation code {
+  font-size: 14px;
+  font-weight: 640;
+  max-width: 54%;
+  color: var(--text);
 }
 .specOperation span {
   flex: 1;
-  font-weight: 430;
+  font-weight: 420;
+  color: var(--mid);
   font-size: 12px;
+}
+.specOperation svg {
+  flex: none;
+  margin-left: 59px;
+}
+.specOpTools {
+  display: flex;
+  position: absolute;
+  top: 50%;
+  right: 34px;
+  transform: translateY(-50%);
+}
+.specOpTools button[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--selected);
 }
 .specOperation em,
 .specWarning {
@@ -175,130 +329,36 @@
   padding: 9px 12px;
   border-radius: 6px;
 }
-.specDetails {
-  padding: 16px 18px 19px;
-  font-size: 12px;
-  gap: 14px;
-}
-.specDetails small {
-  font-size: 11px;
-  color: var(--red);
-}
-.specUrl {
-  flex: 1 1 230px;
-  color: var(--text);
-}
-.specParams {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-.specParams > div {
-  display: grid;
-  grid-template-columns: minmax(110px, 25%) 20% 1fr;
-  gap: 10px;
-  padding: 8px 12px;
-  color: var(--mid);
-}
-.specParams code,
-.specMeta code {
-  color: var(--text);
-}
-.specParams > div + div {
-  border-top: 1px solid var(--line);
-}
-.specPayloads {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
-  gap: 16px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-.specPayloads > div {
-  min-width: 0;
-  gap: 9px;
-}
-.specPayloads .specLine {
-  justify-content: space-between;
-}
-.specCodes {
-  display: flex;
-  gap: 3px;
-  flex-wrap: wrap;
-}
-.specCodes button {
-  padding: 3px 8px;
-  color: var(--mid);
-  border: 1px solid var(--line);
-}
-.specCodes [aria-pressed='true'] {
-  background: var(--selected);
-  color: var(--text);
-  border-color: var(--edge);
-}
-.specExample,
-.specSource {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-.specExample .specLine {
-  color: var(--mid);
-  padding: 6px 10px;
-  font-size: 12px;
-  min-height: 42px;
-  border-bottom: 1px solid var(--line);
-}
-.specPage pre {
-  padding: 12px 16px;
-  white-space: pre-wrap;
-}
-.specExample pre {
-  max-height: 300px;
-  overflow: auto;
-}
-.specSchema {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-.specPage summary {
-  cursor: pointer;
-  font-weight: 540;
-}
-.specSchema[open] summary {
-  margin-bottom: 10px;
-}
 @container workspace (width < 740px) {
   .specPage {
-    padding: 12px;
+    padding: 14px;
   }
-  .specOperation {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 5px 10px;
-  }
-  .specOperation code {
-    max-width: none;
-  }
-  .specOperation span {
-    grid-column: 2;
-  }
-  .specOperation .lucide-chevron-right {
-    grid-area: 1/3;
-  }
-  .specDetails {
-    padding: 12px;
-  }
-  .specParams > div {
-    grid-template-columns: 1fr 1fr;
-  }
-  .specParams span:last-child {
-    grid-column: 1/-1;
+  .specPage h2 {
+    font-size: 20px;
   }
   .specToolbar {
     position: static;
   }
-  .specLine .solid,
-  .specLine .soft {
+  .specOperation {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 5px 9px;
+  }
+  .specOperation b {
+    min-width: 58px;
+    font-size: 12px;
+  }
+  .specOperation code {
+    max-width: none;
+    font-size: 13px;
+  }
+  .specOperation :is(span, em) {
+    grid-column: 2;
+  }
+  .specOperation .lucide-chevron-down {
+    grid-area: 1/3;
+  }
+  .specPage :is(.solid, .soft) {
     padding: 6px 8px;
   }
 }

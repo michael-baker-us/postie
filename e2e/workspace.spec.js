@@ -1,3 +1,4 @@
+import { newConfiguration } from './runner'
 import { choose } from './dropdown'
 import { test, expect } from './test'
 import { json } from 'node:stream/consumers'
@@ -12,7 +13,7 @@ test('open workspace, run tests and inspect results', async ({ page }) => {
   await expect(page.getByText('200 OK')).toBeVisible()
   await page.getByText('Test Results').click()
   await expect(page.getByText('PASS', { exact: true })).toHaveCount(2)
-  await page.getByText('Runner', { exact: true }).click()
+  await newConfiguration(page)
   await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
   await page.getByText('Run Storefront API').click()
   await expect(page.getByText('Run complete')).toBeVisible()

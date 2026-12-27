@@ -81,7 +81,7 @@ export function App(props: AppProps) {
   const { active, shownTabs, open, keepOpen } = tabs
   const actions = useWorkspaceActions(workspace, dialog, dialogSet, close)
   const { action, save, moveInTree, runner, specs } = actions
-  const inRunner = section === 'Runner'
+  const inRunner = runner.visible
   const requests = useRequests(workspace, session, settings.config, actions)
   const { busy, sending, send, results } = requests
   const { capture, captureSource, captureLine, setCaptureLine, saveCapture } = useCapture(

@@ -7,27 +7,35 @@ import type { CollectionView, SidebarMode } from './SidebarControls'
 
 export function useSidebar(pref: (key: string) => string, folders: Info[]) {
   const [editorSection, setEditorSection] = useLocal(pref('sidebarSection'), 'Collections')
-  // Restore only the active tool on reload. Closing it returns to the last editor section.
+  // Browsing a library and opening its editor are separate actions, even after reload.
   type Tool = 'Runner' | 'Specs'
-  const [activeTool, setActiveTool] = useLocal<Tool | null>(pref('activeSidebarTool'), null)
+  const [sidebarTool, setSidebarTool] = useLocal<Tool | null>(pref('activeSidebarTool'), null)
+  const [activeTool, setActiveTool] = useLocal<Tool | null>(pref('activeToolTab'), null)
   const [opened, setOpened] = useState(() => ({
     Runner: activeTool === 'Runner',
     Specs: activeTool === 'Specs',
   }))
-  const section = activeTool ?? editorSection
+  const section = sidebarTool ?? editorSection
   function setSection(next: string) {
     if (next === section) return
     setSidebarFilter('')
-    if (next === 'Runner' || next === 'Specs') {
-      setOpened((old) => ({ ...old, [next]: true }))
-      setActiveTool(next)
-    } else {
+    if (next === 'Runner' || next === 'Specs') setSidebarTool(next)
+    else {
+      setSidebarTool(null)
       setActiveTool(null)
       setEditorSection(next)
     }
   }
+  function openTool(tool: Tool) {
+    setSection(tool)
+    setOpened((old) => ({ ...old, [tool]: true }))
+    setActiveTool(tool)
+  }
   function closeTool(tool: Tool) {
-    if (section === tool) setSection(editorSection)
+    if (activeTool === tool) {
+      setActiveTool(null)
+      if (section === tool) setSection(editorSection)
+    }
     setOpened((old) => ({ ...old, [tool]: false }))
   }
   const [sidebarFilter, setSidebarFilter] = useState('')
@@ -78,6 +86,8 @@ export function useSidebar(pref: (key: string) => string, folders: Info[]) {
   }
   return {
     section,
+    activeTool,
+    openTool,
     specTab: opened.Specs,
     closeSpecs: () => closeTool('Specs'),
     runnerTab: opened.Runner,

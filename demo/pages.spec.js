@@ -1,3 +1,4 @@
+import { newConfiguration } from '../e2e/runner'
 import { tryPetstore } from '../e2e/petstore'
 import { expect, test } from '../e2e/test'
 import { choose } from '../e2e/dropdown'
@@ -59,7 +60,7 @@ test('the public build is self-contained and cannot send traffic to an entered U
 
 test('the runner uses sample data and supports temporary saved runs', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('button', { name: 'Runner', exact: true }).click()
+  await newConfiguration(page)
   const dialog = page.getByRole('region', { name: 'Collection Runner' })
   await choose(dialog.getByLabel('Collection', { exact: true }), 'Storefront API')
   await dialog.getByText('Save configuration', { exact: true }).click()
@@ -82,7 +83,7 @@ test('the runner uses sample data and supports temporary saved runs', async ({ p
   await expect(dialog.locator('.cm-merge-a')).toContainText('limit=10')
   await expect(dialog.locator('.cm-merge-b')).toContainText('limit=2')
   await page.reload()
-  await page.getByRole('button', { name: 'Runner', exact: true }).click()
+  await newConfiguration(page)
   await expect(dialog.getByLabel('Saved configurations')).not.toHaveText('Sample run')
 })
 
@@ -258,6 +259,10 @@ test('Specs demo reviews sample operations and prepares a request without a netw
   })
   await page.goto('./')
   await page.getByRole('button', { name: 'Specs', exact: true }).click()
+  await page
+    .locator('aside')
+    .getByRole('button', { name: /Storefront API/ })
+    .click()
   await page.locator('.specOperation').filter({ hasText: 'Get product by ID' }).click()
   await expect(page.locator('.specDetails')).toContainText('Product details')
   await page.getByRole('button', { name: 'Open request', exact: true }).click()

@@ -82,6 +82,7 @@ export function Sidebar({
   const filterButton = useRef<HTMLButtonElement>(null)
   const [folded, setFolded] = useState<string[]>([])
   const inRunner = section === 'Runner'
+  const inSpecs = section === 'Specs'
   const collections = section === 'Collections'
   const drag = useTreeDrag(roots, move)
   const statuses = tabStatuses(tabs, unsaved)
@@ -89,7 +90,7 @@ export function Sidebar({
   const active = collections && statusFilters.length > 0
   const filtering = !!query || active
   const results =
-    !inRunner && !specs.visible && section !== 'History' && (filtering || (collections && filtersOpen))
+    !inRunner && !inSpecs && section !== 'History' && (filtering || (collections && filtersOpen))
       ? filterTree(roots, query, collections ? statusFilters : [], statuses)
       : undefined
   function search(value: string) {
@@ -242,8 +243,7 @@ export function Sidebar({
             onClick={() => {
               search('')
               setFiltersOpen(false)
-              if (name === 'Runner') runner.activate(true)
-              else selectSection(name)
+              selectSection(name)
             }}
           >
             <Icon size={18} />
@@ -253,7 +253,7 @@ export function Sidebar({
       </nav>
       <aside
         onKeyDown={(event) => {
-          if ((inRunner || specs.visible) && filter && event.key === 'Escape') {
+          if ((inRunner || inSpecs) && filter && event.key === 'Escape') {
             event.preventDefault()
             search('')
           }
@@ -266,7 +266,7 @@ export function Sidebar({
         <div className="sideTitle">
           <strong>{inRunner ? 'Configurations' : section}</strong>
           <div className="spacer" />
-          {specs.visible ? (
+          {inSpecs ? (
             <>
               <button data-tip="" aria-label="Refresh specs" onClick={specs.reload}>
                 <RefreshCw size={15} />
@@ -312,9 +312,7 @@ export function Sidebar({
           <label className="filter">
             <Search size={15} />
             <input
-              placeholder={
-                specs.visible ? 'Filter specs' : inRunner ? 'Filter configurations' : 'Filter'
-              }
+              placeholder={inSpecs ? 'Filter specs' : inRunner ? 'Filter configurations' : 'Filter'}
               value={filter}
               onChange={(e) => search(e.target.value)}
             />
@@ -350,7 +348,7 @@ export function Sidebar({
           className={collections && showTreeLines ? 'treeview showLines' : 'treeview'}
           {...drag.handlers}
         >
-          {specs.visible ? (
+          {inSpecs ? (
             <SpecSidebar specs={specs} query={query} />
           ) : inRunner ? (
             <RunnerSidebar runner={runner} collections={roots} query={query} />
@@ -372,7 +370,7 @@ export function Sidebar({
           ) : (
             tree(roots)
           )}
-          {!specs.visible &&
+          {!inSpecs &&
             !inRunner &&
             section !== 'History' &&
             (filtering ? !results?.visible.size : !roots.length) && (

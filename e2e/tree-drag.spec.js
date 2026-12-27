@@ -1,3 +1,4 @@
+import { newConfiguration } from './runner'
 import { choose } from './dropdown'
 import { expect, test } from './workspace'
 
@@ -133,7 +134,7 @@ test('a collection becomes a folder in the runner and export, then converts back
   const nested = exported.data.item.at(-1).item.at(-1)
   expect(nested.id).toBe('payments')
   expect(nested.item.map((n) => n.name)).toEqual(['List payments', 'Get payment'])
-  await page.getByText('Runner', { exact: true }).click()
+  await newConfiguration(page)
   await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
   await choose(
     page.getByRole('combobox', { name: 'Folder', exact: true }),

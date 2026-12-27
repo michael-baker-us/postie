@@ -48,7 +48,7 @@ export function TabStrip({
           <button
             aria-current={specs.visible || undefined}
             aria-label="API specs"
-            onClick={() => workspace.navigation.setSection('Specs')}
+            onClick={specs.activate}
           >
             <FileCode2 size={14} /> Specs
           </button>

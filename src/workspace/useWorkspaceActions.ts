@@ -54,7 +54,7 @@ export function useWorkspaceActions(
     else removeTabs([node.id])
   }
   const action: Action = (kind, node) => {
-    if (kind === 'import' && isDemo && specs.visible) kind = 'specImport'
+    if (kind === 'import' && isDemo && workspace.navigation.section === 'Specs') kind = 'specImport'
     if (kind === 'run') return runner.open(node ? { group: node } : undefined)
     if (kind === 'history' && node) {
       if (!ids.includes(node.id) && !drafts[node.id]) {

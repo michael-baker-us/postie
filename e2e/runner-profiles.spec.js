@@ -1,9 +1,10 @@
+import { newConfiguration } from './runner'
 import { test, expect } from './test'
 import { choose } from './dropdown'
 
 async function open(page) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Runner', exact: true }).click()
+  await newConfiguration(page)
   const dialog = page.getByRole('region', { name: 'Collection Runner' })
   const button = (name) => dialog.getByRole('button', { name, exact: true })
   const field = (name) => dialog.getByLabel(name, { exact: true })

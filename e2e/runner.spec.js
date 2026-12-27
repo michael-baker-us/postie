@@ -1,9 +1,10 @@
+import { newConfiguration } from './runner'
 import { expect, test } from './test'
 import { choose } from './dropdown'
 
 const row = (page, id) => page.locator(`.runRow[data-tree-id="${id}"]`)
 const openRunner = async (page) => {
-  await page.getByText('Runner', { exact: true }).click()
+  await newConfiguration(page)
   await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
 }
 const run = (page) => page.getByRole('button', { name: 'Run Storefront API' })
@@ -261,7 +262,7 @@ test('failures-only details survive reruns and the run log links back to the fai
 
 test('collection selection controls the folder list and resets the scope', async ({ page }) => {
   await page.goto('/')
-  await page.getByText('Runner', { exact: true }).click()
+  await newConfiguration(page)
   const dialog = page.getByRole('region', { name: 'Collection Runner' })
   const collection = dialog.getByRole('combobox', { name: 'Collection', exact: true })
   const folder = dialog.getByRole('combobox', { name: 'Folder', exact: true })

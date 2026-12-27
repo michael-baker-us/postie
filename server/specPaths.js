@@ -29,12 +29,12 @@ export function resolve(doc, value) {
 }
 
 // Share the operation identity between the search index and the viewer.
-export function* paths(doc) {
-  for (const [path, raw] of Object.entries(doc.paths)) {
-    if (!path.startsWith('/')) continue
+export function* paths(doc, events) {
+  for (const [path, raw] of Object.entries(object(events ?? doc.paths))) {
+    if (events ? path.startsWith('x-') : !path.startsWith('/')) continue
     const group = resolve(doc, raw)
-    const standard = verbs
-      .filter((method) => Object.hasOwn(group, method))
+    const standard = Object.keys(group)
+      .filter((method) => verbs.includes(method))
       .map((method) => [method.toUpperCase(), group[method]])
     const extra = Object.entries(object(group.additionalOperations)).filter(
       ([method]) => /^[A-Za-z][A-Za-z0-9-]*$/.test(method) && !verbs.includes(method.toLowerCase()),

@@ -1,7 +1,8 @@
 import { Download, FolderPlus, LockKeyhole, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { download } from '../api'
-import { Dropdown } from '../ui/Dropdown'
+import { Description, DocLink, MoreDocs } from './Documentation'
+import { schemes, Security } from './Security'
 import { text, type Node, type Operation, type inspect } from './openapi'
 import { serverBase } from './generate'
 import type { SpecsState } from './useSpecs'
@@ -13,11 +14,13 @@ type Props = {
   specs: SpecsState
   api: ReturnType<typeof inspect>
   server: string
-  setServer: (url: string) => void
+  controls: React.ReactNode
   save: (items: Operation[]) => void
 }
-export function SpecHeader({ doc, source, file, specs, api, server, setServer, save }: Props) {
-  const { operations, servers, unresolved } = api
+export function SpecHeader({ doc, source, file, specs, api, server, controls, save }: Props) {
+  const { operations, unresolved } = api
+  const { contact, license, termsOfService } = doc.info
+  const [auth, setAuth] = useState(false)
   const [remove, confirm] = useState(false)
   return (
     <div className="specIntro">
@@ -50,24 +53,35 @@ export function SpecHeader({ doc, source, file, specs, api, server, setServer, s
           </button>
         </div>
       )}
-      {text(doc.info.description) && <p>{text(doc.info.description)}</p>}
+      {text(doc.info.summary) && <strong>{text(doc.info.summary)}</strong>}
+      <Description value={doc.info.description} />
+      <div className="specLine specLinks">
+        {text(termsOfService) && <DocLink url={termsOfService}>Terms of service</DocLink>}
+        {contact && (
+          <DocLink url={text(contact.url) || (text(contact.email) && 'mailto:' + text(contact.email))}>
+            {text(contact.name) || text(contact.email) || 'Contact developer'}
+          </DocLink>
+        )}
+        {text(license?.name) && <DocLink url={license.url}>{text(license.name)}</DocLink>}
+        <MoreDocs docs={doc.externalDocs} />
+      </div>
       <div className="specLine specServer">
-        <span>Server</span>
-        <Dropdown
-          label="Spec server"
-          value={server}
-          options={servers.map((url) => [url, serverBase(url)] as [string, string])}
-          change={setServer}
-        />
+        <strong>Servers</strong>
+        {controls}
         {serverBase(server).startsWith('{{baseUrl}}') && (
           <span>
             Set <code>{'{{baseUrl}}'}</code> in your environment.
           </span>
         )}
         <div className="spacer" />
-        <LockKeyhole size={13} />
-        Read-only
+        {Object.keys(schemes(doc)).length > 0 && (
+          <button className="specAuth" aria-expanded={auth} onClick={() => setAuth(!auth)}>
+            <LockKeyhole size={15} />
+            Authorization
+          </button>
+        )}
       </div>
+      {auth && <Security doc={doc} />}
       {!!unresolved.length && (
         <details className="specWarning">
           <summary>

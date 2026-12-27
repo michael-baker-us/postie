@@ -226,7 +226,7 @@ export function tourSteps(
       target: 'nav [data-section="Runner"]',
       fallback: 'header .runner',
       title: 'Run a collection',
-      text: 'Open Runner in a workspace tab. Pick a saved configuration in the sidebar or use + to start a new one. Drag requests into run order without changing Collections. Record history to compare runs.',
+      text: 'Select Runner to browse saved configurations. Pick one or use + to open a new configuration. Drag requests into run order without changing Collections. Record history to compare runs.',
     },
     ...workspaceSteps(workspace, edit),
     ...footerSteps(workspace),

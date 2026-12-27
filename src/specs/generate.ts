@@ -1,3 +1,4 @@
+import { payloadText } from './payload'
 import { urlWithParams, type Auth, type Entry, type Row, type RequestBody } from '../model'
 import { formats } from '../editor/contentType'
 import { example, entries, object, resolve, text, type Node, type Operation } from './openapi'
@@ -65,8 +66,7 @@ function bodyFor(doc: Node, content: Node, type: string, headers: Row[]): Reques
       ? 'xml'
       : (Object.keys(formats).find((key) => formats[key] === type) ?? 'text')
   if (type !== formats[language]) headers.push({ key: 'Content-Type', value: type })
-  const raw =
-    value === undefined ? '' : language === 'json' ? JSON.stringify(value, null, 2) : display(value)
+  const raw = payloadText(doc, media, type, value)
   return { mode: 'raw', raw, options: { raw: { language } } }
 }
 

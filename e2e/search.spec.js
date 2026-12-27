@@ -1,3 +1,4 @@
+import { newConfiguration } from './runner'
 import { test, expect } from './test'
 import { choose } from './dropdown'
 
@@ -137,7 +138,7 @@ test('runner search opens the saved configuration or the chosen historical recor
   const { jump } = search(page)
   const modal = page.getByRole('region', { name: 'Collection Runner' })
   const click = (name) => modal.getByRole('button', { name, exact: true }).click()
-  await page.getByRole('button', { name: 'Runner', exact: true }).click()
+  await newConfiguration(page)
   await choose(modal.getByLabel('Collection', { exact: true }), 'Storefront API')
   await modal.getByLabel('Select all requests').uncheck()
   await modal.getByLabel('GET Get all products').check()

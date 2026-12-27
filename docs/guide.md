@@ -54,7 +54,7 @@ Each browser tab remembers its active workspace. Switching preserves open reques
 
 ## Collection runner
 
-Select **Runner** on the left rail to open the **Collection Runner** tab. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
+Select **Runner** on the left rail to browse saved configurations. Pick one or click **+** to open a new configuration in the **Collection Runner** tab. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
 
 Switch to a request tab while you work. The runner keeps your setup, attached data and results in the same workspace. An active run continues in the background. Click the **Collection Runner** tab to return to it or stop the run.
 
@@ -162,9 +162,11 @@ Try **Specs → Swagger Petstore** in the default local workspace or the browser
 
 Choose **Specs → Import spec** to drop a file or paste JSON or YAML. Postie reads HTTP paths from OpenAPI 3.0–3.2 and Swagger 2.0. Use one file up to 5 MB. Bundle external references first. Postie resolves local references and flags missing ones without fetching linked files.
 
-![Postie showing a product creation endpoint, required headers, a request example and response codes.](images/spec-viewer.png)
+![Postie showing a product creation endpoint with its required header and request body options.](images/spec-viewer.png)
 
-Pick a server and expand an endpoint to review its parameters, security requirements and responses. Switch content types, choose a named example, or compare the example with the schema. The viewer is read-only. The Send shortcut is disabled here.
+Pick a server and use **Variables** to preview a different host or base path. **Authorization** lists the available schemes. Click the lock on an operation to check its required scopes. The viewer is read-only and the Send shortcut is disabled here.
+
+Expand an endpoint to see parameter constraints, response codes, headers and links. Switch media types or named examples, then select **Schema** to explore nested fields. The chain icon copies a link that opens the operation in the same local workspace. Webhooks and callbacks are documented separately and stay out of generated collections.
 
 - **Open request** prepares an unsaved draft with the selected example. Review it in the editor before sending.
 - **Save to collection** lets you name the request and choose a destination folder.

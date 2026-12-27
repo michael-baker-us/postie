@@ -7,13 +7,16 @@ export const object = (v: unknown): Node => (v && typeof v === 'object' && !Arra
 export const array = (v: unknown): any[] => (Array.isArray(v) ? v : [])
 export const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 export const entries = (v: unknown) => Object.entries(object(v))
+export function serverURL(server: Node, values: Record<string, string> = {}) {
+  return text(server?.url).replace(/(?<!\{)\{([^{}]+)\}(?!\})/g, (_, key) =>
+    String(
+      (Object.hasOwn(values, key) ? values[key] : server.variables?.[key]?.default) ?? '{{' + key + '}}',
+    ),
+  )
+}
 function serverURLs(servers: unknown) {
   return array(servers)
-    .map((s) =>
-      text(s?.url).replace(/(?<!\{)\{([^{}]+)\}(?!\})/g, (_, key) =>
-        String(s.variables?.[key]?.default ?? '{{' + key + '}}'),
-      ),
-    )
+    .map((s) => serverURL(s))
     .filter(Boolean)
 }
 function baseURLs(doc: Node) {
@@ -40,6 +43,9 @@ export type Operation = {
   responses: Node
   security: Node[]
   servers: string[]
+  serverDefinitions: Node[]
+  externalDocs: Node
+  callbacks: Node
 }
 
 function requestContent(doc: Node, op: Node, parameters: Node[]) {
@@ -85,16 +91,9 @@ function responses(doc: Node, op: Node) {
       }),
   )
 }
-export function inspect(doc: Node) {
+export function operationsFor(doc: Node, events?: Node) {
   const operations: Operation[] = []
-  const unresolved = new Set<string>()
-  const stack = [doc]
-  while (stack.length) {
-    const node = stack.pop()!
-    if (typeof node.$ref === 'string' && pointer(doc, node.$ref) === undefined) unresolved.add(node.$ref)
-    for (const child of Object.values(node)) if (child && typeof child === 'object') stack.push(child)
-  }
-  for (const { path, method, op, group, id } of paths(doc)) {
+  for (const { path, method, op, group, id } of paths(doc, events)) {
     const params = new Map<string, Node>()
     for (const value of [...array(group.parameters), ...array(op.parameters)]) {
       const p = resolve(doc, value)
@@ -115,11 +114,26 @@ export function inspect(doc: Node) {
       ...requestContent(doc, op, all),
       responses: responses(doc, op),
       security: array(op.security ?? doc.security).map(object),
+      serverDefinitions: array(op.servers ?? group.servers),
+      externalDocs: object(op.externalDocs),
+      callbacks: object(op.callbacks),
       servers: serverURLs(op.servers ?? group.servers),
     })
   }
+  return operations
+}
+
+export function inspect(doc: Node) {
+  const unresolved = new Set<string>()
+  const stack = [doc]
+  while (stack.length) {
+    const node = stack.pop()!
+    if (typeof node.$ref === 'string' && pointer(doc, node.$ref) === undefined) unresolved.add(node.$ref)
+    for (const child of Object.values(node)) if (child && typeof child === 'object') stack.push(child)
+  }
   return {
-    operations,
+    operations: operationsFor(doc),
+    webhooks: operationsFor(doc, object(doc.webhooks)),
     unresolved: [...unresolved],
     servers: baseURLs(doc),
     schemas: object(doc.components?.schemas ?? doc.definitions),

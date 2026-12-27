@@ -20,7 +20,13 @@ export function parseSpec(source) {
     throw Error('Expected an OpenAPI 3.0, 3.1, 3.2 or Swagger 2.0 document.')
   if (typeof doc.info?.title !== 'string' || !doc.info.title.trim())
     throw Error('The specification needs an info.title.')
-  if (!doc.paths || typeof doc.paths !== 'object' || Array.isArray(doc.paths))
+  const hooks = doc.webhooks
+  const eventsOnly =
+    /^3\.[12]\./.test(doc.openapi) && hooks && typeof hooks === 'object' && !Array.isArray(hooks)
+  if (
+    !(eventsOnly && doc.paths === undefined) &&
+    (!doc.paths || typeof doc.paths !== 'object' || Array.isArray(doc.paths))
+  )
     throw Error('The specification needs a paths object.')
   return doc
 }

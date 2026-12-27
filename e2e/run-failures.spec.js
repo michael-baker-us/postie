@@ -1,3 +1,4 @@
+import { newConfiguration } from './runner'
 import { test, expect } from './test'
 import { choose } from './dropdown'
 
@@ -5,7 +6,7 @@ const btn = (p, name) => p.getByRole('button', { name, exact: true })
 const start = (p) => btn(p, 'Run Storefront API').click()
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await btn(page, 'Runner').click()
+  await newConfiguration(page)
   await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
 })
 test('a folder can be dropped after the last group, including a no-op drop on the final folder', async ({

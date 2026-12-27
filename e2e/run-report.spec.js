@@ -1,3 +1,4 @@
+import { newConfiguration } from './runner'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { test, expect } from './test'
@@ -7,7 +8,7 @@ async function setup(page) {
   await page.goto('/')
   const button = (name) => page.getByRole('button', { name, exact: true })
   const field = (name) => page.getByLabel(name, { exact: true })
-  await button('Runner').click()
+  await newConfiguration(page)
   await choose(field('Collection'), 'Storefront API')
   await choose(field('Folder'), 'Products')
   return { button, field, toggle: field('Download HTML report after run') }
@@ -50,7 +51,6 @@ test('opt in to standalone HTML reports, preview a real run, save the choice loc
     .click()
   await expect(field('Saved configurations')).toHaveText('Product report')
   await page.reload()
-  await button('Runner').click()
   await choose(field('Saved configurations'), 'Product report')
   await expect(toggle).toBeChecked()
   const report = await download(page, button('Run Products'))
@@ -73,7 +73,6 @@ test('opt in to standalone HTML reports, preview a real run, save the choice loc
   await button('Configure run').click()
   await toggle.uncheck()
   await page.reload()
-  await button('Runner').click()
   await choose(field('Saved configurations'), 'Product report')
   await expect(toggle).not.toBeChecked()
   const downloads = []

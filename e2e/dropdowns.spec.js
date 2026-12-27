@@ -1,3 +1,4 @@
+import { newConfiguration } from './runner'
 import { test, expect } from './test'
 import { choose } from './dropdown'
 
@@ -44,7 +45,7 @@ test('runner lists fit a small viewport and Escape only dismisses the innermost 
 }) => {
   await page.setViewportSize({ width: 900, height: 535 })
   await page.goto('/')
-  await page.getByText('Runner', { exact: true }).click()
+  await newConfiguration(page)
   const dialog = page.getByRole('region', { name: 'Collection Runner' })
   const collection = dialog.getByLabel('Collection', { exact: true })
   await collection.click()

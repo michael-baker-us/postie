@@ -1,9 +1,10 @@
+import { newConfiguration } from './runner'
 import { expect, test } from './test'
 import { choose } from './dropdown'
 
 async function setup(page) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Runner', exact: true }).click()
+  await newConfiguration(page)
   const panel = page.getByRole('region', { name: 'Collection Runner' })
   await choose(panel.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
   return {

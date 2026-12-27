@@ -1,3 +1,4 @@
+import { newConfiguration } from './runner'
 import { test, expect } from './test'
 import { choose } from './dropdown'
 
@@ -60,7 +61,7 @@ test('URL suggestions handle unmatched variables, composition and caret movement
 
 test('a slow data file cannot replace a newer runner selection', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Runner', exact: true }).click()
+  await newConfiguration(page)
   const panel = page.getByRole('region', { name: 'Collection Runner' })
   const collection = panel.getByRole('combobox', { name: 'Collection', exact: true })
   await collection.click()
@@ -160,7 +161,7 @@ test('keyboard runner order and per-request detail selections reset with the col
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Runner', exact: true }).click()
+  await newConfiguration(page)
   const panel = page.getByRole('region', { name: 'Collection Runner' })
   const collection = panel.getByRole('combobox', { name: 'Collection', exact: true })
   await choose(collection, 'Storefront API')

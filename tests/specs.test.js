@@ -212,3 +212,46 @@ test('Petstore is seeded once, generates 19 local operations and stays removed a
   specs({ action: 'delete', source, file })
   assert.deepEqual(workspaces(root).open().specs({ action: 'list' }), [])
 })
+
+test('webhooks and callbacks remain separate from outgoing collection requests', () => {
+  const doc = parseSpec(
+    JSON.stringify({
+      openapi: '3.1.0',
+      info: { title: 'Notifications', version: '1' },
+      webhooks: {
+        event: {
+          post: { operationId: 'notification', responses: { 204: { description: 'Received' } } },
+        },
+      },
+    }),
+  )
+  const { webhooks, operations } = inspect(doc)
+  assert.deepEqual(operations, [])
+  assert.equal(webhooks[0].operationId, 'notification')
+  assert.equal(webhooks[0].responses[204].description, 'Received')
+  assert.deepEqual(makeCollection(doc, operations, '/').item, [])
+})
+
+test('XML drafts honor schema names, attributes, array wrappers and escaping', () => {
+  const schema = {
+    type: 'object',
+    xml: { name: 'item' },
+    properties: {
+      id: { type: 'integer', example: 42, xml: { attribute: true } },
+      names: {
+        type: 'array',
+        xml: { wrapped: true },
+        items: { type: 'string', xml: { name: 'name' }, example: 'A & <B>' },
+      },
+    },
+  }
+  const doc = {
+    paths: { '/items': { post: { requestBody: { content: { 'application/xml': { schema } } } } } },
+  }
+  const draft = makeRequest(doc, inspect(doc).operations[0], '/')
+  assert.equal(
+    draft.request.body.raw,
+    '<item id="42">\n  <names>\n    <name>A &amp; &lt;B&gt;</name>\n  </names>\n</item>',
+  )
+  assert.equal(draft.request.body.options.raw.language, 'xml')
+})

@@ -1,4 +1,5 @@
-import { ChevronRight, FileCode2, LockKeyhole, Search, Upload, X } from 'lucide-react'
+import { Events } from './OperationDetails'
+import { FileCode2, Search, Upload, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { SpecHeader } from './SpecHeader'
 import type { Action } from '../model'
@@ -7,7 +8,9 @@ import type { SpecsState } from './useSpecs'
 import { entries, inspect, type Node, type Operation } from './openapi'
 import { makeCollection } from './generate'
 import { Example } from './Example'
-import { OperationDetails } from './OperationDetails'
+import { Endpoints } from './Endpoints'
+import { useServers } from './Servers'
+import { CopyButton } from './Documentation'
 
 type Props = { specs: SpecsState; action: Action; hasCollections: boolean }
 type Document = { source: string; doc: Node }
@@ -24,6 +27,8 @@ export default function SpecViewer(props: Props) {
         </button>
       </div>
     )
+  if (specs.missing)
+    return <div className="empty">This spec is no longer available. Select another file in Specs.</div>
   if (!specs.current)
     return (
       <div className="empty specWelcome">
@@ -78,38 +83,40 @@ function Reference({
   hasCollections,
 }: Props & Document & { file: string }) {
   const api = useMemo(() => inspect(doc), [doc])
-  const { operations, servers, schemas } = api
-  const [server, setServer] = useState(servers[0])
+  const { operations, servers, schemas, webhooks } = api
+  const { url: server, control } = useServers(servers, doc.servers, 'Spec server')
   const target = specs.operation && operations.find((op) => op.id === specs.operation)
   const [query, search] = useState(target ? target.id : '')
   const [verb, setVerb] = useState('')
   const [view, setView] = useState('Endpoints')
-  const [expanded, toggle] = useState<string[]>(target ? [target.id] : [])
-  const [collapsed, fold] = useState<string[]>([])
+  const [expanded, toggle] = useState<string[]>(
+    target ? [JSON.stringify([target.tags[0], target.id])] : [],
+  )
   const terms = query.trim().toLowerCase().split(/\s+/)
   function matches(...fields: string[]) {
     const content = fields.join(' ').toLowerCase()
     return terms.every((t) => content.includes(t))
   }
-  const filtered = operations.filter(
-    (op) =>
-      (!verb || op.method === verb) &&
-      matches(
-        op.id,
-        op.summary,
-        op.operationId,
-        op.description,
-        ...op.tags,
-        ...op.parameters.map((p) => p.name),
-      ),
+  const matchesOp = (op: Operation) =>
+    (!verb || op.method === verb) &&
+    matches(
+      op.id,
+      op.summary,
+      op.operationId,
+      op.description,
+      ...op.tags,
+      ...op.parameters.map((p) => p.name),
+    )
+  const filtered = operations.filter(matchesOp)
+  const hooks = webhooks.filter(matchesOp)
+  const definitions = entries(schemas).filter(
+    ([key, schema]) =>
+      view !== 'Schemas' ||
+      matches(key, schema?.title, schema?.description, ...Object.keys(schema?.properties ?? {})),
   )
-  const groups = new Map<string, Operation[]>()
-  for (const op of filtered) {
-    const tag = op.tags[0]
-    if (!groups.has(tag)) groups.set(tag, [])
-    groups.get(tag)!.push(op)
-  }
-  const definitions = entries(schemas).filter(([key]) => matches(key))
+  const models = definitions.map(([name, schema]) => (
+    <Schema key={name} name={name} doc={doc} schema={schema} />
+  ))
   function save(items: Operation[]) {
     action('collection', makeCollection(doc, items, server))
   }
@@ -122,9 +129,12 @@ function Reference({
         specs={specs}
         api={api}
         server={server}
-        setServer={setServer}
+        controls={control}
         save={save}
       />
+      {specs.operation && !target && (
+        <p className="specWarning">This operation is no longer in the spec.</p>
+      )}
       <div className="specToolbar specLine">
         <div className="segmented">
           {['Endpoints', 'Schemas', 'Source'].map((name) => (
@@ -162,10 +172,13 @@ function Reference({
               label="HTTP method"
               value={verb}
               change={setVerb}
-              options={[['', 'All methods'], ...new Set(operations.map((o) => o.method))]}
+              options={[
+                ['', 'All methods'],
+                ...new Set([...operations, ...webhooks].map((o) => o.method)),
+              ]}
             />
             <span>
-              {filtered.length} of {operations.length}
+              {filtered.length + hooks.length} of {operations.length + webhooks.length}
             </span>
             {filtered.length > 0 && filtered.length < operations.length && (
               <button className="blue" onClick={() => save(filtered)}>
@@ -181,67 +194,40 @@ function Reference({
         )}
       </div>
       {view === 'Source' ? (
-        <pre className="specSource">{source}</pre>
+        <div className="specSource">
+          <CopyButton label="Copy source" value={source} />
+          <pre>{source}</pre>
+        </div>
       ) : view === 'Schemas' ? (
         <div>
-          {definitions.map(([name, schema]) => (
-            <Schema key={name} name={name} doc={doc} schema={schema} />
-          ))}
+          {models}
           {!definitions.length && <p>{query ? 'No matching schemas.' : 'No reusable schemas.'}</p>}
         </div>
       ) : (
         <>
-          {Array.from(groups, ([name, ops]) => (
-            <div key={name} className="specGroup">
-              <button
-                className="specGroupTitle"
-                aria-expanded={!collapsed.includes(name)}
-                onClick={() =>
-                  fold(
-                    collapsed.includes(name)
-                      ? collapsed.filter((n) => n !== name)
-                      : [...collapsed, name],
-                  )
-                }
-              >
-                <ChevronRight size={15} />
-                {name} <span>{ops.length}</span>
-              </button>
-              {!collapsed.includes(name) &&
-                ops.map((op) => {
-                  const open = expanded.includes(op.id)
-                  return (
-                    <div key={op.id} className="specRow" data-verb={op.method}>
-                      <button
-                        className="specOperation"
-                        aria-expanded={open}
-                        onClick={() =>
-                          toggle(open ? expanded.filter((i) => i !== op.id) : [...expanded, op.id])
-                        }
-                      >
-                        <b>{op.method}</b>
-                        <code>{op.path}</code>
-                        <span>{op.summary !== op.id ? op.summary : ''}</span>
-                        {op.deprecated && <em>Deprecated</em>}
-                        {op.security.length > 0 && <LockKeyhole size={13} />}
-                        <ChevronRight size={16} />
-                      </button>
-                      {open && (
-                        <OperationDetails
-                          doc={doc}
-                          op={op}
-                          server={server}
-                          action={action}
-                          hasCollections={hasCollections}
-                        />
-                      )}
-                    </div>
-                  )
-                })}
-            </div>
-          ))}
-          {!filtered.length && (
-            <p>{operations.length ? 'No matching endpoints.' : 'No HTTP endpoints are defined.'}</p>
+          <Endpoints
+            doc={doc}
+            filtered={filtered}
+            expanded={expanded}
+            toggle={toggle}
+            server={server}
+            action={action}
+            hasCollections={hasCollections}
+            link={(id) => specs.link(file, id)}
+          />
+          <Events title="Webhooks" doc={doc} events={hooks} />
+          {!!definitions.length && !query && !verb && (
+            <details className="specModels" open>
+              <summary>Schemas ({definitions.length})</summary>
+              {models}
+            </details>
+          )}
+          {!filtered.length && !hooks.length && (
+            <p>
+              {operations.length || webhooks.length
+                ? 'No matching endpoints.'
+                : 'No HTTP endpoints are defined.'}
+            </p>
           )}
         </>
       )}
@@ -254,7 +240,7 @@ function Schema({ doc, name, schema }: { doc: Node; name: string; schema: Node }
   return (
     <details className="specSchema" onToggle={(e) => setShow(e.currentTarget.open)}>
       <summary>{name}</summary>
-      {show && <Example doc={doc} media={{ schema }} response />}
+      {show && <Example doc={doc} media={{ schema }} response model />}
     </details>
   )
 }

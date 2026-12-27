@@ -7,7 +7,7 @@ import { useProfiles } from './useProfiles'
 type Target = { profile?: Profile; group?: Entry; start?: number; history?: boolean }
 
 export function useRunner({ ws, navigation, message }: WorkspaceState, close: () => void) {
-  const library = useProfiles(ws, navigation.runnerTab)
+  const library = useProfiles(ws, navigation.runnerTab || navigation.section === 'Runner')
   const saveButton = useRef<HTMLButtonElement>(null)
   const runButton = useRef<HTMLButtonElement>(null)
   const [running, setRunning] = useState(false)
@@ -25,10 +25,9 @@ export function useRunner({ ws, navigation, message }: WorkspaceState, close: ()
     setStart(target?.start)
     setSession((value) => value + 1)
   }
-  function activate(fromRail = false) {
+  function activate() {
     close()
-    if (fromRail) navigation.selectSection('Runner')
-    else navigation.setSection('Runner')
+    navigation.openTool('Runner')
   }
   function open(target?: Target) {
     activate()
@@ -41,6 +40,7 @@ export function useRunner({ ws, navigation, message }: WorkspaceState, close: ()
   }
   function browse(profile: Profile, history = false) {
     if (locked) return
+    activate()
     if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
     if (profile.id === library.current?.id) {
       // The current session may have edits or an attached data file.
@@ -55,7 +55,7 @@ export function useRunner({ ws, navigation, message }: WorkspaceState, close: ()
   }
   return {
     ...library,
-    visible: navigation.section === 'Runner',
+    visible: navigation.activeTool === 'Runner',
     saveButton,
     runButton,
     running,

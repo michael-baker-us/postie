@@ -13,7 +13,8 @@ export function RunnerSidebar({
   collections: Entry[]
   query: string
 }) {
-  const { profiles, current, loading, locked, browse } = runner
+  const { profiles, loading, locked, browse } = runner
+  const current = runner.visible ? runner.current : undefined
   const scopes = useMemo(() => {
     const paths = new Map<string, string>()
     for (const { node, parents } of flatten(collections)) {
@@ -28,7 +29,7 @@ export function RunnerSidebar({
       <div className="runnerEmpty">
         <ListChecks size={24} />
         <strong>No saved configurations</strong>
-        <span>Choose a collection and save your setup to reuse it here.</span>
+        <span>Use + to start a configuration, then save it to reuse it here.</span>
       </div>
     )
 

@@ -1,3 +1,4 @@
+import { newConfiguration } from './runner'
 import { choose } from './dropdown'
 import { expect, test } from './test'
 
@@ -38,7 +39,7 @@ test('settings use Postie number controls, checkbox styling and tooltips in both
 test('runner validates number limits and JSON data without browser dialogs', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Toggle theme').click()
-  await page.getByText('Runner', { exact: true }).click()
+  await newConfiguration(page)
   await choose(page.getByRole('combobox', { name: 'Collection', exact: true }), 'Storefront API')
   const panel = page.getByRole('region', { name: 'Collection Runner' })
   const iterations = panel.getByLabel('Iterations', { exact: true })
