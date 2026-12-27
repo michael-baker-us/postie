@@ -157,23 +157,54 @@ main.expanded #stage,
 main.expanded .toolbar .controls {
   display: none;
 }
+#slides section {
+  display: contents;
+}
+#slides h2 {
+  display: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  grid-column: 1 / -1;
+}
 main.expanded #slides {
+  display: block;
+  overflow-y: auto;
+  max-height: clamp(160px, 100svh - 170px, 650px);
+  scroll-snap-type: none;
+}
+main.expanded #slides section {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 22px;
+}
+main.expanded #slides h2 {
+  display: block;
 }
 @media (max-width: 780px) {
   #slides button {
     flex-basis: 23%;
   }
-  main.expanded #slides {
+  main.expanded #slides section {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 @media (max-width: 500px) {
+  header {
+    min-height: 76px;
+  }
+  #position {
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  h1 {
+    line-height: 1.25;
+  }
   #slides button {
     flex-basis: 31%;
   }
-  main.expanded #slides {
+  main.expanded #slides section {
     grid-template-columns: repeat(2, 1fr);
   }
   .toolbar button {

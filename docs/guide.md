@@ -27,7 +27,7 @@ Open [Postie](http://127.0.0.1:3210). A local Node process serves the interface,
 POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 ```
 
-Explore the [interactive tour](http://127.0.0.1:3210/tour/) while Postie is running, or open `docs/tour/index.html` directly in your browser from a local checkout. Use the arrow keys, swipe, or choose a thumbnail to switch demos.
+Explore the [interactive tour](http://127.0.0.1:3210/tour/) while Postie is running, or open `docs/tour/index.html` directly in your browser from a local checkout. Choose **All demos** to browse by task. Each clip stops on the result. Select **Replay** to watch again, swipe or use the arrow keys to move on.
 
 ## Local workspaces
 
