@@ -332,3 +332,30 @@ test('run comparisons use stable IDs, preserve draft contents and ignore inciden
   assert.deepEqual(model.selected(root, null, { a: updated }).item, [updated, root.item[1]])
   assert.deepEqual(model.selected(root, new Set(['a']), { a: updated }).item, [updated])
 })
+
+test('trend scales preserve zero, missing measurements, fractional rates and even medians', async () => {
+  const { historyRows, series, format } = await load('runner/trends.ts')
+  const rows = historyRows(
+    [40, 0, null, 90, 100].map((average, i) => ({
+      start: i,
+      requests: {},
+      total: { average, failureRate: 0.3 },
+      duration: 100 + i,
+    })),
+    '',
+  )
+  const line = series(rows, 'average')
+  assert.equal(line.low, 0)
+  assert.equal(line.high, 100)
+  assert.equal(line.median, 65)
+  assert.equal(line.line, 'M100 60L75 100M25 10L0 0')
+  assert.equal(line.area.split('Z').length, 3)
+  const rate = series(rows, 'failureRate')
+  assert.equal(rate.max, 0.4)
+  assert.equal(format(rate.max / 4, 'failureRate'), '0.1%')
+  const single = series(rows.slice(0, 1), 'average')
+  assert.equal(single.x(0), 50)
+  assert.equal(single.median, 40)
+  assert.equal(series(rows, 'p95').median, null)
+  assert.equal(series([{ failureRate: 99 }], 'failureRate').max, 100)
+})

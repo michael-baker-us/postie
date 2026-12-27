@@ -1,0 +1,311 @@
+.trendHeader,
+.trendHeader > div,
+.trendLegend,
+.trendLegend > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.trendHeader {
+  padding: 14px 20px 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.trendHeader > div {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.trendHeader b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.trendHeader time {
+  color: var(--mid);
+}
+.trendStatus {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  padding: 2px 7px;
+  font-weight: 550;
+  border-radius: 5px;
+  font-size: 11px;
+}
+.trendHeader .dropdown {
+  max-width: min(100%, 280px);
+}
+.runTrends {
+  padding: 0 20px 14px;
+  container-type: inline-size;
+}
+[data-metric='average'] {
+  --series: var(--blue);
+}
+[data-metric='p95'] {
+  --series: var(--purple);
+}
+[data-metric='failureRate'] {
+  --series: var(--yellow);
+}
+[data-metric='duration'] {
+  --series: var(--green);
+}
+.historyTable[data-metric='average'] tr > :nth-child(6),
+.historyTable[data-metric='p95'] tr > :nth-child(7),
+.historyTable[data-metric='failureRate'] tr > :nth-child(8),
+.historyTable[data-metric='duration'] tr > :nth-child(10) {
+  font-weight: 600;
+  color: var(--series);
+}
+.trendCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.trendCards button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+  padding: 10px 14px;
+  gap: 2px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.trendCards button[aria-pressed='true'] {
+  color: var(--series);
+  background: color-mix(in srgb, var(--series) 5%, var(--bg));
+  border-color: var(--series);
+}
+.trendCards strong {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.trendCards small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 450;
+}
+.trendCards small:not([class]) {
+  color: var(--muted);
+}
+.trendGuide .trendProblem {
+  position: absolute;
+  top: 6px;
+  left: -4px;
+}
+.trendPlot button[data-problem='true'] .trendPoint {
+  width: 11px;
+  height: 11px;
+}
+.trendLegend .trendChange {
+  margin-right: 2px;
+}
+
+.trendCards .trendTrace {
+  position: absolute;
+  right: 12px;
+  width: 29%;
+  height: 34px;
+  top: 27px;
+  color: var(--series);
+  overflow: visible;
+}
+.trendPlot {
+  position: relative;
+  height: clamp(110px, 17vh, 160px);
+  margin: 22px 19px 34px 70px;
+  color: var(--series);
+  font-size: 11px;
+}
+.trendPlot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.trendGrid,
+.trendPlot .trendMedian {
+  position: absolute;
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+.trendGrid span,
+.trendTick {
+  position: absolute;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.trendGrid span {
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+}
+.trendTick {
+  top: calc(100% + 9px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.runTrends .trendMedian {
+  border-top: 1px dashed var(--muted);
+  opacity: 0.75;
+}
+.trendPlot button,
+.trendPlot button:hover:not(:disabled) {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  padding: 0;
+  background: none;
+  color: var(--series);
+  outline: none;
+}
+.trendPlot[data-dense='true']
+  button:not([aria-pressed='true'], [data-preview='true'], [data-problem='true'])
+  .trendPoint {
+  display: none;
+}
+.trendGuide {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  pointer-events: none;
+  width: 1px;
+}
+.trendPlot button:is([aria-pressed='true'], [data-preview='true']) .trendGuide {
+  background: color-mix(in srgb, var(--series) 45%, transparent);
+}
+.trendPoint,
+.trendProblem {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--point, var(--series));
+}
+.trendPoint {
+  position: absolute;
+  border: 2px solid var(--bg);
+  transform: translate(-50%, -50%);
+}
+.trendPlot button[data-problem='true'],
+.trendProblem {
+  --point: var(--red);
+}
+.trendPlot button:is([aria-pressed='true'], [data-preview='true']) .trendPoint {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--point, var(--series)) 24%, transparent);
+  z-index: 1;
+}
+.trendPlot button:focus-visible .trendGuide {
+  outline: 1px solid var(--series);
+}
+.trendChange {
+  display: block;
+  width: 7px;
+  height: 7px;
+  background: var(--purple);
+  transform: rotate(45deg);
+}
+.trendGuide .trendChange {
+  position: absolute;
+  top: -12px;
+  left: -3px;
+}
+.trendMissing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--mid);
+  font-size: 13px;
+}
+.trendLegend {
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  color: var(--mid);
+  font-size: 11px;
+}
+.trendLegend span {
+  gap: 6px;
+}
+.trendLegend b {
+  color: var(--text);
+  font-weight: 550;
+}
+.trendLegend .trendMedian {
+  width: 18px;
+}
+.trendLegend .trendProblem {
+  width: 7px;
+  height: 7px;
+}
+.trendTooltip {
+  z-index: 2;
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  width: 190px;
+  padding: 11px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  box-shadow: 0 4px 16px #0002;
+}
+.trendTooltip > b,
+.trendTooltip div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.trendTooltip b {
+  font-weight: 600;
+}
+.trendTooltip time {
+  display: block;
+  color: var(--mid);
+  margin: 2px 0 7px;
+}
+.trendTooltip div {
+  padding-top: 3px;
+}
+.trendTooltip .trendVersion {
+  color: var(--purple);
+}
+@container (max-width:760px) {
+  .trendCards .trendTrace {
+    display: none;
+  }
+  .trendCards {
+    gap: 6px;
+  }
+  .trendCards button {
+    padding: 8px;
+  }
+}
+@container (max-width:620px) {
+  .trendCards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .trendCards button {
+    padding-block: 6px;
+  }
+  .trendCards strong {
+    font-size: 17px;
+  }
+  .trendLegend .spacer {
+    display: none;
+  }
+  .trendPlot {
+    margin-left: 56px;
+  }
+  .trendTooltip {
+    width: 146px;
+  }
+}

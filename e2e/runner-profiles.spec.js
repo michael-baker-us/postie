@@ -62,14 +62,14 @@ test('saved folder order and history survive reopen and rerun without recording 
   await expect(dialog.locator('tbody tr')).toHaveCount(2)
   await expect(dialog.locator('tbody tr').first()).toContainText('Complete')
   await dialog.screenshot({ path: 'test-results/run-history.png' })
-  await select('Trend metric', 'Run duration')
+  await button('Run duration').click()
   await select('History request', 'Get all products')
-  await select('Trend metric', 'P95 response')
+  await button('P95 response').click()
   await dialog.locator('.trendPlot button').last().click()
   await expect(dialog.locator('tbody tr').last()).toHaveAttribute('aria-selected', 'true')
   await dialog.locator('tbody tr button').first().click()
-  await select('Trend metric', 'Failure rate')
-  await expect(dialog.locator('.trendHeader strong')).toHaveText('0%')
+  await button('Failure rate').click()
+  await expect(button('Failure rate').locator('strong')).toHaveText('0%')
   await button('Back').click()
   await button('Configure run').click()
   await field('Iterations').fill('3')
@@ -256,4 +256,87 @@ test('compare any two recorded collections, including changes outside the select
   await button('Run history').click()
   await button('Compare runs').click()
   await expect(dialog).toContainText('Browse products')
+})
+
+test('history charts link spikes, collection changes and missing timings to recorded runs', async ({
+  page,
+}) => {
+  const { dialog, button, select, save } = await open(page)
+  await select('Collection', 'Storefront API')
+  await select('Folder', 'Products')
+  await save('Chart inspection')
+  const runs = Array.from({ length: 100 }, (_, i) => {
+    const total = {
+      average: 31 + i,
+      p95: 54 + i,
+      failures: i === 1 ? 1 : 0,
+      failureRate: i === 1 ? 2.5 : 0,
+      count: 40,
+      passed: 39,
+      tests: 40,
+    }
+    return {
+      start: Date.now() - i * 60000,
+      duration: 5500 + i * 20,
+      state: i === 1 ? 'Failed' : 'Complete',
+      iterations: 10,
+      total,
+      version: i > 1 ? 'old' : 'new',
+      tree: [],
+      requests: i === 1 ? {} : { 'list-products': total },
+    }
+  })
+  let history = runs.slice(0, 1)
+  await page.route('**/api/runner', (r) => r.fulfill({ json: history }))
+  await button('Run history').click()
+  await expect(dialog.locator('.trendLegend')).toContainText('First run recorded')
+  await expect(dialog.locator('.trendMedian')).toHaveCount(0)
+  await button('Back').click()
+  history = runs
+  await button('Run history').click()
+  const plot = dialog.locator('.trendPlot')
+  const points = plot.getByRole('button')
+  await expect(points).toHaveCount(100)
+  await expect(dialog.locator('.trendLegend')).toContainText('Median 80.5 ms')
+  await page.setViewportSize({ width: 390, height: 720 })
+  await points.first().hover()
+  await expect(plot.getByRole('tooltip')).toContainText('Run #100')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await points.nth(1).hover()
+  const tip = plot.getByRole('tooltip')
+  await expect(tip).toContainText('Run #99')
+  await expect(tip).toContainText('Failed requests1 / 40')
+  await expect(tip).toContainText('Collection changed')
+  await expect(points.first()).toHaveAttribute('aria-pressed', 'true')
+  await points.nth(1).click()
+  await expect(dialog.locator('.trendHeader')).toContainText('Run #99')
+  await expect(button('Failure rate')).toContainText('2.5 pp')
+  await points.nth(1).press('ArrowLeft')
+  await expect(points.nth(2)).toBeFocused()
+  await expect(dialog.locator('tr[aria-selected=true]')).toContainText('#98')
+  await points.nth(2).press('ArrowRight')
+  await expect(points.nth(1)).toBeFocused()
+  await expect(tip).toHaveCount(0)
+  await button('Failure rate').click()
+  await expect(dialog.locator('tr[aria-selected=true] td').nth(7)).toHaveText('2.5%')
+  await button('Avg. response').click()
+  await points.last().click()
+  await expect(dialog.locator('tbody tr').last()).toBeInViewport()
+  await select('History range', 'Last 10 runs')
+  await expect(points).toHaveCount(10)
+  await expect(dialog.locator('tbody tr')).toHaveCount(10)
+  await expect(dialog.locator('.trendHeader')).toContainText('Run #100')
+  await expect(dialog.locator('.trendLegend')).toContainText('Median 35.5 ms')
+  await select('History range', 'Last 25 runs')
+  await expect(points).toHaveCount(25)
+  await select('History request', 'Get all products')
+  await expect(button('Run duration')).toHaveCount(0)
+  await points.nth(1).click()
+  await expect(button('Avg. response')).toContainText('No data')
+  await expect(plot.locator('.trendPoint')).toHaveCount(24)
+  await expect(plot.locator('.trendGuide .trendProblem')).toHaveCount(1)
+  await button('Compare runs').click()
+  await expect(dialog.getByLabel('Compare to')).toContainText('#99')
+  await button('Run history').click()
+  await expect(points.nth(1)).toHaveAttribute('aria-pressed', 'true')
 })

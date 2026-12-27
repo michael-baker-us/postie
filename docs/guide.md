@@ -57,9 +57,13 @@ Postie saves one `runs/*.run.yaml` file per configuration in the workspace. It r
 
 **Record history** is off by default. Turn it on for a saved configuration to record the next run and any reruns. Postie remembers that choice in this browser for the current workspace. Save configuration changes before recording, or turn recording off for a one-off experiment.
 
-Open **Run history** from setup or the results. Pick a chart point or table row to compare it with the preceding recorded run. Filter by request to isolate a slow endpoint. This example uses the local demo with simulated network delays.
+Open **Run history** from setup or the results. Select a metric card to chart it and highlight its column in the table. Hover to preview a run, then click the chart or a table row to select it. Use the left and right arrow keys on the chart to move between runs.
 
-![Twelve recorded demo runs, with response times peaking at 143 ms before settling to 74 ms.](images/run-history.png)
+![Twelve simulated product lookups. Average response time peaked at 143 ms on run 8 and settled to 74 ms on run 12.](images/run-history.png)
+
+The dashed line marks the median for the visible runs. Red dots mark failed or interrupted runs. Diamonds flag collection changes since the preceding run. In this example, run 8 failed and took 143 ms on average. Select it to see how much slower it was than run 7, or choose **Compare runs** to inspect the collection snapshots.
+
+Filter by request to isolate an endpoint. As history grows, switch between all recorded runs and the last 10 or 25. Each point represents one run, regardless of the time between runs.
 
 - **Avg. response** and **P95 response** use measured response times. P95 is the smallest time at or below which at least 95% of the measurements fall. Missing timings appear as gaps.
 - **Failure rate** counts requests with a runtime error, an HTTP status of 400 or higher, or a failed test. Each request counts at most once. Skipped requests are excluded. Changes are measured in percentage points (pp).

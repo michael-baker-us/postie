@@ -1,27 +1,11 @@
 import { ArrowLeft, ChartNoAxesCombined, GitCompareArrows, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Info } from '../model'
-import { Dropdown } from '../ui/Dropdown'
-import { elapsed } from './metrics'
+import { Dropdown, folderOption } from '../ui/Dropdown'
+import { RunTrends } from './RunTrends'
+import { format, historyRows, type Metric } from './trends'
 import { resolveVersions, type ComparableRun, type HistoryRun } from './changes'
 import { RunComparison } from './RunComparison'
-
-const metrics = {
-  average: 'Avg. response',
-  p95: 'P95 response',
-  failureRate: 'Failure rate',
-  duration: 'Run duration',
-}
-type Metric = keyof typeof metrics
-const date = (run: HistoryRun) => new Date(run.start).toLocaleString()
-const format = (value: number | null, key: Metric) =>
-  value === null
-    ? '–'
-    : key === 'failureRate'
-      ? value + '%'
-      : key === 'duration'
-        ? elapsed(value)
-        : value + ' ms'
 
 type Props = {
   name: string
@@ -38,6 +22,12 @@ export function RunHistory({ name, requests, load, back }: Props) {
   const [metric, setMetric] = useState<Metric>('average')
   const [comparing, setComparing] = useState(false)
   const [index, setIndex] = useState(0)
+  const [limit, setLimit] = useState(100)
+  const table = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = table.current?.querySelector('tr[aria-selected="true"]')
+    row?.scrollIntoView({ block: 'nearest' })
+  }, [index, comparing])
   async function refresh(clear: boolean) {
     setConfirm(false)
     setError('')
@@ -57,23 +47,11 @@ export function RunHistory({ name, requests, load, back }: Props) {
     const pair = Math.min(comparable.length - 2, Math.max(0, selected))
     return <RunComparison runs={comparable} index={pair} name={name} back={() => setComparing(false)} />
   }
-  const data = (runs ?? []).map((run) => {
-    const stats = request ? run.requests[request] : run.total
-    const value = metric === 'duration' ? run.duration : (stats?.[metric] ?? null)
-    return { run, stats, value }
-  })
-  const names = new Map(
-    requests.map(({ node, parents }) => [node.id, [...parents, node].map((n) => n.name).join(' / ')]),
-  )
+  const data = historyRows(runs ?? [], request)
+  const visible = data.slice(0, limit)
+  const names = new Map(requests.map(folderOption))
   const ids = [...new Set(data.flatMap(({ run }) => Object.keys(run.requests)))]
-  const max = metric === 'failureRate' ? 100 : Math.max(1, ...data.map((d) => d.value ?? 0))
-  const x = (i: number) => (data.length === 1 ? 50 : 100 - (100 * i) / (data.length - 1))
-  const y = (value: number) => 100 - (100 * value) / max
   const current = data[index]
-  const delta =
-    current?.value != null && data[index + 1]?.value != null
-      ? current.value - data[index + 1].value!
-      : null
   return (
     <div className="runHistory">
       <div className="profileBar">
@@ -121,17 +99,11 @@ export function RunHistory({ name, requests, load, back }: Props) {
         <>
           <div className="trendHeader">
             <div>
-              <strong>{format(current.value, metric)}</strong>
-              {delta !== null && (
-                <span className={delta > 0 ? 'DELETE' : delta < 0 ? 'GET' : ''}>
-                  {delta > 0 ? '+' : ''}
-                  {metric === 'failureRate' ? Number(delta.toFixed(1)) + ' pp' : delta + ' ms'} vs
-                  previous
-                </span>
-              )}
-              <small>
-                {date(current.run)} · {current.run.state}
-              </small>
+              <b>Run #{current.number}</b>
+              <span className={'trendStatus ' + (current.run.state === 'Complete' ? 'GET' : 'DELETE')}>
+                {current.run.state}
+              </span>
+              <time>{current.date}</time>
             </div>
             <Dropdown
               label="History request"
@@ -145,60 +117,32 @@ export function RunHistory({ name, requests, load, back }: Props) {
                 if (id && metric === 'duration') setMetric('average')
               }}
             />
-            <Dropdown
-              label="Trend metric"
-              options={Object.entries(metrics).filter(([key]) => !request || key !== 'duration')}
-              value={metric}
-              change={(key) => setMetric(key as Metric)}
-            />
-          </div>
-          <div className="trendPlot" role="group" aria-label={metrics[metric] + ' over time'}>
-            {[0, 0.5, 1].map((step) => (
-              <div className="trendGrid" key={step} style={{ bottom: step * 100 + '%' }}>
-                <span>{format(max * step, metric)}</span>
-              </div>
-            ))}
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <path
-                d={data
-                  .map(({ value }, i) =>
-                    value === null
-                      ? ''
-                      : (data[i - 1]?.value == null ? 'M' : 'L') + x(i) + ' ' + y(value),
-                  )
-                  .join(' ')}
-                vectorEffect="non-scaling-stroke"
-                stroke="currentColor"
-                strokeWidth="2"
-                fill="none"
+            {data.length > 10 && (
+              <Dropdown
+                label="History range"
+                options={[
+                  ['100', 'All ' + data.length + ' runs'],
+                  ...[10, 25]
+                    .filter((n) => n < data.length)
+                    .map((n): [string, string] => [String(n), 'Last ' + n + ' runs']),
+                ]}
+                value={String(limit)}
+                change={(value) => {
+                  setLimit(Number(value))
+                  if (index >= Number(value)) setIndex(0)
+                }}
               />
-            </svg>
-            {data.map(
-              ({ value, run }, i) =>
-                value !== null && (
-                  <button
-                    key={i}
-                    style={{ left: x(i) + '%', top: y(value) + '%' }}
-                    aria-pressed={index === i}
-                    aria-label={date(run) + ' · ' + format(value, metric)}
-                    data-tip=""
-                    onClick={() => setIndex(i)}
-                    onFocus={() => setIndex(i)}
-                  />
-                ),
-            )}
-            {data.every((d) => d.value === null) && (
-              <span className="trendMissing">No measurements</span>
             )}
           </div>
-          <div className="trendLegend">
-            <span>{data.length > 1 ? 'Oldest' : 'First run'}</span>
-            <span>
-              {metrics[metric]} · {data.length} of 100 local runs
-            </span>
-            <span>{data.length > 1 && 'Latest'}</span>
-          </div>
-          <div className="historyTable scroll">
+          <RunTrends
+            rows={visible}
+            index={index}
+            select={setIndex}
+            metric={metric}
+            change={setMetric}
+            scoped={!!request}
+          />
+          <div ref={table} className="historyTable scroll" data-metric={metric}>
             <table>
               <thead>
                 <tr>
@@ -209,16 +153,19 @@ export function RunHistory({ name, requests, load, back }: Props) {
                   <th>Requests</th>
                   <th>Avg.</th>
                   <th>P95</th>
-                  <th>Failed</th>
+                  <th>{metric === 'failureRate' ? 'Failure rate' : 'Failed'}</th>
                   <th>Passed tests</th>
                   <th>Duration</th>
                 </tr>
               </thead>
               <tbody>
-                {data.map(({ run, stats }, i) => (
-                  <tr key={i} aria-selected={index === i} onClick={() => setIndex(i)}>
+                {visible.map(({ run, stats, date, number, changed }, i) => (
+                  <tr key={number} aria-selected={index === i} onClick={() => setIndex(i)}>
                     <td>
-                      <button onClick={() => setIndex(i)}>{date(run)}</button>
+                      <button onClick={() => setIndex(i)}>
+                        <span>#{number}</span>
+                        {date}
+                      </button>
                     </td>
                     <td className="versionCell">
                       {!run.tree ? (
@@ -227,11 +174,11 @@ export function RunHistory({ name, requests, load, back }: Props) {
                         'Baseline'
                       ) : (
                         <button
-                          className={run.version === runs[i + 1].version ? '' : 'versionChanged'}
+                          className={changed ? 'versionChanged' : ''}
                           data-tip="Compare the collection with the previous run"
                           onClick={() => setComparing(true)}
                         >
-                          {run.version === runs[i + 1].version ? 'Unchanged' : 'Changed'}
+                          {changed ? 'Changed' : 'Unchanged'}
                         </button>
                       )}
                     </td>
@@ -240,9 +187,13 @@ export function RunHistory({ name, requests, load, back }: Props) {
                     <td>{stats?.count ?? '–'}</td>
                     <td>{format(stats?.average ?? null, 'average')}</td>
                     <td>{format(stats?.p95 ?? null, 'p95')}</td>
-                    <td>{stats?.failures ?? '–'}</td>
+                    <td>
+                      {metric === 'failureRate'
+                        ? format(stats?.failureRate ?? null, 'failureRate')
+                        : (stats?.failures ?? '–')}
+                    </td>
                     <td>{stats?.tests ? stats.passed + ' / ' + stats.tests : '–'}</td>
-                    <td>{elapsed(run.duration)}</td>
+                    <td>{format(run.duration, 'duration')}</td>
                   </tr>
                 ))}
               </tbody>
