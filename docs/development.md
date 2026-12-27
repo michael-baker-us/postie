@@ -19,6 +19,7 @@ Use Node.js 22.13 or newer. Run `npm ci` once, then `npm run dev` to serve the a
 | `src/ui/` | Shared controls, menus, and tooltips |
 | `src/styles/` | Feature styles in the order defined by `src/style.css`. The theme picker module loads the color palettes separately. |
 | `server/` | Local HTTP server, file storage, runner profiles and history, request worker, and Newman CLI |
+| `demo/` | Browser-only sample API, temporary workspace and Pages smoke tests |
 | `tests/`, `e2e/`, `scripts/` | Node tests, Playwright tests, and coverage tooling |
 
 ## Verification
@@ -26,11 +27,18 @@ Use Node.js 22.13 or newer. Run `npm ci` once, then `npm run dev` to serve the a
 ```sh
 npm test
 npm run test:ui
+npm run test:demo
 ```
 
 The Node suite tests the client modules, HTTP server, request worker, file storage, and Newman CLI. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.
 
-GitHub Actions runs both suites on pushes to `main` and on pull requests. It also checks the license files in the build. When updating Lucide, compare its installed license with [the copy that accompanies the screenshots](licenses/lucide.txt) and update the copy if needed.
+GitHub Actions runs the tests on pushes to `main` and on pull requests. It also checks the license files in the build. When updating Lucide, compare its installed license with [the copy that accompanies the screenshots](licenses/lucide.txt) and update the copy if needed.
+
+### Browser demo
+
+`npm run build:demo` builds the same editor with an in-memory workspace and the sample data from `server/demo.js`. Preview it with `npx vite preview --outDir dist-demo --base /postie/`. Add `#tour` to the URL to open the guide. `npm run test:demo` verifies the built site under this subpath.
+
+After checks pass on `main`, GitHub Actions publishes only `dist-demo/` to GitHub Pages. The local workspace and Node server stay out of the published site.
 
 ### Coverage
 

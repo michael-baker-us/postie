@@ -1,5 +1,6 @@
 import { ArrowDownToLine, Box, Check, ChevronsDownUp, Folder, Globe, Layers, Plus } from 'lucide-react'
 import { CodeSnippet } from '../editor/CodeSnippet'
+import { isDemo } from '../api'
 import type { Requests } from '../editor/useRequests'
 import { Runner } from '../runner/Runner'
 import { cmd } from '../ui/ControlTooltip'
@@ -104,6 +105,26 @@ function DialogContent({
   const { dialog, close, action, target, importFiles } = actions
   const { config, theme } = settings
   const { busy, execute, results, cookies } = requests
+  if (isDemo && ['import', 'export', 'workspace', 'local'].includes(dialog))
+    return (
+      <div className="form">
+        <strong>Temporary demo workspace</strong>
+        <p>
+          Try the sample API, capture variables and run collections in this tab. Reload to start over.
+        </p>
+        <p>
+          Use the local app for real HTTP requests, scripts, file imports and exports, and workspaces on
+          disk.
+        </p>
+        <a
+          href="https://github.com/michael-baker-us/postie#quick-start"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Run Postie locally ↗
+        </a>
+      </div>
+    )
   switch (dialog) {
     case 'import':
       return <Importer importFiles={importFiles} />

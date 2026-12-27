@@ -18,6 +18,8 @@ run(['--test', 'tests/*.test.js'], {
   POSTIE_COVERAGE: '1',
   NODE_OPTIONS: [process.env.NODE_OPTIONS, '--import=' + hook].filter(Boolean).join(' '),
 })
-run([fileURLToPath(import.meta.resolve('@playwright/test/cli')), 'test'], { POSTIE_COVERAGE: '1' })
+const playwright = fileURLToPath(import.meta.resolve('@playwright/test/cli'))
+run([playwright, 'test'], { POSTIE_COVERAGE: '1' })
+run([playwright, 'test', '--config', 'demo/playwright.config.js'], { POSTIE_COVERAGE: '1' })
 await import('./report.js')
 rmSync('coverage/raw', { recursive: true, force: true })

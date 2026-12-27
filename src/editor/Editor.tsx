@@ -66,6 +66,7 @@ export function Editor({
           {tabs.map((name) => (
             <button
               key={name}
+              data-tour-tab={name}
               data-tip={name === 'Settings' ? 'Request settings' : undefined}
               onClick={() => setTab(name)}
               className={tab === name ? 'active' : ''}

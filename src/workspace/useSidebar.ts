@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isDemo } from '../api'
 import type { Entry, Info } from '../model'
 import { read, useLocal, useStoredState } from '../preferences'
 import type { TabStatus } from './CollectionFilters'
@@ -38,6 +39,7 @@ export function useSidebar(pref: (key: string) => string, folders: Info[]) {
     expand((old) => [...new Set([...old, ...path.map((n) => n.id)])])
   }
   const [sidebarMode, setSidebarMode] = useStoredState<SidebarMode>('sidebar', () => {
+    if (isDemo && window.innerWidth < 700) return 'hidden'
     const saved = read<SidebarMode | boolean>('sidebar', 'full')
     // The previous collapsed setting left the navigation rail visible.
     if (saved === false || saved === 'rail') return 'rail'

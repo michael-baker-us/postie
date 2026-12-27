@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { Requests } from '../editor/useRequests'
 import type { WorkspaceState } from '../workspace/useWorkspace'
 import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
@@ -11,7 +11,8 @@ export function useShortcuts(
   historyBlocked: boolean,
 ) {
   const footer = useRef<HTMLElement>(null)
-  useEffect(() => {
+  // Make shortcuts available on the first paint, even while the example response loads.
+  useLayoutEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || changes.pending === 'restore') return
       if (e.key === 'Escape') {

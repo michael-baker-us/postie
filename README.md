@@ -2,7 +2,11 @@
 
 **Just another HTTP client.** The sign-up flow is particularly fast. There isn’t one.
 
-Postie runs locally in your browser, with no cloud sync. Postman inspired the editor and collection runner. Bruno inspired the Git workflow. Each request lives in its own YAML file, so changing one URL makes a one-line diff.
+Postie runs locally, with no cloud sync. Postman inspired the editor and collection runner. Bruno inspired the Git workflow. Each request lives in its own YAML file, so changing one URL makes a one-line diff.
+
+**[Try Postie in your browser](https://michael-baker-us.github.io/postie/)** · **[Take the guided tour](https://michael-baker-us.github.io/postie/#tour)**
+
+The demo uses a simulated API. Try sending requests, capturing values and running a collection. Changes reset on reload. Run locally for real HTTP requests, custom scripts and files on disk.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
@@ -20,9 +24,7 @@ npm run build
 npm start
 ```
 
-Open [Postie](http://127.0.0.1:3210) or [browse the interactive tour](http://127.0.0.1:3210/tour/). To skip setup, open `docs/tour/index.html` in your browser.
-
-Try **Storefront API → Products → Get all products → Send**. The sample API runs locally. You can also import Postman v2 collections and environments.
+Open [Postie](http://127.0.0.1:3210) and select **Tour** in the header, or try **Storefront API → Products → Get all products → Send**. You can also import Postman v2 collections and environments.
 
 ## Things to try
 

@@ -1,5 +1,7 @@
 import type { Execution, Result, Row } from './model'
 
+export const isDemo = import.meta.env.MODE === 'demo'
+
 export function download(name: string, content: string | Blob) {
   const a = document.createElement('a')
   const blob = typeof content === 'string' ? new Blob([content], { type: 'text/plain' }) : content
@@ -19,6 +21,7 @@ async function post(action: string, data: unknown, signal?: AbortSignal) {
   return response
 }
 export async function api(action: string, data: unknown = {}) {
+  if (isDemo) return (await import('../demo/workspace')).demoApi(action, data)
   return (await post(action, data)).json()
 }
 export async function run(
@@ -26,6 +29,7 @@ export async function run(
   signal: AbortSignal,
   report: (r: Result) => void,
 ): Promise<{ values: Row[]; variables: Row[]; cookies: unknown }> {
+  if (isDemo) return (await import('../demo/requests')).simulate(input, signal, report)
   const response = await post(input ? 'run' : 'example', input, signal)
   const prefix = Number(response.headers.get('X-Postie-Metadata-Length'))
   if (input?.download && prefix) {

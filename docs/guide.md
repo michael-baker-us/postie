@@ -27,7 +27,13 @@ Open [Postie](http://127.0.0.1:3210). A local Node process serves the interface,
 POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 ```
 
-Explore the [interactive tour](http://127.0.0.1:3210/tour/) while Postie is running, or open `docs/tour/index.html` directly in your browser from a local checkout. Choose **All demos** to browse by task. Each clip stops on the result. Select **Replay** to watch again, swipe or use the arrow keys to move on.
+## Explore Postie
+
+Select **Tour** in the header to highlight controls in your own workspace. Try a control, then close its dialog to resume the guide. Use **All steps** to jump to a feature or **Esc** to leave. The tour never sends a request for you.
+
+The [browser demo](https://michael-baker-us.github.io/postie/#tour) runs without installation. It simulates the sample API and its built-in checks. URLs you enter aren't contacted, custom scripts don't execute, and workspace edits and runner history last until you reload. Use sample data here and keep credentials in your local app.
+
+For short recordings of individual features, open `docs/tour/index.html` from a checkout and choose **All demos**.
 
 ## Local workspaces
 

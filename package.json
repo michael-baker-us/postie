@@ -10,9 +10,11 @@
   "scripts": {
     "dev": "node server/index.js --dev",
     "build": "tsc --noEmit && vite build",
+    "build:demo": "tsc --noEmit && vite build --mode demo --base ./ --outDir dist-demo",
     "start": "node server/index.js",
     "test": "node --test tests/*.test.js",
     "test:ui": "npm run build && playwright test",
+    "test:demo": "npm run build:demo && playwright test --config demo/playwright.config.js",
     "newman": "node server/cli.js run",
     "export": "node server/cli.js export",
     "coverage": "node scripts/coverage.js"

@@ -2,6 +2,7 @@ import {
   ALargeSmall,
   ArrowDownToLine,
   ChevronDown,
+  Compass,
   FolderOpen,
   HardDrive,
   Keyboard,
@@ -12,6 +13,7 @@ import {
   SquareTerminal,
 } from 'lucide-react'
 import { SplitControls } from '../editor/SplitControls'
+import { isDemo } from '../api'
 import type { Action } from '../model'
 import { cmd, mod } from '../ui/ControlTooltip'
 import type { Popup } from '../ui/Popover'
@@ -22,6 +24,8 @@ import { ThemeButtons } from './Themes'
 import type { AppSettings } from './useSettings'
 
 export function Header({
+  tour,
+  toggleTour,
   workspaceName,
   popup,
   changes,
@@ -29,6 +33,8 @@ export function Header({
   action,
   theme,
 }: {
+  tour: boolean
+  toggleTour: () => void
   workspaceName: string
   popup: Popup
   changes: WorkspaceState['changes']
@@ -39,7 +45,7 @@ export function Header({
   return (
     <header>
       <div className="brand">
-        <img src="/postie.svg" />
+        <img src={import.meta.env.BASE_URL + 'postie.svg'} />
         Postie
       </div>
       <div className="vr" />
@@ -75,6 +81,15 @@ export function Header({
         <kbd>{cmd} K</kbd>
       </button>
       <div className="spacer" />
+      <button
+        className="tourTrigger"
+        data-tip=""
+        aria-label="Guided tour"
+        aria-expanded={tour}
+        onClick={toggleTour}
+      >
+        <Compass size={16} /> <span>Tour</span>
+      </button>
       <button className="runner" onClick={() => action('run')}>
         <Play size={15} />
         Runner
@@ -135,7 +150,11 @@ export function Footer({
       <div className="spacer" />
       <SplitControls layout={layout} manual={manual} toggleLayout={toggleLayout} />
       <div className="vr" />
-      <FooterButton shortcut="workspace" label="Local only" {...popup('local')}>
+      <FooterButton
+        shortcut="workspace"
+        label={isDemo ? 'Browser demo' : 'Local only'}
+        {...popup('local')}
+      >
         <HardDrive size={16} className="localStatus" />
       </FooterButton>
       <div className="vr" />

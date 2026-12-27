@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { api } from './api'
+import { api, isDemo } from './api'
 import { App } from './app/App'
 import type { Session } from './app/session'
 import type { Workspace } from './model'
@@ -14,6 +14,7 @@ function WorkspaceHost({ initial }: { initial: Workspace }) {
   })
   const id = current.workspace.workspaceId
   useEffect(() => {
+    if (isDemo) return
     localStorage.setItem('postie.workspace', JSON.stringify(id))
     sessionStorage.setItem('postie.workspace', id)
   }, [id])
@@ -61,4 +62,6 @@ async function openWorkspace(workspaceId: string) {
     )
   }
 }
-void openWorkspace(sessionStorage.getItem('postie.workspace') || read('workspace', 'default'))
+void openWorkspace(
+  isDemo ? 'default' : sessionStorage.getItem('postie.workspace') || read('workspace', 'default'),
+)

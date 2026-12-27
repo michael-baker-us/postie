@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { api } from '../api'
+import { api, isDemo } from '../api'
 import { flatten, newRequest, type Action, type Entry, type Info, type Workspace } from '../model'
 import { sameEntry } from './drafts'
 import { moveTreeItem, type TreeDrop } from './treeDrag'
@@ -139,7 +139,7 @@ export function useWorkspaceActions(
       Object.assign(saved, { ...entry, item: saved.item })
       await persist(next, { label: 'save ' + entry.name, save: entry.id, scope: entry.id })
       variables.current.delete(entry.id)
-      message('Saved to local files')
+      message(isDemo ? 'Saved until you reload the demo' : 'Saved to local files')
     } catch (e) {
       message(String(e))
     } finally {

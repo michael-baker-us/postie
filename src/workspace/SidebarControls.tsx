@@ -48,6 +48,7 @@ export function FooterButton({
   return (
     <div className="footerButton">
       <button
+        data-footer={shortcut}
         className={active ? 'active' : undefined}
         aria-label={label}
         aria-keyshortcuts={footerShortcuts[shortcut].aria}

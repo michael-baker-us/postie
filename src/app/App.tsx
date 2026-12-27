@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { isDemo } from '../api'
 import { CaptureForm } from '../capture/Capture'
 import { useCapture } from '../capture/useCapture'
 import { Editor } from '../editor/Editor'
@@ -16,6 +17,7 @@ import { useWorkspaceActions } from '../workspace/useWorkspaceActions'
 import { Footer, Header } from './AppChrome'
 import { AppDialogs } from './AppDialogs'
 import { ConsolePanel } from './ConsolePanel'
+import { GuidedTour } from './GuidedTour'
 import type { AppProps } from './session'
 import { useSettings } from './useSettings'
 import { useShortcuts } from './useShortcuts'
@@ -24,6 +26,7 @@ export function App(props: AppProps) {
   const { initial, session, switchTo } = props
   const tabStrip = useRef<HTMLDivElement>(null)
   const [dialog, dialogSet] = useState('')
+  const [tour, setTour] = useState(location.hash === '#tour')
   const [toast, notify] = useState('')
   const timer = useRef<number>(0)
   const [running, setRunning] = useState(false)
@@ -93,8 +96,22 @@ export function App(props: AppProps) {
       inert={changes.pending === 'restore'}
     >
       <ControlTooltip />
-
+      {isDemo && (
+        <div className="demoNotice">
+          <strong>Browser demo</strong>
+          <span>Sample requests only. Custom scripts are off. Changes reset on reload.</span>
+          <a
+            href="https://github.com/michael-baker-us/postie#quick-start"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Run locally ↗
+          </a>
+        </div>
+      )}
       <Header
+        tour={tour}
+        toggleTour={() => setTour(!tour)}
         workspaceName={workspaceName}
         popup={popup}
         changes={changes}
@@ -116,6 +133,7 @@ export function App(props: AppProps) {
           open={(id, browse) => {
             if (!browse) keepOpen(id)
             open(id, { browse })
+            if (isDemo && window.innerWidth < 700) navigation.setSidebarMode('hidden')
           }}
           action={action}
           more={popup('more')}
@@ -169,7 +187,7 @@ export function App(props: AppProps) {
             </VariableProvider>
           ) : (
             <div className="empty">
-              <img width={52} src="/postie.svg" />
+              <img width={52} src={import.meta.env.BASE_URL + 'postie.svg'} />
               <h2>Postie</h2>
               <button className="solid" onClick={() => action('scratch')}>
                 <Plus /> New request
@@ -212,6 +230,7 @@ export function App(props: AppProps) {
       )}
 
       <Footer footer={footer} navigation={navigation} tabs={tabs} settings={settings} popup={popup} />
+      {tour && <GuidedTour paused={!!dialog} close={() => setTour(false)} />}
       <AppDialogs
         workspace={workspace}
         actions={actions}
