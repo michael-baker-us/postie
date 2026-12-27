@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 
 // Scale Postie's design dimensions with the root font size. Pointer positions,
@@ -32,6 +33,25 @@ export default {
         return { code: result.code, map: result.map }
       },
     },
+    // Vite collects JavaScript notices. The fonts enter the build through CSS.
+    {
+      name: 'postie-licenses',
+      apply: 'build',
+      generateBundle() {
+        const files = {
+          'LICENSE.txt': 'LICENSE',
+          'Inter-OFL.txt': 'node_modules/@fontsource-variable/inter/LICENSE',
+          'JetBrains-Mono-OFL.txt': 'node_modules/@fontsource-variable/jetbrains-mono/LICENSE',
+        }
+        for (const [name, file] of Object.entries(files)) {
+          this.emitFile({
+            type: 'asset',
+            fileName: 'assets/' + name,
+            source: readFileSync(new URL(file, import.meta.url)),
+          })
+        }
+      },
+    },
     react(),
   ],
   css: { postcss: { plugins: [appUnits] } },
@@ -50,6 +70,7 @@ export default {
     },
   },
   build: {
+    license: { fileName: 'assets/THIRD_PARTY_LICENSES.md' },
     rollupOptions: {
       output: {
         manualChunks(id) {

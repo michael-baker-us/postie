@@ -30,6 +30,8 @@ npm run test:ui
 
 The Node suite tests the client modules, HTTP server, request worker, file storage, and Newman CLI. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.
 
+GitHub Actions runs both suites on pushes to `main` and on pull requests. It also checks the license files in the build. When updating Lucide, compare its installed license with [the copy that accompanies the screenshots](licenses/lucide.txt) and update the copy if needed.
+
 ### Coverage
 
 Run `npm run coverage` to test both suites with instrumentation. Open `coverage/index.html` for the per-file results or use `coverage/coverage-summary.json` for automation. This run uses the Vite development server and leaves the production build untouched.

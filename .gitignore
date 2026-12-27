@@ -1,13 +1,30 @@
 node_modules/
 dist/
 .DS_Store
-.env
-workspace/environments/
-workspace/.local/
 *.tmp
+*.log
+
+# Machine-local settings, credentials and exports
+.npmrc
+.netrc
+*.har
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.environment.json
+*.environment.yaml
+*.environment.yml
+*.postie_environment.json
+*.postman_environment.json
+workspace/**/environments/
+workspace/**/.local/
+/newman/
+/postie-source.zip
 
 test-results/
 playwright-report/
-
-/newman/
 /coverage/

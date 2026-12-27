@@ -44,22 +44,31 @@ Open [Postie at 127.0.0.1:3210](http://127.0.0.1:3210). A local Node process ser
 
 | Feature | Postie | Postman | Bruno |
 | --- | :---: | :---: | :---: |
+| Cost | [Free & open source (MIT)](LICENSE) | [Free & paid plans](https://www.postman.com/pricing/) | [Free & open source](https://github.com/usebruno/bruno) + [paid plans](https://www.usebruno.com/pricing) |
 | HTTP requests | ✓ | ✓ | ✓ |
 | Collections & environments | ✓ | ✓ | ✓ |
 | JavaScript tests & scripts | ✓ | ✓ | ✓ |
 | Response variables | ✓ | ✓ | ✓ |
 | Collection runner | ✓ | ✓ | ✓ |
-| Collections without an account | ✓ | [Sign-in required](https://learning.postman.com/docs/getting-started/basics/using-api-client/) | [✓](https://docs.usebruno.com/introduction/getting-started) |
-| Runner data files in the app | [CSV, JSON](docs/guide.md#runner-data-files) | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON](https://docs.usebruno.com/get-started/bruno-basics/run-a-collection) |
+| Collections without sign-in (app) | ✓ | [Sign-in required](https://learning.postman.com/docs/getting-started/basics/using-api-client/) | [✓](https://docs.usebruno.com/introduction/getting-started) |
+| Runner data files in the app | [CSV, JSON (free)](docs/guide.md#runner-data-files) | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON (paid)](https://docs.usebruno.com/get-started/bruno-basics/run-a-collection) |
 | Collection files in Git | [YAML](#what-goes-into-git) | [v3 YAML](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [YAML, `.bru`](https://docs.usebruno.com/bru-lang/language) |
 | CLI | [Newman](#4-take-it-to-the-terminal) | [Postman CLI, Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [Bruno CLI](https://docs.usebruno.com/bru-cli/quick-start) |
 
 ### Where Postie stands out
 
-- **Small Git diffs.** One file per request. Run your `pm.*` tests in Newman without a manual export.
-- **[Conditional capture](#1-find-the-right-id).** Match a product by category and price, preview its ID, and reuse it in the next request.
-- **[Flexible runs](docs/guide.md#run-order).** Drag folders into a temporary run order and keep response bodies only for failures.
-- **[Workspace shortcuts](docs/guide.md#footer-controls).** Find pinned tabs with unsaved edits, group tabs by folder, and toggle between 50/50 and your custom split.
+#### Coming from Postman?
+
+Like Bruno, Postie keeps your [collections on disk](#what-goes-into-git). Save requests, switch environments, and run tests without an account or cloud sync. Each request gets its own YAML file, so changing one URL makes a one-line diff. Bring your `pm.*` scripts and [run them in Newman](#4-take-it-to-the-terminal) without a manual export.
+
+#### Coming from Bruno?
+
+The Git workflow will feel familiar. Here’s what to try in the editor and runner.
+
+- **[Capture the right value](#1-find-the-right-id).** Filter products by category and price, preview the matching ID, and reuse it even when the array changes order.
+- **[Tame the tabs](docs/guide.md#groups-and-pins).** Group requests by folder, pin a whole group, and filter the sidebar to show only unsaved edits.
+- **[Make room for the response](docs/guide.md#split-views-and-console).** Drag the divider all the way over, then toggle between your custom split and 50/50.
+- **[Customize a run](docs/guide.md#run-order).** Drag a folder to run first, keep response bodies only for failures, and leave the saved collection order alone.
 
 ## Postie in motion
 
@@ -154,3 +163,9 @@ Postie [upgrades existing workspaces](docs/guide.md#files-and-git) to YAML autom
 **Environment files are plaintext.** Keep credentials out of tracked requests and scripts. Check ignore rules if you use a custom workspace. Save drafts before reloading, since drafts and responses live in memory.
 
 [Files and Git](docs/guide.md#files-and-git) · [Local workspaces](docs/guide.md#local-workspaces) · [Scope and trust](docs/guide.md#scope-and-trust) · [Repository layout and tests](docs/development.md)
+
+## Project
+
+Postie is free and open source under the [MIT license](LICENSE). [Third-party notices](THIRD_PARTY_NOTICES.md) cover bundled libraries, icons, and fonts.
+
+[Contributing](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Known dependency advisories](SECURITY.md#dependency-review)
