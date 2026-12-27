@@ -131,6 +131,11 @@
   font-size: 12px;
   font-weight: 450;
 }
+.runnerFile .rowCount {
+  margin-left: auto;
+  color: var(--mid);
+  font-weight: 400;
+}
 .fileButton {
   flex: 1;
   justify-content: flex-start;

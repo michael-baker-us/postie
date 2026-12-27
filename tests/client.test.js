@@ -224,3 +224,15 @@ test('browser download releases the temporary URL after the save dialog opens', 
   t.mock.timers.tick(60000)
   assert.deepEqual(revoke.mock.calls[0].arguments, [anchor.href])
 })
+
+test('runner files preserve CSV text and JSON types, including multiline values', async () => {
+  const { parseRunData } = await load('runner/runData.ts')
+  const csv = ' id ,name,note,optional\n007,"Smith, ""Jo""","first\nsecond",\n'
+  assert.deepEqual(await parseRunData('rows.csv', csv), [
+    { id: '007', name: 'Smith, "Jo"', note: 'first\nsecond', optional: '' },
+  ])
+  const rows = [{ id: 7, enabled: false, list: [null, ''], info: { name: 'Jo' } }]
+  assert.deepEqual(await parseRunData('rows.JSON', '\uFEFF' + JSON.stringify(rows)), rows)
+  for (const invalid of ['[]', '[null]', '[[]]', '[1]', '[{},false]'])
+    await assert.rejects(parseRunData('rows.json', invalid), /array of objects/)
+})

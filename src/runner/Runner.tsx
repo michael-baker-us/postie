@@ -14,6 +14,7 @@ import {
 import { Dropdown, folderOption } from '../ui/Dropdown'
 import { NumberField, useNumberField } from '../ui/NumberField'
 import { detailLabels, directions, RunOrder, useRunOrder } from './RunOrder'
+import { parseRunData } from './runData'
 import { RunResults } from './RunResults'
 
 export type Execute = (
@@ -61,19 +62,13 @@ export function Runner({
     setFileError('')
     if (!next) return
     try {
-      const parsed = JSON.parse(await next.text())
-      if (
-        !Array.isArray(parsed) ||
-        !parsed.length ||
-        !parsed.every((r) => r && typeof r === 'object' && !Array.isArray(r))
-      )
-        throw Error()
+      const parsed = await parseRunData(next.name, await next.text())
       if (fileInput.current?.files?.[0] !== next) return
       setData(parsed)
       iterations.edit(String(parsed.length))
-    } catch {
+    } catch (error) {
       if (fileInput.current?.files?.[0] === next)
-        setFileError('Choose a JSON file with a nonempty array of objects.')
+        setFileError(error instanceof Error ? error.message : 'Unable to read the data file.')
     }
   }
   const [results, setResults] = useState<Result[]>([])
@@ -189,13 +184,20 @@ export function Runner({
             <NumberField label="Delay (ms)" field={delay} />
           </div>
           <div className="runnerFile">
-            <span>Data file (JSON array)</span>
+            <div>
+              <span>Data file (CSV or JSON)</span>
+              {data && (
+                <span className="rowCount" role="status">
+                  {data.length} {data.length === 1 ? 'row' : 'rows'}
+                </span>
+              )}
+            </div>
             <input
               ref={fileInput}
               hidden
               type="file"
-              accept=".json"
-              aria-label="Data file (JSON array)"
+              accept=".csv,.json"
+              aria-label="Data file (CSV or JSON)"
               onChange={(e) => loadFile(e.target.files?.[0])}
             />
             <div>

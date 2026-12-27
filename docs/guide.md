@@ -41,7 +41,30 @@ Each browser tab remembers its active workspace. Switching preserves open reques
 
 ## Collection runner
 
-Open **Runner** and choose a **Collection**. Leave **Folder** on **Entire collection** or select a folder to run only its requests and subfolders. Choosing **Run** from the sidebar fills in the selection for you. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
+Open **Runner** and choose a **Collection**. Leave **Folder** on **Entire collection** or select a folder to run only its requests and subfolders. Choosing **Run** from the sidebar fills in the selection for you. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. Click a result to inspect its body and failures.
+
+### Runner data files
+
+In **Runner → Data file**, choose a CSV or JSON file. Postie sets **Iterations** to the number of rows. Each iteration uses the next row for every selected request. **Rerun** reuses the loaded data. Use **Configure run** to replace or remove the file.
+
+Try `{{baseUrl}}/products/{{productId}}` with the Development environment. Both examples fetch products 1 and 2. You can also read the current value in a script with `pm.iterationData.get("productId")`.
+
+**CSV** uses the first row for variable names. Give each column a unique name. Values stay strings, including IDs like `007`.
+
+```csv
+productId
+1
+2
+```
+
+**JSON** takes an array of objects and preserves types such as numbers and booleans.
+
+```json
+[
+  { "productId": 1 },
+  { "productId": 2 }
+]
+```
 
 ### Run order
 

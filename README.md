@@ -50,7 +50,7 @@ Open [Postie at 127.0.0.1:3210](http://127.0.0.1:3210). A local Node process ser
 | Response variables | ✓ | ✓ | ✓ |
 | Collection runner | ✓ | ✓ | ✓ |
 | Collections without an account | ✓ | [Sign-in required](https://learning.postman.com/docs/getting-started/basics/using-api-client/) | [✓](https://docs.usebruno.com/introduction/getting-started) |
-| Runner data files in the app | JSON | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON](https://docs.usebruno.com/get-started/bruno-basics/run-a-collection) |
+| Runner data files in the app | [CSV, JSON](docs/guide.md#runner-data-files) | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON](https://docs.usebruno.com/get-started/bruno-basics/run-a-collection) |
 | Collection files in Git | [YAML](#what-goes-into-git) | [v3 YAML](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [YAML, `.bru`](https://docs.usebruno.com/bru-lang/language) |
 | CLI | [Newman](#4-take-it-to-the-terminal) | [Postman CLI, Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [Bruno CLI](https://docs.usebruno.com/bru-cli/quick-start) |
 
