@@ -99,7 +99,7 @@
 .diffTitles b,
 .diffTitles small {
   flex: none;
-  font-family: JetBrains, monospace;
+  font-family: var(--font-code);
   font-size: 11px;
 }
 .diffTitles small {

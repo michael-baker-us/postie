@@ -115,7 +115,7 @@
   border-radius: 5px;
   width: 100%;
   height: 115px;
-  font-family: JetBrains, monospace;
+  font-family: var(--font-code);
 }
 .auth {
   display: flex;

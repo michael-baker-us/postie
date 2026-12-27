@@ -136,6 +136,7 @@ test('the guide tracks individual footer buttons and the current tab preference'
     'ratio',
     'workspace',
     'shortcuts',
+    'fonts',
     'size',
   ]) {
     const control = page.locator(`footer [data-footer="${name}"]`)

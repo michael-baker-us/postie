@@ -9,9 +9,7 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 4px 14px 10px var(--gap);
-  font:
-    13px Inter,
-    sans-serif;
+  font: 13px var(--font-ui);
 }
 .findInput {
   flex: 1 1 240px;
@@ -34,9 +32,7 @@
   margin: 0 5px;
   height: 100%;
   color: var(--text);
-  font:
-    14px Inter,
-    sans-serif;
+  font: 14px var(--font-ui);
 }
 .findInput button {
   padding: 5px;

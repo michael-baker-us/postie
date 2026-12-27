@@ -3,7 +3,7 @@ import { tooltipDelay, useTooltipDismiss } from '../ui/ControlTooltip'
 
 const mac = navigator.platform.toLowerCase().includes('mac')
 
-function shortcut(key: number | 'T', label: string) {
+function shortcut(key: number | 'T' | 'F', label: string) {
   return {
     label,
     code: typeof key === 'number' ? 'Digit' + key : 'Key' + key,
@@ -24,6 +24,7 @@ export const footerShortcuts = {
   ratio: shortcut(7, 'Switch between 50/50 and previous split'),
   workspace: shortcut(8, 'Local workspace details'),
   shortcuts: shortcut(9, 'Keyboard shortcuts'),
+  fonts: shortcut('F', 'Choose fonts'),
   size: shortcut(0, 'Cycle app size'),
 }
 export type FooterAction = keyof typeof footerShortcuts

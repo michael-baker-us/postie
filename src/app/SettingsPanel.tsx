@@ -24,11 +24,20 @@ export function SettingsPanel({
   return (
     <div className="form">
       {dialog === 'settings' && (
-        <button className="soft themeSetting" onClick={() => dialogSet('themes')}>
-          Color theme
-          <span>{theme.current.name}</span>
-          <ChevronDown size={14} />
-        </button>
+        <>
+          <button className="soft themeSetting" onClick={() => dialogSet('themes')}>
+            Color theme
+            <span>{theme.current.name}</span>
+            <ChevronDown size={14} />
+          </button>
+          <button className="soft themeSetting" onClick={() => dialogSet('fonts')}>
+            Fonts
+            <span>
+              {settings.fonts.names.ui} · {settings.fonts.names.code}
+            </span>
+            <ChevronDown size={14} />
+          </button>
+        </>
       )}
       <TimeoutField value={config.timeout} save={(timeout) => setConfig({ ...config, timeout })} />
       <label className="check">

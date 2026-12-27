@@ -13,6 +13,10 @@ Keep the following files with the browser assets when redistributing a build. `n
 | `THIRD_PARTY_LICENSES.md` | Vite’s notices for bundled JavaScript, including React, CodeMirror, Lezer, Lucide, and csv-parse |
 | `Inter-OFL.txt` | Inter, copyright 2020 The Inter Project Authors, SIL Open Font License 1.1 |
 | `JetBrains-Mono-OFL.txt` | JetBrains Mono, copyright 2020 The JetBrains Mono Project Authors, SIL Open Font License 1.1 |
+| `IBM-Plex-Sans-OFL.txt` | IBM Plex Sans, IBM, SIL Open Font License 1.1 |
+| `Source-Sans-3-OFL.txt` | Source Sans 3, Adobe, SIL Open Font License 1.1 |
+| `Fira-Code-OFL.txt` | Fira Code, The Fira Code Project Authors, SIL Open Font License 1.1 |
+| `Source-Code-Pro-OFL.txt` | Source Code Pro, Adobe, SIL Open Font License 1.1 |
 
 The UI and its screenshots use Lucide icons. The [Lucide and Feather notices](docs/licenses/lucide.txt) accompany the screenshots and tour. Fontsource supplies the locally bundled fonts.
 

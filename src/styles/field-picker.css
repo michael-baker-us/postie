@@ -98,9 +98,7 @@
   height: 39px;
   border-radius: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
-  font:
-    14px JetBrains,
-    monospace;
+  font: 14px var(--font-code);
 }
 .fieldList > button.blue {
   width: 100%;
@@ -158,9 +156,7 @@
 }
 .fieldValue.kind-array,
 .fieldValue.kind-object {
-  font:
-    14px Inter,
-    sans-serif;
+  font: 14px var(--font-ui);
   color: var(--mid);
 }
 .fieldList mark {
@@ -176,9 +172,7 @@
   padding: 3px 8px;
   border-radius: 5px;
   background: color-mix(in srgb, currentColor 8%, transparent);
-  font:
-    500 12px Inter,
-    sans-serif;
+  font: 500 12px var(--font-ui);
 }
 .fieldPicker .pickerSearch,
 .fieldPicker .pickerTools .select {

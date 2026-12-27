@@ -12,6 +12,7 @@ import type { WorkspaceState } from '../workspace/useWorkspace'
 import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
 import { WorkspacePicker } from '../workspace/WorkspacePicker'
 import { footerShortcuts } from './footerShortcuts'
+import { FontPicker } from './Fonts'
 import { SettingsPanel } from './SettingsPanel'
 import { ThemePicker } from './Themes'
 import type { AppSettings } from './useSettings'
@@ -29,6 +30,7 @@ const labels: Record<string, string> = {
   specImport: 'Import OpenAPI spec',
   export: 'Export for Newman',
   themes: 'Color theme',
+  fonts: 'Fonts',
   settings: 'Settings',
   requestSettings: 'Settings',
   shortcuts: 'Keyboard shortcuts',
@@ -229,6 +231,8 @@ function DialogContent({ workspace, actions, requests, settings, switchWorkspace
           switchTo={switchWorkspace}
         />
       )
+    case 'fonts':
+      return <FontPicker fonts={settings.fonts} />
     case 'themes':
       return <ThemePicker theme={theme} close={close} />
     case 'settings':

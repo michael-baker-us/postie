@@ -224,13 +224,6 @@
   .app:has(.tourCard[data-history]) header .soft {
     display: none;
   }
-  footer {
-    padding-inline: 3px;
-    gap: 0;
-  }
-  footer button {
-    padding-inline: 4px;
-  }
   .layout {
     position: relative;
   }

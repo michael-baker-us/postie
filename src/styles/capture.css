@@ -66,7 +66,7 @@
 }
 .captureRules code small {
   display: block;
-  font-family: Inter, sans-serif;
+  font-family: var(--font-ui);
 }
 /* Dock beside the open editor, leaving the request tabs at their original width. */
 main:has(> .captureWorkspace) {

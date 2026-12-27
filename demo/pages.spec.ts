@@ -14,6 +14,23 @@ test('the Pages demo starts dark and resets temporary theme changes on reload', 
   await expect(app).toHaveAttribute('data-theme', 'dark')
 })
 
+test('the demo loads font previews locally and resets font changes on reload', async ({ page }) => {
+  const fonts: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'font') fonts.push(request.url())
+  })
+  await page.goto('./')
+  const app = page.locator('.app')
+  await page.locator('footer [data-footer=fonts]').click()
+  await page.getByRole('button', { name: 'IBM Plex Sans' }).click()
+  await expect(app).toHaveCSS('font-family', /IBM Plex Sans/)
+  await page.evaluate(() => document.fonts.ready)
+  expect(fonts.some((url) => url.includes('ibm-plex-sans'))).toBe(true)
+  expect(fonts.every((url) => url.startsWith(new URL('assets/', page.url()).href))).toBe(true)
+  await page.reload()
+  await expect(app).toHaveCSS('font-family', /^Inter,/)
+})
+
 test('the public build is self-contained and cannot send traffic to an entered URL', async ({
   page,
   baseURL,

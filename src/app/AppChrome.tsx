@@ -10,6 +10,7 @@ import {
   Plus,
   Settings,
   SquareTerminal,
+  Type,
 } from 'lucide-react'
 import { SplitControls } from '../editor/SplitControls'
 import { isDemo } from '../api'
@@ -170,6 +171,9 @@ export function Footer({
       <div className="vr" />
       <FooterButton shortcut="shortcuts" label="Keyboard shortcuts" {...popup('shortcuts')}>
         <Keyboard size={16} />
+      </FooterButton>
+      <FooterButton shortcut="fonts" label="Fonts" active={settings.fonts.custom} {...popup('fonts')}>
+        <Type size={16} />
       </FooterButton>
       <FooterButton
         shortcut="size"

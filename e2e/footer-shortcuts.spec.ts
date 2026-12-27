@@ -94,7 +94,7 @@ test('each footer button shows the matching key in its tooltip and the shortcuts
   await page.setViewportSize({ width: 760, height: 640 })
   await page.goto('/')
   const buttons = page.locator('footer button')
-  const bindings = [1, 2, 3, 'T', 4, 5, 6, 7, 8, 9, 0]
+  const bindings = [1, 2, 3, 'T', 4, 5, 6, 7, 8, 9, 'F', 0]
   await expect(buttons).toHaveCount(bindings.length)
   const mac = await page.evaluate(() => navigator.platform.toLowerCase().includes('mac'))
   const keys = []

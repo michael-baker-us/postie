@@ -134,6 +134,7 @@ export function App(props: AppProps) {
       data-theme={theme.displayed.id}
       data-mode={theme.displayed.mode}
       data-size={appSize}
+      style={settings.fonts.style}
       inert={changes.pending === 'restore'}
     >
       <ControlTooltip />

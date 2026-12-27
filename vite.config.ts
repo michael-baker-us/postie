@@ -44,6 +44,10 @@ export default defineConfig({
           'Swagger-Petstore-LICENSE.txt': 'docs/licenses/swagger-petstore.txt',
           'Inter-OFL.txt': 'node_modules/@fontsource-variable/inter/LICENSE',
           'JetBrains-Mono-OFL.txt': 'node_modules/@fontsource-variable/jetbrains-mono/LICENSE',
+          'IBM-Plex-Sans-OFL.txt': 'node_modules/@fontsource-variable/ibm-plex-sans/LICENSE',
+          'Source-Sans-3-OFL.txt': 'node_modules/@fontsource-variable/source-sans-3/LICENSE',
+          'Fira-Code-OFL.txt': 'node_modules/@fontsource-variable/fira-code/LICENSE',
+          'Source-Code-Pro-OFL.txt': 'node_modules/@fontsource-variable/source-code-pro/LICENSE',
         }
         for (const [name, file] of Object.entries(files)) {
           this.emitFile({

@@ -31,6 +31,10 @@ jobs:
           cmp node_modules/lucide-react/LICENSE docs/licenses/lucide.txt
           cmp node_modules/@fontsource-variable/inter/LICENSE dist/assets/Inter-OFL.txt
           cmp node_modules/@fontsource-variable/jetbrains-mono/LICENSE dist/assets/JetBrains-Mono-OFL.txt
+          cmp node_modules/@fontsource-variable/ibm-plex-sans/LICENSE dist/assets/IBM-Plex-Sans-OFL.txt
+          cmp node_modules/@fontsource-variable/source-sans-3/LICENSE dist/assets/Source-Sans-3-OFL.txt
+          cmp node_modules/@fontsource-variable/fira-code/LICENSE dist/assets/Fira-Code-OFL.txt
+          cmp node_modules/@fontsource-variable/source-code-pro/LICENSE dist/assets/Source-Code-Pro-OFL.txt
           grep -q 'lucide-react' dist/assets/THIRD_PARTY_LICENSES.md
           grep -q 'react-dom' dist/assets/THIRD_PARTY_LICENSES.md
       - run: npm run test:demo

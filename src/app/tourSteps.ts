@@ -103,6 +103,11 @@ function footerSteps(workspace: WorkspaceState): TourStep[] {
       'Open the shortcut list for common actions. Hover over any footer button to see its shortcut.',
     ),
     footer(
+      'fonts',
+      'Choose your fonts',
+      'Preview a font by hovering or using the arrow keys. Click to save separate choices for the interface and code. Reset fonts restores both defaults.',
+    ),
+    footer(
       'size',
       'Adjust the app size',
       'Cycle through small, medium and large. This changes text, icons and spacing together. Medium is the default.',

@@ -2,10 +2,12 @@ import { useRef } from 'react'
 import { updateSplit, type Layout, type LegacySplitSizes, type SplitState } from '../editor/SplitView'
 import type { Config } from '../model'
 import { read, useLocal, useStoredState } from '../preferences'
+import { useFonts } from './Fonts'
 import { useTheme } from './Themes'
 
 export function useSettings() {
   const theme = useTheme()
+  const fonts = useFonts()
   const [appSize, setAppSize] = useLocal<'Small' | 'Medium' | 'Large'>('appSize', 'Medium')
   const [config, setConfig] = useLocal<Config>('config', { timeout: 30000, redirects: true })
   const [sideBySide, setSideBySide] = useLocal('sideBySide', false)
@@ -36,6 +38,7 @@ export function useSettings() {
 
   return {
     theme,
+    fonts,
     appSize,
     setAppSize,
     config,

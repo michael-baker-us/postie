@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Moon, Sun } from 'lucide-react'
-import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useState } from 'react'
+import { useAppearancePreview } from './useAppearancePreview'
 import { isDemo } from '../api'
 import { useLocal } from '../preferences'
 import '../styles/themes.css'
@@ -61,14 +62,7 @@ export function ThemeButtons({ theme, trigger }: { theme: ThemeState; trigger: T
 
 export function ThemePicker({ theme, close }: { theme: ThemeState; close: () => void }) {
   const { current, select, setPreview } = theme
-  const timer = useRef<number | undefined>(undefined)
-  useLayoutEffect(
-    () => () => {
-      window.clearTimeout(timer.current)
-      setPreview(undefined)
-    },
-    [setPreview],
-  )
+  const preview = useAppearancePreview(setPreview)
   return (
     <div className="themeGrid" onPointerLeave={() => setPreview(undefined)}>
       {themes.map((option, index) => (
@@ -81,15 +75,7 @@ export function ThemePicker({ theme, close }: { theme: ThemeState; close: () => 
           )}
           <button
             aria-current={option === current}
-            onPointerEnter={(event) => {
-              if (event.pointerType === 'mouse')
-                timer.current = window.setTimeout(() => setPreview(option), 180)
-            }}
-            onPointerLeave={() => window.clearTimeout(timer.current)}
-            onFocus={(event) => {
-              if (event.currentTarget.matches(':focus-visible')) setPreview(option)
-            }}
-            onBlur={() => setPreview(undefined)}
+            {...preview(option)}
             onKeyDown={(event) => {
               if (!event.key.startsWith('Arrow')) return
               const grid = event.currentTarget.parentElement!
@@ -102,7 +88,6 @@ export function ThemePicker({ theme, close }: { theme: ThemeState; close: () => 
               }
               const step = moves[event.key]
               event.preventDefault()
-              window.clearTimeout(timer.current)
               const next = (index + step + themes.length) % themes.length
               grid.querySelectorAll('button')[next].focus()
             }}

@@ -135,7 +135,7 @@
 }
 .specModel strong,
 .specModel summary {
-  font-family: JetBrains, monospace;
+  font-family: var(--font-code);
 }
 .specModel .specMarkdown {
   margin: 4px 0;

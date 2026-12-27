@@ -8,7 +8,7 @@
 | Send requests | [Variables](#variable-autocomplete) · [Bodies and headers](#body-formats-and-headers) · [cURL](#copy-a-curl-snippet) · [Downloads](#download-a-response) |
 | Reuse responses | [Search](#search-a-response) · [Capture a value](#save-a-response-value) · [Match by conditions](#find-a-matching-item) |
 | Run tests | [Script snippets](#script-snippets) · [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [HTML reports](#html-reports) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
-| Organize your desk | [Workspace search](#workspace-search) · [Themes](#color-themes) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
+| Organize your desk | [Workspace search](#workspace-search) · [Themes](#color-themes) · [Fonts](#fonts) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
 | Manage local data | [Files and Git](#files-and-git) · [Scope and trust](#scope-and-trust) |
 
 ## Run locally
@@ -330,6 +330,15 @@ Use the arrow beside the sun or moon in the header, or open **Settings → Color
 
 The editor-inspired palettes include GitHub Light and Dark, Solarized Light and Dark, Catppuccin Latte and Mocha, Nord, Dracula, Monokai, One Dark, Gruvbox Dark, and Tokyo Night. Postie also includes its original Light and Dark themes.
 
+## Fonts
+
+Open **Settings → Fonts** or click the **T** beside **App size** in the footer. Hover or use the arrow keys to preview a font. Click or press Enter to save it, then press Esc to close the picker. Postie remembers both choices across workspaces on this device.
+
+- **Interface** changes menus, tabs, fields, and navigation. Choose Inter, IBM Plex Sans, Source Sans 3, or System UI.
+- **Code & payloads** changes scripts, request and response bodies, and diffs. Choose JetBrains Mono, Fira Code, Source Code Pro, or System Mono.
+
+**Reset fonts** restores Inter and JetBrains Mono. All choices work offline.
+
 ## Workspace search
 
 Type directly in **Search Postie** in the header, or press **Cmd+K** or **Ctrl+K** to focus it. Press the shortcut again to select your query. The **×** clears the text and keeps your filters. Search starts in the current workspace. Select **All workspaces** to include the other local workspaces. Pick one or more sources to show matches from any of them. Counts update as you type. **All sources** clears those selections.
@@ -376,6 +385,7 @@ Hold **Cmd+Option** or **Ctrl+Alt** and press a key below. Shortcuts work when t
 | `7` | Split ratio | Drag the divider to set a custom ratio, then toggle between it and 50/50. |
 | `8` | Local only | Open the workspace picker, see the folder on disk, or reload saved files. |
 | `9` | Keyboard shortcuts | Open the shortcut list for general actions and footer buttons. |
+| `F` | Fonts | Choose interface and code fonts independently. |
 | `0` | App size | Cycle through Medium, Large, and Small. |
 
 ### Preview tabs

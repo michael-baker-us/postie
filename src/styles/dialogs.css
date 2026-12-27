@@ -52,6 +52,8 @@
   padding-inline: 3px;
 }
 .themeSetting span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--mid);
   margin-left: auto;
 }
@@ -222,4 +224,46 @@ button[aria-haspopup='dialog'][aria-expanded='true'] {
 .popover-snippets .found[aria-selected='true'] {
   background: color-mix(in srgb, var(--blue) 10%, var(--bg));
   color: var(--blue);
+}
+
+.popover-fonts {
+  width: 304px;
+}
+.popover .fontChoices {
+  max-height: none;
+  padding: 4px 8px 8px;
+}
+.fontChoices strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 8px 5px;
+  font-size: 12px;
+  color: var(--mid);
+}
+.fontChoices [role='group'] + [role='group'] {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.popover .fontChoices button {
+  display: grid;
+  grid-template-columns: 1fr auto 15px;
+  text-align: left;
+  padding: 6px 9px;
+  font-size: 13px;
+  letter-spacing: normal;
+}
+.fontChoices button[aria-current='true'] {
+  background: var(--surface);
+  color: var(--blue);
+}
+.fontChoices button span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.popover-fonts .resetFonts {
+  font-size: 12px;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px;
 }

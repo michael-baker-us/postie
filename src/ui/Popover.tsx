@@ -11,6 +11,7 @@ const placement = {
   local: 'right',
   shortcuts: 'right',
   themes: 'right',
+  fonts: 'right',
   settings: 'right',
   requestSettings: 'left',
   code: 'right',
@@ -137,7 +138,11 @@ export function Popover({
       tabIndex={-1}
       className={'popover popover-' + name}
       onKeyDown={(event) => {
-        if (!choices || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+        if (
+          (!choices && name !== 'fonts') ||
+          !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)
+        )
+          return
         event.preventDefault()
         const buttons = [
           ...event.currentTarget.querySelectorAll<HTMLButtonElement>('.choices button:enabled'),

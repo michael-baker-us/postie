@@ -144,9 +144,7 @@ header .search:has([aria-expanded='true']) {
 }
 .searchTips button {
   background: var(--hover);
-  font:
-    11px JetBrains,
-    monospace;
+  font: 11px var(--font-code);
 }
 .searchBody {
   display: grid;

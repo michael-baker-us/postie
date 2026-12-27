@@ -202,11 +202,29 @@ footer .localStatus {
   left: calc(100% - 14px);
 }
 
+@container viewport (width < 700px) {
+  footer {
+    padding-inline: 3px;
+    gap: 0;
+  }
+  footer button {
+    padding-inline: 4px;
+  }
+}
 @container viewport (width < 420px) {
   .sidebarControls .splitTip {
     max-width: calc(100cqw - 140px);
   }
   footer .vr {
     margin-inline: 2px;
+  }
+}
+
+@container viewport (width < 365px) {
+  footer .vr {
+    display: none;
+  }
+  footer button {
+    padding-inline: 3px;
   }
 }

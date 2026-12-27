@@ -157,7 +157,7 @@
   flex: 1 1 240px;
 }
 .specServers .select {
-  font-family: JetBrains, monospace;
+  font-family: var(--font-code);
 }
 .specServers > .specMarkdown,
 .specVariables {
