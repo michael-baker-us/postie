@@ -95,6 +95,8 @@ const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
   '.woff2': 'font/woff2',
 }
 export async function createServer({
@@ -174,7 +176,12 @@ export async function createServer({
           )
         return json({ error: 'Unknown action' }, 404)
       }
-      if (vite) {
+      if (route === '/tour') {
+        res.writeHead(302, { Location: '/tour/' })
+        return res.end()
+      }
+      const tour = route.startsWith('/tour/')
+      if (vite && !tour) {
         if (route === '/') {
           const html = await vite.transformIndexHtml(
             '/',
@@ -185,14 +192,15 @@ export async function createServer({
         }
         return vite.middlewares(req, res, () => json({}, 404))
       }
-      const file = route === '/' ? 'index.html' : route.slice(1)
-      if (
-        !/^(index\.html|postie\.svg|assets\/[\w.-]+)$/.test(file) ||
-        !fs.existsSync(path.join(dist, file))
-      )
-        return json({ error: 'Run npm run build first' }, 404)
+      const file = route.slice(tour ? '/tour/'.length : 1) || 'index.html'
+      const allowed = tour
+        ? /^(index\.html|tour\.(css|js)|media\/[a-z-]+\.(gif|png))$/
+        : /^(index\.html|postie\.svg|assets\/[\w.-]+)$/
+      const location = path.join(tour ? path.join(root, 'docs/tour') : dist, file)
+      if (!allowed.test(file) || !fs.existsSync(location))
+        return json({ error: tour ? 'Demo not found' : 'Run npm run build first' }, 404)
       res.setHeader('Content-Type', types[path.extname(file)] || 'application/octet-stream')
-      fs.createReadStream(path.join(dist, file)).pipe(res)
+      fs.createReadStream(location).pipe(res)
     } catch (error) {
       json({ error: error.message }, 400)
     }

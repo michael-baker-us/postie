@@ -1,6 +1,6 @@
 # Postie user guide
 
-[README and demo](../README.md) · [Development and tests](development.md)
+[README and demo](../README.md) · [Walkthrough](walkthrough.md) · [Compare clients](#client-comparison) · [Development and tests](development.md)
 
 | Task | Topics |
 | --- | --- |
@@ -26,6 +26,8 @@ Open [Postie](http://127.0.0.1:3210). A local Node process serves the interface,
 ```sh
 POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
 ```
+
+Explore the [interactive tour](http://127.0.0.1:3210/tour/) while Postie is running, or open `docs/tour/index.html` directly in your browser from a local checkout. Use the arrow keys, swipe, or choose a thumbnail to switch demos.
 
 ## Local workspaces
 
@@ -293,7 +295,7 @@ Select the environment name to switch environments. The eye button beside it ope
 
 ### Footer controls
 
-Watch the [split view demo](tour/split.md), then drag the divider and watch the percentages change above the footer. Press **Cmd+Option+7** on Mac or **Ctrl+Alt+7** on Windows and Linux to switch to 50/50. Press it again to restore your split.
+Drag the divider and watch the percentages change above the footer. Press **Cmd+Option+7** on Mac or **Ctrl+Alt+7** on Windows and Linux to switch to 50/50. Press it again to restore your split.
 
 Use the same modifier keys with the numbers below for the other controls. Hidden and disabled controls keep their numbers, but their shortcuts are inactive.
 
@@ -420,3 +422,18 @@ Environment files are plaintext and ignored by Git in the default workspace. A n
 This version focuses on HTTP requests, text response viewing and file downloads. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Scripts have a 5-second timeout.
 
 Only execute collections you trust. In the app, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. Use trusted iteration data and review the [known dependency advisories](../SECURITY.md#dependency-review) before using sensitive environments.
+
+## Client comparison
+
+| Feature | Postie | Postman | Bruno |
+| --- | :---: | :---: | :---: |
+| Cost | [Free & open source (MIT)](../LICENSE) | [Free & paid plans](https://www.postman.com/pricing/) | [Free & open source](https://github.com/usebruno/bruno) + [paid plans](https://www.usebruno.com/pricing) |
+| HTTP requests | ✓ | ✓ | ✓ |
+| Collections & environments | ✓ | ✓ | ✓ |
+| JavaScript tests & scripts | ✓ | ✓ | ✓ |
+| Response variables | ✓ | ✓ | ✓ |
+| Collection runner | ✓ | ✓ | ✓ |
+| Collections without sign-in (app) | ✓ | [Sign-in required](https://learning.postman.com/docs/getting-started/basics/using-api-client/) | [✓](https://docs.usebruno.com/introduction/getting-started) |
+| Runner data files in the app | [CSV, JSON (free)](#runner-data-files) | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON (paid)](https://docs.usebruno.com/get-started/bruno-basics/run-a-collection) |
+| Collection files in Git | [YAML](#files-and-git) | [v3 YAML](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [YAML, `.bru`](https://docs.usebruno.com/bru-lang/language) |
+| CLI | [Newman](#run-saved-collections-with-newman) | [Postman CLI, Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [Bruno CLI](https://docs.usebruno.com/bru-cli/quick-start) |
