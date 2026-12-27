@@ -1,19 +1,8 @@
-import { ChevronRight, RotateCw, Square } from 'lucide-react'
+import { ChartNoAxesCombined, ChevronRight, RotateCw, Square } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { failed, type Info, type Result } from '../model'
+import type { Info, Result } from '../model'
 import { RunInspector } from './RunInspector'
-
-function outcome(r: Result) {
-  if (r.error) return 'Errors'
-  if (r.skipped) return 'Skipped'
-  if (failed(r) || (r.code ?? 0) >= 400) return 'Failed'
-  if (r.tests.length && r.tests.every((t) => t.skipped)) return 'Skipped'
-  return 'Passed'
-}
-
-function elapsed(ms: number) {
-  return ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(2) + ' s'
-}
+import { outcome, elapsed, mean } from './metrics'
 
 export function RunResults({
   name,
@@ -24,6 +13,8 @@ export function RunResults({
   status,
   duration,
   controller,
+  history,
+  recordMessage,
   configure,
   rerun,
 }: {
@@ -35,6 +26,8 @@ export function RunResults({
   status: string
   duration: number
   controller?: AbortController
+  history?: () => void
+  recordMessage: string
   configure: () => void
   rerun: () => void
 }) {
@@ -48,10 +41,12 @@ export function RunResults({
   const tests = results.flatMap((r) => r.tests)
   const passed = tests.filter((t) => t.passed && !t.skipped).length
   const skipped = tests.filter((t) => t.skipped).length
-  const times = results.filter((r) => r.ms !== undefined)
-  const average = times.length
-    ? Math.round(times.reduce((sum, r) => sum + r.ms, 0) / times.length) + ' ms'
-    : '–'
+  const average = mean(
+    results
+      .filter((r) => !r.skipped)
+      .map((r) => r.ms)
+      .filter(Number.isFinite),
+  )
   const rows = results.map((r, index) => ({ r, index, state: outcome(r) }))
   const visible = rows.filter(
     ({ r, state }) =>
@@ -64,6 +59,9 @@ export function RunResults({
       <div className="runStatus">
         <strong>{name}</strong>
         <span role="status">{status}</span>
+        {recordMessage && (
+          <small className={recordMessage === 'Recorded' ? 'GET' : 'fieldError'}>{recordMessage}</small>
+        )}
         <div className="spacer" />
         {controller ? (
           <button className="soft" onClick={() => controller.abort()}>
@@ -72,6 +70,12 @@ export function RunResults({
           </button>
         ) : (
           <>
+            {history && (
+              <button className="soft" onClick={history}>
+                <ChartNoAxesCombined size={15} />
+                Run history
+              </button>
+            )}
             <button className="soft" onClick={configure}>
               Configure run
             </button>
@@ -107,7 +111,7 @@ export function RunResults({
           Errors<strong className={errors ? 'DELETE' : ''}>{errors}</strong>
         </div>
         <div>
-          Avg. response<strong>{average}</strong>
+          Avg. response<strong>{average === null ? '–' : average + ' ms'}</strong>
         </div>
       </div>
       <div className="runFilters" role="group" aria-label="Filter requests">

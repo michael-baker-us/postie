@@ -43,7 +43,7 @@ test('runner validates number limits and JSON data without browser dialogs', asy
   const panel = page.getByRole('dialog')
   const iterations = panel.getByLabel('Iterations', { exact: true })
   const delay = panel.getByLabel('Delay (ms)', { exact: true })
-  const run = panel.getByRole('button', { name: /^Run / })
+  const run = panel.getByRole('button', { name: 'Run Storefront API', exact: true })
   await expect(panel.getByLabel('Decrease iterations')).toBeDisabled()
   await panel.getByLabel('Increase iterations').click()
   await expect(iterations).toHaveValue('2')

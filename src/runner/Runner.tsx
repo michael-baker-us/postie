@@ -1,36 +1,26 @@
-import { Play, Upload, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { Play } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import {
   flatten,
   selected,
   type Config,
   type DetailRule,
   type Entry,
-  type Execution,
   type Info,
-  type Result,
   type Workspace,
 } from '../model'
 import { Dropdown, folderOption } from '../ui/Dropdown'
 import { NumberField, useNumberField } from '../ui/NumberField'
 import { detailLabels, directions, RunOrder, useRunOrder } from './RunOrder'
-import { parseRunData } from './runData'
+import { useRunFile } from './RunFile'
+import { useProfiles } from './useProfiles'
+import { layoutOf, type Plan } from './profiles'
+import { ProfileBar } from './ProfileBar'
+import { RunHistory } from './RunHistory'
+import { useCollectionRun, type Execute } from './useCollectionRun'
 import { RunResults } from './RunResults'
 
-export type Execute = (
-  input: Execution,
-  report: (r: Result) => void,
-  controller: AbortController,
-) => Promise<void>
-export function Runner({
-  ws,
-  env,
-  group,
-  drafts,
-  execute,
-  config,
-  running,
-}: {
+type RunnerProps = {
   ws: Workspace
   env: string
   group?: Info
@@ -38,84 +28,97 @@ export function Runner({
   execute: Execute
   config: Config
   running: (value: boolean) => void
-}) {
-  const [collectionId, setCollectionId] = useState(group?.parents[0]?.id ?? group?.node.id ?? '')
-  const [folderId, setFolderId] = useState(group?.parents.length ? group.node.id : '')
-  const [envId, setEnv] = useState(env)
+}
+export function Runner(props: RunnerProps) {
+  const library = useProfiles(props.ws)
+  return <RunSession key={library.session} {...props} library={library} />
+}
+
+function RunSession({
+  ws,
+  env,
+  group,
+  drafts,
+  execute,
+  config,
+  running,
+  library,
+}: RunnerProps & { library: ReturnType<typeof useProfiles> }) {
+  const { current } = library
+  const [showHistory, setShowHistory] = useState(false)
+  const [collectionId, setCollectionId] = useState(
+    current?.collectionId ?? group?.parents[0]?.id ?? group?.node.id ?? '',
+  )
+  const [folderId, setFolderId] = useState(
+    current?.folderId ?? (group?.parents.length ? group.node.id : ''),
+  )
+  const [envId, setEnv] = useState(current?.envId ?? env)
   const collection = ws.collections.find((node) => node.id === collectionId)
   const folders = useMemo(
     () => flatten(collection?.item ?? []).filter(({ node }) => node.item),
     [collection],
   )
   const scope = folderId ? folders.find(({ node }) => node.id === folderId)?.node : collection
-  const order = useRunOrder(scope)
-  const iterations = useNumberField(1, 1, 1000)
-  const delay = useNumberField(0, 0, 60000)
-  const [stop, setStop] = useState(false)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const [file, setFile] = useState<File>()
-  const [fileError, setFileError] = useState('')
-  const [data, setData] = useState<object[]>()
-  async function loadFile(next?: File) {
-    setFile(next)
-    setData(undefined)
-    setFileError('')
-    if (!next) return
-    try {
-      const parsed = await parseRunData(next.name, await next.text())
-      if (fileInput.current?.files?.[0] !== next) return
-      setData(parsed)
-      iterations.edit(String(parsed.length))
-    } catch (error) {
-      if (fileInput.current?.files?.[0] === next)
-        setFileError(error instanceof Error ? error.message : 'Unable to read the data file.')
-    }
-  }
-  const [results, setResults] = useState<Result[]>([])
-  const [status, setStatus] = useState('')
-  const [controller, setController] = useState<AbortController>()
-  const [started, setStarted] = useState(0)
-  const [duration, setDuration] = useState(0)
+  const order = useRunOrder(scope, current)
+  const iterations = useNumberField(current?.iterations ?? 1, 1, 1000)
+  const delay = useNumberField(current?.delay ?? 0, 0, 60000)
+  const [stop, setStop] = useState(current?.stop ?? false)
+  const { data, fileName, fileField, fileReady } = useRunFile(iterations, current?.fileName)
   const environment = ws.environments.find((n) => n.id === envId)
-  async function start() {
-    if (!collection || !scope || !order.ids.size) return
-    const control = new AbortController()
-    setController(control)
-    running(true)
-    setStatus('Running…')
-    setResults([])
-    const begin = performance.now()
-    setStarted(begin)
-    setDuration(0)
-    try {
-      await execute(
-        {
-          collection: selected(collection, order.ids, drafts),
-          runOrder: order.custom ? [...order.ids] : undefined,
-          runDetails: order.details,
-          environment,
-          iterations: iterations.value,
-          delay: delay.value,
-          stop,
-          data,
-          ...config,
-        },
-        (r) => setResults((old) => [...old, r]),
-        control,
-      )
-      setStatus('Run complete')
-    } catch (e) {
-      setStatus(control.signal.aborted ? 'Stopped' : String(e))
-    } finally {
-      setDuration(performance.now() - begin)
-      setController(undefined)
-      running(false)
-    }
+  const plan: Plan = {
+    collectionId,
+    folderId,
+    envId,
+    iterations: iterations.value,
+    delay: delay.value,
+    stop,
+    fileName,
+    selected: [...order.ids],
+    layout: layoutOf(order.root?.item ?? []),
+    details: order.details,
   }
+  const dirty =
+    !!current &&
+    (Object.keys(plan) as (keyof Plan)[]).some(
+      (key) => JSON.stringify(plan[key]) !== JSON.stringify(current[key]),
+    )
+  const missing = (collectionId && !collection) || (folderId && !scope) || (envId && !environment)
+  const valid = !missing && !!order.ids.size && iterations.valid && delay.valid && fileReady
+  const needsSave = library.record && dirty
+  const canRun = valid && !needsSave
+  const history = () => setShowHistory(true)
+  const { run, status, results, started, duration, controller, recordMessage, configure } =
+    useCollectionRun(execute, running, library.record ? library.recordRun : undefined)
+
+  async function start() {
+    if (!collection || !scope || !canRun) return
+    await run({
+      collection: selected(collection, order.ids, drafts),
+      runOrder: order.custom ? [...order.ids] : undefined,
+      runDetails: order.details,
+      environment,
+      iterations: iterations.value,
+      delay: delay.value,
+      stop,
+      data,
+      ...config,
+    })
+  }
+  if (showHistory)
+    return (
+      <RunHistory
+        name={current!.name}
+        requests={order.requests}
+        load={library.history}
+        back={() => setShowHistory(false)}
+      />
+    )
   return status ? (
     <RunResults
       key={started}
-      name={scope?.name ?? ''}
+      name={current?.name ?? scope?.name ?? ''}
+      history={current ? history : undefined}
+      recordMessage={recordMessage}
       environment={environment?.name ?? 'No environment'}
       paths={order.requests}
       iterations={iterations.value}
@@ -123,161 +126,144 @@ export function Runner({
       status={status}
       duration={duration}
       controller={controller}
-      configure={() => {
-        setResults([])
-        setStatus('')
-      }}
+      configure={configure}
       rerun={start}
     />
   ) : (
-    <div className="runSetup">
-      <div className="runConfig">
-        <div className="form">
-          <strong>Run configuration</strong>
-          <label>
-            Collection
-            <Dropdown
-              label="Collection"
-              value={collectionId}
-              options={ws.collections.map((node) => [node.id, node.name])}
-              change={(id) => {
-                setCollectionId(id)
-                setFolderId('')
-                order.reset()
-              }}
-            >
-              {!collection ? (
-                <span>{ws.collections.length ? 'Select a collection' : 'No collections'}</span>
-              ) : undefined}
-            </Dropdown>
-          </label>
-          <label>
-            Folder
-            <Dropdown
-              label="Folder"
-              value={folderId}
-              options={folders.length ? [['', 'Entire collection'], ...folders.map(folderOption)] : []}
-              change={(id) => {
-                setFolderId(id)
-                order.reset()
-              }}
-            >
-              {!folders.length ? (
-                <span>{collection ? 'No folders' : 'Select a collection first'}</span>
-              ) : undefined}
-            </Dropdown>
-          </label>
-          <label>
-            Environment
-            <Dropdown
-              label="Environment"
-              value={envId}
-              change={setEnv}
-              options={[
-                ['', 'No environment'],
-                ...ws.environments.map((n): [string, string] => [n.id, n.name]),
-              ]}
-            />
-          </label>
-          <div className="pair">
-            <NumberField label="Iterations" field={iterations} />
-            <NumberField label="Delay (ms)" field={delay} />
+    <>
+      <ProfileBar
+        {...library}
+        valid={valid}
+        dirty={dirty}
+        save={(name, copy) => library.save(plan, name, copy)}
+        history={history}
+      />
+      {library.error && (
+        <div role="alert" className="profileWarning">
+          Could not load configurations. {library.error}
+        </div>
+      )}
+      {missing ? (
+        <div role="alert" className="profileWarning">
+          A saved collection, folder or environment is missing. Choose a replacement.
+        </div>
+      ) : needsSave ? (
+        <div role="alert" className="profileWarning">
+          Save changes before recording, or turn off Record history for this run.
+        </div>
+      ) : (
+        dirty && (
+          <div className="profileWarning">
+            Unsaved configuration changes. Review the selected requests before running.
           </div>
-          <div className="runnerFile">
-            <div>
-              <span>Data file (CSV or JSON)</span>
-              {data && (
-                <span className="rowCount" role="status">
-                  {data.length} {data.length === 1 ? 'row' : 'rows'}
-                </span>
-              )}
-            </div>
-            <input
-              ref={fileInput}
-              hidden
-              type="file"
-              accept=".csv,.json"
-              aria-label="Data file (CSV or JSON)"
-              onChange={(e) => loadFile(e.target.files?.[0])}
-            />
-            <div>
-              <button
-                type="button"
-                className="fileButton"
-                data-tip={file?.name}
-                aria-label={file ? 'Replace data file' : 'Choose data file'}
-                onClick={() => fileInput.current?.click()}
+        )
+      )}
+      <div className="runSetup">
+        <div className="runConfig">
+          <div className="form">
+            <strong>Run configuration</strong>
+            <label>
+              Collection
+              <Dropdown
+                label="Collection"
+                value={collectionId}
+                options={ws.collections.map((node) => [node.id, node.name])}
+                change={(id) => {
+                  setCollectionId(id)
+                  setFolderId('')
+                  order.reset()
+                }}
               >
-                <Upload size={15} />
-                <span>{file?.name || 'Choose file'}</span>
-              </button>
-              {file && (
-                <button
-                  type="button"
-                  aria-label="Remove data file"
-                  data-tip=""
-                  onClick={() => {
-                    fileInput.current!.value = ''
-                    loadFile()
-                  }}
-                >
-                  <X size={15} />
-                </button>
-              )}
+                {!collection ? (
+                  <span>{ws.collections.length ? 'Select a collection' : 'No collections'}</span>
+                ) : undefined}
+              </Dropdown>
+            </label>
+            <label>
+              Folder
+              <Dropdown
+                label="Folder"
+                value={folderId}
+                options={
+                  folders.length || folderId
+                    ? [['', 'Entire collection'], ...folders.map(folderOption)]
+                    : []
+                }
+                change={(id) => {
+                  setFolderId(id)
+                  order.reset()
+                }}
+              >
+                {folderId && !scope ? (
+                  <span>Missing folder</span>
+                ) : !folders.length ? (
+                  <span>{collection ? 'No folders' : 'Select a collection first'}</span>
+                ) : undefined}
+              </Dropdown>
+            </label>
+            <label>
+              Environment
+              <Dropdown
+                label="Environment"
+                value={envId}
+                change={setEnv}
+                options={[
+                  ['', 'No environment'],
+                  ...ws.environments.map((n): [string, string] => [n.id, n.name]),
+                ]}
+              >
+                {envId && !environment ? <span>Missing environment</span> : undefined}
+              </Dropdown>
+            </label>
+            <div className="pair">
+              <NumberField label="Iterations" field={iterations} />
+              <NumberField label="Delay (ms)" field={delay} />
             </div>
-            {fileError && (
-              <small className="fieldError" role="alert">
-                {fileError}
-              </small>
-            )}
+            {fileField}
+            <label className="check">
+              <input type="checkbox" checked={stop} onChange={() => setStop(!stop)} />
+              Stop on error or test failure
+            </label>
+            <div className="summaryOptions">
+              <strong>Run summary</strong>
+              <p>
+                Choose which headers and bodies to keep. Bodies under 300 KB are available for this run.
+              </p>
+              {directions.map((side) => {
+                const label = detailLabels[side] + ' details'
+                const rule = order.details[side]
+                return (
+                  <label key={side}>
+                    {label}
+                    <Dropdown
+                      label={label}
+                      value={Array.isArray(rule) ? 'selected' : rule}
+                      change={(key) =>
+                        order.setDetails({
+                          ...order.details,
+                          [side]: key === 'selected' ? [] : (key as DetailRule),
+                        })
+                      }
+                      options={[
+                        ['all', 'All requests'],
+                        ['failed', 'Failures and errors'],
+                        ['selected', 'Selected requests'],
+                        ['none', 'None'],
+                      ]}
+                    />
+                  </label>
+                )
+              })}
+            </div>
           </div>
-          <label className="check">
-            <input type="checkbox" checked={stop} onChange={() => setStop(!stop)} />
-            Stop on error or test failure
-          </label>
-          <div className="summaryOptions">
-            <strong>Run summary</strong>
-            <p>
-              Choose which headers and bodies to keep. Bodies under 300 KB are available for this run.
-            </p>
-            {directions.map((side) => {
-              const label = detailLabels[side] + ' details'
-              const rule = order.details[side]
-              return (
-                <label key={side}>
-                  {label}
-                  <Dropdown
-                    label={label}
-                    value={Array.isArray(rule) ? 'selected' : rule}
-                    change={(key) =>
-                      order.setDetails({
-                        ...order.details,
-                        [side]: key === 'selected' ? [] : (key as DetailRule),
-                      })
-                    }
-                    options={[
-                      ['all', 'All requests'],
-                      ['failed', 'Failures and errors'],
-                      ['selected', 'Selected requests'],
-                      ['none', 'None'],
-                    ]}
-                  />
-                </label>
-              )
-            })}
+          <div className="runAction">
+            <button className="solid" disabled={!canRun} onClick={start}>
+              <Play /> Run {scope?.name ?? 'collection'}
+            </button>
           </div>
         </div>
-        <div className="runAction">
-          <button
-            className="solid"
-            disabled={!order.ids.size || !iterations.valid || !delay.valid || (!!file && !data)}
-            onClick={start}
-          >
-            <Play /> Run {scope?.name ?? 'collection'}
-          </button>
-        </div>
+        <RunOrder order={order} />
       </div>
-      <RunOrder order={order} />
-    </div>
+    </>
   )
 }

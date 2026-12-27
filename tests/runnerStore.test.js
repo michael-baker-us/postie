@@ -1,0 +1,100 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { join } from 'node:path'
+import { workspaces } from '../server/workspaces.js'
+import { tempDirectory } from './fixtures.js'
+import { encode } from '../server/yaml.js'
+
+const profile = {
+  name: 'Smoke tests',
+  collectionId: 'store',
+  folderId: '',
+  envId: 'development',
+  iterations: 3,
+  delay: 25,
+  stop: true,
+  fileName: 'cases.csv',
+  layout: [{ folder: 'products', items: ['list-products'] }],
+  selected: ['list-products'],
+  details: { request: 'none', response: ['list-products'] },
+}
+const stats = { count: 2, failures: 0, tests: 1, passed: 1, average: 24, p95: 32, failureRate: 0 }
+const summary = {
+  start: 1,
+  duration: 100,
+  state: 'Complete',
+  iterations: 1,
+  total: stats,
+  requests: { 'list-products': stats },
+}
+
+test('configurations and history are isolated from collection edits, other workspaces and stale writes', (t) => {
+  const root = tempDirectory(t)
+  const spaces = workspaces(root)
+  const { runner, load } = spaces.open()
+  const revision = load().revision
+  const previous = runner({ action: 'save', profile: { ...profile, data: [{ token: 'secret' }] } })
+  assert.deepEqual(previous, { ...profile, id: previous.id })
+  assert.equal(load().revision, revision)
+  assert.deepEqual(spaces.open(spaces.create('Empty')).runner({ action: 'list' }), [])
+  assert.deepEqual(workspaces(root).open().runner({ action: 'list' }), [previous])
+  assert.deepEqual(runner({ action: 'history', previous }), [])
+  assert.equal(fs.existsSync(join(root, '.local')), false)
+  assert.throws(() => runner({ action: 'save', profile }), /different configuration name/)
+  assert.throws(() => runner({ action: 'unknown', previous }), /Unknown runner/)
+  assert.throws(() => runner({ action: 'save', profile: { ...profile, iterations: 0 } }), /Invalid run/)
+  assert.throws(
+    () => runner({ action: 'record', previous, summary: { ...summary, total: {} } }),
+    /Invalid runner metrics/,
+  )
+  assert.throws(
+    () => runner({ action: 'record', previous, summary: { ...summary, state: 'sensitive' } }),
+    /Invalid run summary/,
+  )
+  runner({
+    action: 'record',
+    previous,
+    summary: { ...summary, body: 'secret', total: { ...stats, headers: ['secret'] } },
+  })
+  const file = join(root, '.local', previous.id + '.history.yaml')
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /secret/)
+  assert.deepEqual(runner({ action: 'history', previous }), [summary])
+  const changed = runner({ action: 'save', previous, profile: { ...profile, name: 'Latency check' } })
+  assert.equal(changed.id, previous.id)
+  assert.deepEqual(fs.readdirSync(join(root, 'runs')), ['latency-check.run.yaml'])
+  assert.throws(() => runner({ action: 'delete', previous }), /changed on disk/)
+  assert.throws(() => runner({ action: 'record', previous, summary }), /changed on disk/)
+  assert.throws(() => runner({ action: 'save', previous, profile }), /changed on disk/)
+  fs.writeFileSync(file, encode(Array(100).fill(summary)))
+  const request = { previous: changed }
+  runner({ ...request, action: 'record', summary: { ...summary, start: 2 } })
+  const history = runner({ ...request, action: 'history' })
+  assert.equal(history.length, 100)
+  assert.equal(history[0].start, 2)
+  runner({ ...request, action: 'clear' })
+  assert.deepEqual(runner({ ...request, action: 'history' }), [])
+  runner({ ...request, action: 'delete' })
+  assert.deepEqual(runner({ action: 'list' }), [])
+  assert.throws(() => runner({ ...request, action: 'record', summary }), /changed on disk/)
+})
+
+test('runner storage rejects symlink destinations and duplicate IDs', (t) => {
+  const root = tempDirectory(t)
+  const { runner } = workspaces(root).open()
+  const dir = join(root, 'runs')
+  fs.symlinkSync(root, dir, 'dir')
+  assert.throws(() => runner({ action: 'list' }), /Invalid runner directory/)
+  fs.unlinkSync(dir)
+  const previous = runner({ action: 'save', profile })
+  const file = join(dir, 'other.run.yaml')
+  fs.writeFileSync(join(dir, 'unrelated.json'), 'ignored')
+  fs.symlinkSync(join(dir, 'smoke-tests.run.yaml'), file)
+  assert.throws(() => runner({ action: 'list' }), /Invalid runner file/)
+  fs.unlinkSync(file)
+  fs.writeFileSync(file, encode(previous))
+  assert.throws(() => runner({ action: 'list' }), /duplicate run ID/)
+  fs.unlinkSync(file)
+  fs.symlinkSync(root, join(root, '.local'), 'dir')
+  assert.throws(() => runner({ action: 'record', previous, summary }), /Invalid runner directory/)
+})

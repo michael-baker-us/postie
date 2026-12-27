@@ -1,6 +1,7 @@
 import { ChevronRight, Folder, GripVertical, ListTree, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { flatten, type Entry, type RunDetails } from '../model'
+import { restoreLayout, type Profile } from './profiles'
 import { moveTreeItem, useTreeDrag, type TreeDrop } from '../workspace/treeDrag'
 
 // Only the child arrays are edited. Keep payloads and scripts out of the copy.
@@ -11,11 +12,24 @@ function copyOrder(node: Entry): Entry {
 export const detailLabels = { request: 'Request', response: 'Response' }
 export const directions = Object.keys(detailLabels) as (keyof RunDetails)[]
 
-export function useRunOrder(source?: Entry) {
-  const [details, setDetails] = useState<RunDetails>({ request: 'all', response: 'all' })
-  const [plan, setPlan] = useState<Entry>()
+export function useRunOrder(source?: Entry, saved?: Profile) {
+  const [details, setDetails] = useState<RunDetails>(
+    saved?.details ?? { request: 'all', response: 'all' },
+  )
+  const [plan, setPlan] = useState<Entry | undefined>(() =>
+    source && saved ? restoreLayout(source, saved.layout) : undefined,
+  )
   const [collapsed, setCollapsed] = useState(new Set<string>())
-  const [excluded, setExcluded] = useState(new Set<string>())
+  const [excluded, setExcluded] = useState(() => {
+    const included = new Set(saved?.selected)
+    return new Set(
+      saved
+        ? flatten(source?.item ?? [])
+            .map(({ node }) => node.id)
+            .filter((id) => !included.has(id))
+        : [],
+    )
+  })
   const root = plan ?? source
   const requests = useMemo(() => flatten(root?.item ?? []).filter((i) => i.node.request), [root])
   const ids = new Set(requests.map((i) => i.node.id).filter((id) => !excluded.has(id)))

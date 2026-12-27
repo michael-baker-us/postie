@@ -14,11 +14,11 @@ Use Node.js 22.13 or newer. Run `npm ci` once, then `npm run dev` to serve the a
 | `src/workspace/` | Collection tree, environments, search, imports, drafts, and undo history |
 | `src/editor/` | Request editing, sending, responses, autocomplete, and split views |
 | `src/capture/` | Response field selection, conditions, and variable capture |
-| `src/runner/` | Run configuration, request order, results, and inspection |
+| `src/runner/` | Saved run configurations, request order, results, and local timing trends |
 | `src/tabs/` | Open tabs, groups, pinning, and drag behavior |
 | `src/ui/` | Shared controls, menus, and tooltips |
 | `src/styles/` | Feature styles in the order defined by `src/style.css`. The theme picker module loads the color palettes separately. |
-| `server/` | Local HTTP server, file storage, request worker, and Newman CLI |
+| `server/` | Local HTTP server, file storage, runner profiles and history, request worker, and Newman CLI |
 | `tests/`, `e2e/`, `scripts/` | Node tests, Playwright tests, and coverage tooling |
 
 ## Verification

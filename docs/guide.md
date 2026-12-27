@@ -7,7 +7,7 @@
 | Get started | [Run locally](#run-locally) · [Workspaces](#local-workspaces) · [First request](#first-request) · [Import and scripts](#bring-your-own-api) |
 | Send requests | [Variables](#variable-autocomplete) · [Bodies and headers](#body-formats-and-headers) · [cURL](#copy-a-curl-snippet) · [Downloads](#download-a-response) |
 | Reuse responses | [Search](#search-a-response) · [Capture a value](#save-a-response-value) · [Match by conditions](#find-a-matching-item) |
-| Run tests | [Run order](#run-order) · [Results](#run-summary) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
+| Run tests | [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
 | Organize your desk | [Themes](#color-themes) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
 | Manage local data | [Files and Git](#files-and-git) · [Scope and trust](#scope-and-trust) |
 
@@ -43,6 +43,30 @@ Each browser tab remembers its active workspace. Switching preserves open reques
 
 Open **Runner** and choose a **Collection**. Leave **Folder** on **Entire collection** or select a folder to run only its requests and subfolders. Choosing **Run** from the sidebar fills in the selection for you. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. Click a result to inspect its body and failures.
 
+### Saved configurations
+
+1. Open **Runner**. Choose a collection, optional folder, and environment. Select the requests and set the order, iterations, delay, stop behavior, and summary options.
+2. Click **Save configuration**, enter a name such as `Product lookup`, and click **Save**. To save a setup after a run, first click **Configure run**.
+3. Next time, open the **New configuration** dropdown at the top of the runner and pick the saved name. Click **Run** to use the current requests and environment.
+
+**Save changes** updates or renames the configuration and keeps its history. **Save as new configuration** starts a separate history. Use a separate configuration for each environment or workload you want to compare. The trash button deletes the configuration and its local history after confirmation.
+
+Postie saves one `runs/*.run.yaml` file per configuration in the workspace. It references requests and environments by ID. It saves a data file’s name, so avoid sensitive filenames. Reattach the CSV or JSON after reopening the runner. Its rows stay in memory. Newly added requests start unchecked. If a collection, folder, or environment is missing, choose a replacement before running.
+
+### Run history
+
+**Record history** is off by default. Turn it on for a saved configuration to record the next run and any reruns. Postie remembers that choice in this browser for the current workspace. Save configuration changes before recording, or turn recording off for a one-off experiment.
+
+Open **Run history** from setup or the results. Pick a chart point or table row to compare it with the preceding recorded run. Filter by request to isolate a slow endpoint. This example uses the local demo with simulated network delays.
+
+![Twelve recorded demo runs, with response times peaking at 142 ms before settling to 73 ms.](images/run-history.png)
+
+- **Avg. response** and **P95 response** use measured response times. P95 is the smallest time at or below which at least 95% of the measurements fall. Missing timings appear as gaps.
+- **Failure rate** counts requests with a runtime error, an HTTP status of 400 or higher, or a failed test. Each request counts at most once. Skipped requests are excluded. Changes are measured in percentage points (pp).
+- **Run duration** measures the entire run including delays and script execution. Status, iterations, and duration in the table always describe the whole run. Stopped runs and run errors retain their partial results.
+
+The last 100 summaries per configuration live under `.local/` in the workspace, outside Git. They contain timestamps, request IDs, counts, outcomes, and timing statistics. Headers, bodies, URLs, logs, environment values, and iteration rows stay out of recorded summaries. **Clear history** removes those summaries and keeps the configuration. Turning off recording leaves earlier runs intact.
+
 ### Runner data files
 
 In **Runner → Data file**, choose a CSV or JSON file. Postie sets **Iterations** to the number of rows. Each iteration uses the next row for every selected request. **Rerun** reuses the loaded data. Use **Configure run** to replace or remove the file.
@@ -70,7 +94,7 @@ productId
 
 Drag a request or an entire folder in **Run order**. You can also focus a row’s checkbox and press Alt+↑ or Alt+↓ to move it among its siblings. The numbers show the execution order for each iteration. A folder’s checkbox selects its contents, while its arrow only changes what you see. Requests keep their original folder scripts and authorization even when you drag them across folders.
 
-**Rerun** repeats the configuration. **Configure run** lets you edit it, and **Reset order** restores the saved order while keeping your selections. Choosing a different collection or folder or closing the runner clears the custom order. To change the saved order, drag items in the **Collections** sidebar.
+**Rerun** repeats the configuration. **Configure run** lets you edit it, and **Reset order** restores the saved order while keeping your selections. Changing the scope or closing the runner discards unsaved ordering. Reopening a saved configuration restores its order. To change the saved order, drag items in the **Collections** sidebar.
 
 ### Run summary
 
@@ -312,6 +336,10 @@ workspace/
         get-all-products.request.yaml
   environments/
     development.environment.yaml
+  runs/
+    product-lookup.run.yaml
+  .local/
+    <configuration-id>.history.yaml
 ```
 
 Postie saves one YAML file per request. [Scripts](../workspace/collections/storefront-api/products/get-all-products.request.yaml) and [multiline bodies](../workspace/collections/storefront-api/products/create-product.request.yaml) stay readable in diffs. Quote strings like `"007"`, `"true"`, and `"{{baseUrl}}/products"` when editing by hand. Postie leaves unchanged files alone. Saving edits rewrites the affected files, so keep lasting notes in description fields.

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { encode, decode } from './yaml.js'
 import { upgradeWorkspace } from './migrate.js'
+import { runnerStore } from './runnerStore.js'
 import { slug, storage } from './storage.js'
 
 const metadata = '_workspace.yaml'
@@ -116,6 +117,7 @@ export function workspaces(home) {
     const entry = find(id, restore)
     const db = entry.id === 'default' ? primary : storage(entry.root, { seedSamples: false })
     return {
+      runner: (input) => runnerStore(entry.root, input),
       load: () => ({ ...db.load(), workspaceId: entry.id, workspaceName: entry.name }),
       save: (data) => {
         if (data.root && data.root !== entry.root)

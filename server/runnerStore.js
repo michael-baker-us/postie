@@ -1,0 +1,160 @@
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+import { slug } from './storage.js'
+import { decode, encode } from './yaml.js'
+
+const stat = (file) => fs.lstatSync(file, { throwIfNoEntry: false })
+
+function directory(root, name, create) {
+  const dir = path.join(root, name)
+  if (!stat(dir) && create) fs.mkdirSync(dir, { mode: 0o700 })
+  if (stat(dir) && !stat(dir).isDirectory()) throw Error('Invalid runner directory: ' + name)
+  return dir
+}
+
+function read(file) {
+  if (!stat(file)?.isFile()) throw Error('Invalid runner file: ' + path.basename(file))
+  return decode(fs.readFileSync(file, 'utf8'), file)
+}
+
+function write(file, value) {
+  const tmp = file + '.' + randomUUID() + '.tmp'
+  fs.writeFileSync(tmp, encode(value), { flag: 'wx', mode: 0o600 })
+  fs.renameSync(tmp, file)
+}
+
+const text = (value) => typeof value === 'string'
+const ids = (value) => Array.isArray(value) && value.every(text)
+const detail = (value) => ['all', 'none', 'failed'].includes(value) || ids(value)
+function layoutOk(items) {
+  return (
+    Array.isArray(items) &&
+    items.every((item) => text(item) || (text(item?.folder) && layoutOk(item.items)))
+  )
+}
+
+function validate(profile) {
+  const { name, collectionId, selected, layout, iterations, delay, details } = profile
+  if (
+    typeof name !== 'string' ||
+    !name.trim() ||
+    name.length > 80 ||
+    !text(collectionId) ||
+    !collectionId ||
+    !text(profile.folderId) ||
+    !text(profile.envId) ||
+    !text(profile.fileName) ||
+    typeof profile.stop !== 'boolean' ||
+    !ids(selected) ||
+    !selected.length ||
+    !layoutOk(layout) ||
+    !Number.isInteger(iterations) ||
+    iterations < 1 ||
+    iterations > 1000 ||
+    !Number.isInteger(delay) ||
+    delay < 0 ||
+    delay > 60000 ||
+    !detail(details?.request) ||
+    !detail(details.response)
+  )
+    throw Error('Invalid run configuration.')
+}
+
+// Only numerical aggregates cross the boundary into history, even if a
+// future client adds fields to a live result.
+function metrics({ count, failures, tests, passed, average, p95, failureRate }) {
+  const values = { count, failures, tests, passed, average, p95, failureRate }
+  if (!Object.values(values).every((value) => value === null || Number.isFinite(value)))
+    throw Error('Invalid runner metrics.')
+  return values
+}
+
+function snapshot({ start, duration, state, iterations, total, requests }) {
+  if (
+    ![start, duration, iterations].every(Number.isFinite) ||
+    !['Complete', 'Failed', 'Stopped', 'Error'].includes(state)
+  )
+    throw Error('Invalid run summary.')
+  return {
+    start,
+    duration,
+    state,
+    iterations,
+    total: metrics(total),
+    requests: Object.fromEntries(Object.entries(requests).map(([id, entry]) => [id, metrics(entry)])),
+  }
+}
+
+// Match the exact version loaded by the caller before changing or recording a run.
+// File paths are derived from the workspace and never taken from a client path.
+export function runnerStore(root, { action, previous, profile, summary }) {
+  const dir = directory(root, 'runs', action === 'save')
+  const entries = new Map()
+  for (const file of stat(dir) ? fs.readdirSync(dir) : []) {
+    if (!file.endsWith('.run.yaml')) continue
+    const data = read(path.join(dir, file))
+    validate(data)
+    if (!/^[a-f0-9-]{36}$/.test(data.id) || entries.has(data.id))
+      throw Error('Invalid or duplicate run ID.')
+    entries.set(data.id, { file, data })
+  }
+  if (action === 'list') return [...entries.values()].map((entry) => entry.data)
+  const current = entries.get(previous?.id)
+  if ((previous || action !== 'save') && (!current || !isDeepStrictEqual(previous, current.data)))
+    throw Error('Run configuration changed on disk. Reopen the runner to refresh it.')
+
+  if (action === 'save') {
+    validate(profile)
+    const name = profile.name.trim()
+    const file = slug(name) + '.run.yaml'
+    const target = path.join(dir, file)
+    if (current?.file !== file && stat(target)) throw Error('Choose a different configuration name.')
+    const {
+      collectionId,
+      folderId,
+      envId,
+      iterations,
+      delay,
+      stop,
+      fileName,
+      selected,
+      layout,
+      details,
+    } = profile
+    const saved = {
+      id: current?.data.id ?? randomUUID(),
+      name,
+      collectionId,
+      folderId,
+      envId,
+      iterations,
+      delay,
+      stop,
+      fileName,
+      selected,
+      layout,
+      details,
+    }
+    write(target, saved)
+    if (current && current.file !== file) fs.unlinkSync(path.join(dir, current.file))
+    return saved
+  }
+
+  const local = directory(root, '.local', action === 'record')
+  const file = path.join(local, current.data.id + '.history.yaml')
+  if (action === 'delete' || action === 'clear') {
+    if (stat(file)) fs.unlinkSync(file)
+    if (action === 'delete') fs.unlinkSync(path.join(dir, current.file))
+    return []
+  }
+  const history = stat(file) ? read(file).map(snapshot) : []
+  if (action === 'history') return history
+  if (action !== 'record') throw Error('Unknown runner action.')
+  const ignore = path.join(local, '.gitignore')
+  if (!stat(ignore)) fs.writeFileSync(ignore, '*.history.yaml\n', { flag: 'wx' })
+  const next = [snapshot(summary), ...history].slice(0, 100)
+  write(file, next)
+  return { recorded: true }
+}

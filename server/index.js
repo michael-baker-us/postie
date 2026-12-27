@@ -150,6 +150,7 @@ export async function createServer({
             !product.auth
           return json({ ...data, example, dynamicVariables, origin })
         }
+        if (route === '/api/runner') return json(spaces.open(input.workspaceId).runner(input))
         if (route === '/api/save') return json({ revision: spaces.open(input.workspaceId).save(input) })
         if (route === '/api/export') {
           const data = spaces.open(input.workspaceId).load()

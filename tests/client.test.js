@@ -236,3 +236,54 @@ test('runner files preserve CSV text and JSON types, including multiline values'
   for (const invalid of ['[]', '[null]', '[[]]', '[1]', '[{},false]'])
     await assert.rejects(parseRunData('rows.json', invalid), /array of objects/)
 })
+
+test('runner statistics keep only aggregates and compute P95 by nearest rank', async () => {
+  const { summarize } = await load('runner/metrics.ts')
+  const results = Array.from({ length: 20 }, (_, i) => ({
+    id: 'product',
+    ms: i + 1,
+    iteration: i + 1,
+    tests: [{ passed: true }],
+    body: 'private',
+    url: 'private',
+    logs: ['private'],
+  }))
+  results[4].tests.push({ passed: false, error: 'private' })
+  results.push({ id: 'skipped', skipped: true, ms: 3000, iteration: 20, tests: [] })
+  const run = summarize(results, 1, 10.3, 'Complete')
+  assert.equal(run.state, 'Failed')
+  assert.deepEqual(run.total, {
+    count: 20,
+    failures: 1,
+    average: 11,
+    p95: 19,
+    failureRate: 5,
+    tests: 21,
+    passed: 20,
+  })
+  assert.deepEqual(run.requests, { product: run.total })
+  assert.doesNotMatch(JSON.stringify(run), /private/)
+  assert.equal(summarize([], 2, 0, 'Stopped').total.average, null)
+  const failed = summarize([{ id: 'x', error: 'problem', tests: [] }], 2, 0, 'Error')
+  assert.equal(failed.total.failureRate, 100)
+  assert.equal(failed.total.p95, null)
+})
+
+test('saved run layouts reuse live requests, handle missing folders and append new endpoints', async () => {
+  const { layoutOf, restoreLayout } = await load('runner/profiles.ts')
+  const first = { id: 'a', name: 'renamed', request: { url: 'current' } }
+  const added = { id: 'more', item: [{ id: 'new' }] }
+  const original = { id: 'root', item: [added, first, { id: 'group', item: [{ id: 'b' }] }] }
+  assert.equal(restoreLayout(original, layoutOf(original.item)), undefined)
+  const restored = restoreLayout(original, [
+    { folder: 'gone', items: ['gone', 'b'] },
+    { folder: 'group', items: ['a'] },
+  ])
+  assert.deepEqual(layoutOf(restored.item), [
+    'b',
+    { folder: 'group', items: ['a'] },
+    { folder: 'more', items: ['new'] },
+  ])
+  assert.equal(restored.item[1].item[0], first)
+  assert.equal(original.item[1], first)
+})
