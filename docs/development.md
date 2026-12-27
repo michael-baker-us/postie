@@ -1,0 +1,37 @@
+# Developing Postie
+
+[README](../README.md) · [User guide](guide.md)
+
+Use Node.js 22.13 or newer. Run `npm ci` once, then `npm run dev` to serve the app at [127.0.0.1:3210](http://127.0.0.1:3210). Refresh after UI changes and restart the process after server changes. To test the production bundle, use `npm run build` followed by `npm start`.
+
+## Repository layout
+
+`src/main.tsx` loads the local workspace and restores its session. `src/app/App.tsx` connects the feature modules. Shared data types and request helpers live in `src/model.ts`, browser HTTP and download code in `src/api.ts`, and stored preferences in `src/preferences.ts`.
+
+| Directory | Responsibility |
+| --- | --- |
+| `src/app/` | App layout, settings, dialogs, shortcuts, themes, and console |
+| `src/workspace/` | Collection tree, environments, search, imports, drafts, and undo history |
+| `src/editor/` | Request editing, sending, responses, autocomplete, and split views |
+| `src/capture/` | Response field selection, conditions, and variable capture |
+| `src/runner/` | Run configuration, request order, results, and inspection |
+| `src/tabs/` | Open tabs, groups, pinning, and drag behavior |
+| `src/ui/` | Shared controls, menus, and tooltips |
+| `src/styles/` | Feature styles in the order defined by `src/style.css`. The theme picker module loads the color palettes separately. |
+| `server/` | Local HTTP server, file storage, request worker, and Newman CLI |
+| `tests/`, `e2e/`, `scripts/` | Node tests, Playwright tests, and coverage tooling |
+
+## Verification
+
+```sh
+npm test
+npm run test:ui
+```
+
+The Node suite tests the client modules, HTTP server, request worker, file storage, and Newman CLI. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.
+
+### Coverage
+
+Run `npm run coverage` to test both suites with instrumentation. Open `coverage/index.html` for the per-file results or use `coverage/coverage-summary.json` for automation. This run uses the Vite development server and leaves the production build untouched.
+
+Coverage includes every executable JavaScript and TypeScript file in `src/` and `server/`, including files the tests never import. The command requires 100% line and function coverage for every file. Server and CLI files also require 100% of statements and branches. To require all four measures for the client too, run `npm run coverage -- --strict`.

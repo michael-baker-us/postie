@@ -1,0 +1,308 @@
+# Postie user guide
+
+[README and demo](../README.md) · [Development and tests](development.md)
+
+| Task | Topics |
+| --- | --- |
+| Get started | [Run locally](#run-locally) · [Workspaces](#local-workspaces) · [First request](#first-request) · [Import and scripts](#bring-your-own-api) |
+| Send requests | [Variables](#variable-autocomplete) · [Bodies and headers](#body-formats-and-headers) · [cURL](#copy-a-curl-snippet) · [Downloads](#download-a-response) |
+| Reuse responses | [Search](#search-a-response) · [Capture a value](#save-a-response-value) · [Match by conditions](#find-a-matching-item) |
+| Run tests | [Run order](#run-order) · [Results](#run-summary) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
+| Organize your desk | [Themes](#color-themes) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
+| Manage local data | [Files and Git](#files-and-git) · [Scope and trust](#scope-and-trust) |
+
+## Run locally
+
+Use Node 22.13 or newer and npm.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Open [Postie](http://127.0.0.1:3210). A local Node process serves the interface, sends your requests and writes the workspace. Postie bundles its fonts and icons. Override the default workspace directory or port when launching the app.
+
+```sh
+POSTIE_HOME="$HOME/projects/my-api/postie" PORT=3210 npm start
+```
+
+## Local workspaces
+
+Click the workspace name in the header (the folder icon on narrow screens) and choose **New workspace**. Each workspace starts empty with its own collections and environments. Use the same menu to switch workspaces or click the pencil next to the active workspace to rename it. Renaming keeps the folder path unchanged.
+
+Each browser tab remembers its active workspace. Switching preserves open requests, unsaved edits, responses, history, cookies, and undo steps separately for each workspace. Save edits before refreshing or closing the browser tab, including edits in other workspaces. Drafts and response data are held in memory. Appearance and layout settings apply across workspaces.
+
+## First request
+
+1. Open **Storefront API → Products → Get all products** with **Development** selected. The unmodified starter example displays a live response from a built-in loopback endpoint on first load. Workspace scripts only run when you send a request or start a run.
+2. Change the limit in **Params** and press **Send**. Inspect the response under **Body**, **Headers**, and **Test Results**. The sample API handles writes without retaining changes.
+3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click the terminal icon in the footer to view console logs. Save with Cmd+S or Ctrl+S.
+
+## Collection runner
+
+Open **Runner** and choose a **Collection**. Leave **Folder** on **Entire collection** or select a folder to run only its requests and subfolders. Choosing **Run** from the sidebar fills in the selection for you. Select the requests to include, choose an environment, and set the iteration count, delay, and failure behavior. You can supply a JSON array of objects for `pm.iterationData`. Click a result to inspect its body and failures.
+
+### Run order
+
+Drag a request or an entire folder in **Run order**. You can also focus a row’s checkbox and press Alt+↑ or Alt+↓ to move it among its siblings. The numbers show the execution order for each iteration. A folder’s checkbox selects its contents, while its arrow only changes what you see. Requests keep their original folder scripts and authorization even when you drag them across folders.
+
+**Rerun** repeats the configuration. **Configure run** lets you edit it, and **Reset order** restores the saved order while keeping your selections. Choosing a different collection or folder or closing the runner clears the custom order. To change the saved order, drag items in the **Collections** sidebar.
+
+### Run summary
+
+Set **Request details** and **Response details** independently. Both default to **All requests**. Choose **Selected requests** to tick individual requests or whole folders in the extra columns beside the run order. **Failures and errors** keeps details for HTTP errors (400 and above), failed assertions, and runtime errors. **None** leaves out that side’s headers and body. These choices apply to every iteration and carry over to reruns.
+
+Select a result to inspect its response, headers, resolved request, or tests. The summary keeps bodies smaller than 300 KB. Scripts still see the full response within the normal send limit. Headers and bodies can contain credentials. The URL, status, timing, test outcomes, and script logs remain available regardless of the detail settings.
+
+## Bring your own API
+
+Use **Import** to drop or select Postman v2.0 or v2.1 collection JSON files and environment exports. Postie reads the JSON contents, so older exports work without renaming. You can also paste one JSON document. Check the active environment at the top right. Review imported scripts, credentials, and target URLs before sending requests. Use the sidebar menu on any collection or folder to open its scripts and inherited authorization settings.
+
+The request editor supports query parameters, headers, raw and form bodies, basic auth, bearer tokens, API keys, and inherited auth. Postie uses the [collection runtime](https://github.com/postmanlabs/postman-runtime) and its SDK to execute requests and scripts. For example, a pre-request script can set a header.
+
+```js
+pm.request.headers.upsert({ key: "X-Trace", value: pm.variables.replaceIn("{{$guid}}") })
+```
+
+A post-response script can check the result and update an environment variable.
+
+```js
+pm.test("Returns an array", () => {
+  pm.response.to.have.status(200)
+  pm.expect(pm.response.json().data).to.be.an("array")
+})
+pm.environment.set("lastCount", String(pm.response.json().data.length))
+```
+
+The selected environment persists changes on successful run completion. Collection variable changes from scripts and HTTP cookies last for the page session. Clear cookies under **Settings**. Request history, logs, and response bodies stay in memory. Tab IDs, theme, and UI preferences use local browser storage.
+
+## Variable autocomplete
+
+Type `{{` in the URL, a parameter, a header, or a request body. Keep typing to filter names, or type `{{$` to find generators. Use ↑ and ↓ to move through matches, Enter or Tab to insert a complete token, and Escape to dismiss. Ctrl+Space opens suggestions at the caret. You can turn off **Variable autocomplete** in Settings.
+
+The prompt marks environment, collection, and global entries with E, C, and G. A warning marks overridden definitions. Hover over a completed reference to see its scope and value. Secret values stay masked until you click the eye or hold Cmd or Ctrl. Red references are empty or unknown to the editor. Runner data and script-created values may only be available at execution time.
+
+Postie supports the collection SDK’s [dynamic variables](https://learning.postman.com/docs/tests-and-scripts/variables-list/). `{{$uuid}}` is a Postie alias for `{{$guid}}`. For example, a JSON body can use the following placeholders.
+
+```json
+{
+  "requestId": "{{$uuid}}",
+  "createdAt": "{{$isoTimestamp}}",
+  "email": "{{$randomExampleEmail}}"
+}
+```
+
+Each occurrence is evaluated at send time, including each runner iteration. To reuse a single generated value across several fields, set it once in a pre-request script with `pm.variables.set("requestId", pm.variables.replaceIn("{{$guid}}"))` and use `{{requestId}}` in those fields.
+
+## Body formats and headers
+
+Choose a raw format (JSON, text, CSV, JavaScript, XML, or HTML) or a form type in **Body**. Postie shows the corresponding media type in **Headers**. The runtime generates the header when sending a nonempty body, including a fresh boundary for multipart forms. **Body → raw → CSV** sends your CSV text with `Content-Type: text/csv`. With **none**, there is no generated header.
+
+An enabled manual `Content-Type` overrides the automatic one, even if you change the body format. To restore automatic selection, uncheck the manual entries in **Headers** and enable the generated row. To send a body without the generated header, uncheck its row in **Headers**.
+
+## Copy a cURL snippet
+
+Open **Generate code** beside Save. The cURL snippet keeps `{{variable}}` names by default. Turn on **Use environment values** to preview and copy the active environment’s values in the URL, headers and body. Disabled or missing variables stay as placeholders. The command can include secrets in plain text, so the switch resets when you close the dialog.
+
+## Download a response
+
+Open the arrow beside **Send** and choose **Send and Download** for large responses or binary files. Postie sends the current request once and hands the original response bytes to your browser for download. It uses the server’s suggested filename when available. Headers, cookies and test results remain available in the response pane. The next regular **Send** opens the body viewer again.
+
+The local runtime buffers the response so scripts and saved capture rules can still use the body. Regular sends and collection runs allow up to 10 MiB per response. **Send and Download** allows up to 512 MiB. Large downloads require enough local memory for the response and any processing your scripts perform.
+
+## Search a response
+
+Click the magnifying glass in the response toolbar, or focus the response and press Cmd+F or Ctrl+F. The search bar appears above the body. Toggle case sensitivity, whole words or regular expressions. Enter moves to the next match, Shift+Enter moves back, and Escape closes search. In Pretty JSON, the bookmark-plus icon beside the match controls opens that field for capture.
+
+## Save a response value
+
+1. Send a request. In **Pretty → JSON**, right-click a field, or choose **Capture value** in the response toolbar. Search by path or value, filter by type, then use the arrow keys and Enter to select a field. You can also capture a header using the bookmark-plus icon beside it, or save a whole text response.
+2. Give it a name such as `productId`. The active environment saves values locally in plaintext. Choose **Collection** to keep the value in memory for the page session.
+3. Click **Save variable**. You can use `{{productId}}` immediately in a URL, header, or body, including in the same request on the next send.
+
+The capture panel opens on the right beside the response. Hover over a field or use the arrow keys to preview its value. In Pretty JSON, Postie highlights the matching line in the response. Select a field to configure the variable. **Change field** returns to the filtered list. Press Escape or click **Capture value** again to close the panel.
+
+**Auto-update** is on by default. Choose **Save once** for a one-time copy. The rule runs after your request's post-response scripts and uses the active environment or collection. Only HTTP 2xx responses update it. A missing or null field leaves the previous value in place. Arrays and objects become JSON strings.
+
+### Find a matching item
+
+Open **Storefront API → Products → Get all products** and select an ID such as `data[2].id`. Choose **Conditions** and match **all** of these conditions.
+
+| Field | Comparison | Value |
+| --- | --- | --- |
+| category | equals | Electronics |
+| price | less than | 100 |
+
+The preview shows the matching path and value. In the sample response, this selects the Mechanical Keyboard with ID `2` even if the products change order. Choose **any** for alternatives. A field outside an array can also be saved conditionally using other fields in the response. For nested arrays, select which array to search. Other array positions stay fixed.
+
+By default, zero or multiple matches keep the previous value. You can explicitly use the first or last match. **Save rule** lets you keep a rule for a future response when there is no unique match now.
+
+The request stores the rule, including comparison values, separately from the captured value. Keep secrets out of conditions. Save a draft request to keep its rules. After a send, open **Scripts → Post-response** to edit a rule using the latest response. Removing a rule keeps the last value. Exports include the rules as post-response scripts.
+
+For other common tasks, choose **Scripts → Add snippet**. Pre-request snippets set a timestamp, generate a UUID or add a request ID header. Post-response snippets check the status, response time or JSON body.
+
+## Run saved collections with Newman
+
+After `npm ci`, run Newman from the project directory. Select a saved collection and optional environment by exact name or ID. For this example, start Postie with `npm start` in another terminal to serve the demo API and create the Development environment.
+
+```sh
+npm run newman -- --list
+npm run newman -- "Storefront API" -e Development
+npm run newman -- store -e development --folder Products -n 2
+```
+
+Your own APIs can run without the Postie server. The command reads saved files from `workspace/` or `POSTIE_HOME`, assembles a temporary v2.1 collection, runs the installed Newman CLI, and removes the temporary files. It supplies `postieOrigin` (using `PORT`, default 3210) and `$uuid` as globals. Unsaved edits and browser session cookies are excluded. Script changes stay in the run unless you explicitly export them with a Newman flag such as `--export-environment`.
+
+For CI, provide an environment JSON file with `-e ./ci.environment.json` or pass values with `--env-var`. Newman options such as `-d rows.csv`, `-d rows.json`, `--bail`, and reporters work as usual. Failed tests return a nonzero exit code. This example runs against the demo server without a saved environment.
+
+```sh
+npm run newman -- store --env-var baseUrl=http://127.0.0.1:3210/demo \
+  -r cli,junit --reporter-junit-export newman/results.xml
+```
+
+### Export standalone files
+
+Choose **Export for Newman → Download JSON** from the sidebar menu of a collection or environment. To generate both files in the Git-ignored `newman/` directory and run them directly, use the following commands.
+
+```sh
+npm run export -- "Storefront API" -e Development
+npx --no-install newman run newman/storefront-api.postie_collection.json \
+  -e newman/development.postie_environment.json
+```
+
+Omit `-e` to export only the collection. Exports replace matching filenames. Standalone files include referenced Postie placeholders as fallback variables. Scripts that explicitly access Postie globals through `pm.globals` should use `npm run newman` or provide the globals separately. Environment exports include plaintext secrets, and reports may contain request or response data. Keep them out of Git and review them before sharing.
+
+## Color themes
+
+Use the arrow beside the sun or moon in the header, or open **Settings → Color theme**. Hover over a theme or move with the arrow keys to preview it across the app, including the request and response editors. Click or press Enter to apply it. Escape cancels the preview. The sun or moon switches between your last light and dark choices across workspaces.
+
+The editor-inspired palettes include GitHub Light and Dark, Solarized Light and Dark, Catppuccin Latte and Mocha, Nord, Dracula, Monokai, One Dark, Gruvbox Dark, and Tokyo Night. Postie also includes its original Light and Dark themes.
+
+## Request and response layout
+
+Click **Search Postie** or press **Cmd+K** or **Ctrl+K** to search by name or URL. Use the arrow keys to highlight a result and Enter to open it. Press Escape to close the panel and return to your previous field.
+
+Select the environment name to switch environments. The eye button beside it opens a quick look at the active variables with secrets masked. Click the same button again or click outside to dismiss the panel.
+
+### Footer controls
+
+The [app tour](../README.md#postie-in-motion) opens with the split controls. Try dragging the divider and watching the percentages change above the footer. Press **Cmd+Option+7** on Mac or **Ctrl+Alt+7** on Windows and Linux to switch to 50/50. Press it again to restore your split.
+
+Use the same modifier keys with the numbers below for the other controls. Hidden and disabled controls keep their numbers, but their shortcuts are inactive.
+
+| Key | Control | What changes |
+| --- | --- | --- |
+| `1` | Sidebar | Cycle between the full sidebar, the navigation rail, and the editor alone. |
+| `2` | Collection tree | Show just collections, show all folders, or restore the branches you opened by hand. |
+| `3` | Keep tabs open | Give each request its own tab or reuse a single preview as you browse. |
+| `4` | Tab groups | Group open requests by collection or folder, then return to your custom groups. |
+| `5` | Console | Show or hide recent requests and script logs. Drag the top edge to resize. |
+| `6` | Split orientation | Switch between stacked and side-by-side panes while keeping the same ratio. |
+| `7` | Split ratio | Drag the divider to set a custom ratio, then toggle between it and 50/50. |
+| `8` | Local only | Open the workspace picker, see the folder on disk, or reload saved files. |
+| `9` | Keyboard shortcuts | Open the shortcut list for general actions and footer buttons. |
+| `0` | App size | Cycle through Medium, Large, and Small. |
+
+### Preview tabs
+
+By default, browsing Collections reuses one preview tab with an italic title. Sending or editing a request keeps its tab open, even after you save. You can also double-click a request or its tab, choose **Keep this tab open** from the tab menu, pin it, or add it to a group.
+
+Turn on **Keep tabs open** to give each request its own tab and keep the current preview open. The **Keep tabs open** button in the bottom-left footer turns blue when enabled. You can also change this preference from the tab menu, **Collections → More actions**, or **Settings**. Postie remembers your choice in this browser.
+
+### Collections and sidebar
+
+In **Collections**, a blue tab icon marks each collection, folder, or request with an open tab. Pinned tabs show a pin, and preview names appear in italics. Click the icon to jump to that tab, even inside a collapsed tab group. Clicking a folder's name still expands or collapses its branch.
+
+Drag a request, folder, or collection onto a folder or collection to move it inside. Pause to expand a closed branch. Drop at the blue line along a row’s edge to reorder. Hold near the top or bottom of the tree to scroll. Press Escape to cancel. Moves save immediately and keep open tabs and unsaved edits intact.
+
+A collection becomes a folder when you move it inside another collection. Its requests join the destination’s runner and Newman export and use the destination’s collection variables. Its scripts and authorization stay with the folder. To turn any folder into a collection, drag it onto **Make collection** above the tree, between top-level collections, or into the empty space below the last collection. You can also right-click and choose **Move to… → Top level**. Postie restores any saved collection variables when you move the folder back out.
+
+A solid orange dot in the sidebar marks unsaved changes to that item. A hollow orange dot on a collection or folder means it contains hidden items with unsaved changes. Expand the branch to find them. Saving or discarding the edits clears the marker.
+
+Click **Filter by tab status** beside the Collections search field to narrow the tree to **Open**, **Pinned**, **Unsaved**, **Grouped**, or **Preview** items. Select multiple filters to match all of them. For example, **Pinned** and **Unsaved** together show pinned items with edits. You can also search by name or URL. Press Escape to close the panel and use the × on each tag to remove a filter. Clearing the filters restores the previous tree view.
+
+With **Collections** visible, use the tree view button immediately to the right of **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
+
+The **App size** button at the far right cycles through Medium (100%), Large (110%), and Small (90%). Use **Cmd+Option+0** or **Ctrl+Alt+0** to cycle without moving focus. Postie remembers your choice on this device.
+
+The leftmost footer button cycles through the full sidebar, the navigation rail only, and both hidden. It stays blue in both collapsed views. Use **Cmd+Option+1** or **Ctrl+Alt+1** for the same cycle. Click a section on the rail to open it directly.
+
+Postie restores the sidebar view, width, selected section, collection status filters and console visibility after a reload. Reloading clears search text and console output.
+
+### Editor preferences
+
+The response tab, body view (**Pretty**, **Raw**, or **Preview**), word wrap and format selection apply across requests and reloads. Choose **Auto** in the Pretty format menu to detect JSON or text for each response.
+
+Postie remembers the selected request tab across requests and reloads in this browser. For example, if you select **Scripts → Post-response** and switch requests, you'll see the next request's post-response script. Opening a collection, folder, or environment leaves that selection unchanged.
+
+### Groups and pins
+
+Use the grouping button beside **Keep tabs open** in the footer to cycle from **Custom** (the default) to **By collection**, **By folder**, and back to **Custom**. The tooltip shows the current mode and the next action. Postie remembers your choice locally.
+
+Each time you switch to **By collection** or **By folder**, the groups start collapsed. Click a group label to expand it, or open a request from the sidebar to reveal its group. Reloading keeps the groups you expanded in the current mode.
+
+Automatic groups follow open requests, including the preview tab. **By folder** uses the nearest folder and falls back to the collection for top-level requests. Unsaved new requests stay separate until you save them. Pinned requests group separately. You can collapse, pin, or close automatic groups. Return to **Custom** to restore your manual layout, drag tabs, or edit groups.
+
+Drag a tab to the blue insertion line to reorder it. Hold **Shift** to reorder without grouping, even when you pause over another tab or a group label. Keep the pointer near either end of a long row to scroll. Press Escape or drag away from the row and release to cancel. Postie remembers the tab order in this browser and keeps the collection order unchanged.
+
+To group two tabs, pause over the middle of the destination tab. A short progress bar fills, then the tab gets a blue outline and the preview says **Drop to group**. Release to name and color the new group. Drop directly on an existing group label to join it, or pause over one of its tabs. Move to the edge of the tab to return to reordering.
+
+You can also right-click a tab or press Shift+F10 on a focused tab and choose **Add tab to new group**, **Add to** an existing group, or **Remove from group**. Click outside the menu or press Escape to dismiss it.
+
+Click a group label to collapse or expand it. Drag the label to move the entire group. Right-click it to change its name or color, open a new request in the group, ungroup its tabs, or close them together. **Ungroup** keeps every tab open. Postie saves groups and their collapsed state in this browser. Save new requests before reloading to keep them in the group.
+
+Right-click a tab and choose **Pin tab** to keep it on the left while you scroll. Pinning moves the tab out of its group. You can drag pinned tabs to reorder them. Click the blue pin or choose **Unpin tab** to return a tab to the regular row. Postie remembers pins for saved requests in this browser.
+
+Right-click a group label and choose **Pin group** to keep the whole group on the left. Its name, color, tab order, and collapsed state stay intact. New tabs in that group are pinned too. Choose **Unpin group** to move the group back together, or **Ungroup** to keep its tabs as individual pins.
+
+Right-click any tab or group label and choose **Close unpinned tabs** to keep your pins open, or **Close all tabs** to clear the entire row, including collapsed groups. Postie asks for confirmation before a bulk close that includes pins or unsaved changes. Saved requests stay in their collections.
+
+### Split views and console
+
+Click the outlined split icon in the footer to switch between stacked and side-by-side views. The icon shows the current layout, and the tooltip names the view you can switch to. Drag the divider to either edge to collapse a pane into a labeled **Request** or **Response** strip. Drag the strip back out to resize, or click it to restore the previous size. Switching layouts keeps the same request and response percentages, including any collapsed pane. Postie remembers the layout across requests and reloads in this browser.
+
+The filled icon beside it alternates between **Split evenly (50/50)** and your last manual split, including **100/0** and **0/100**. Restoring a collapsed split brings back the labeled strip. Click the strip to reopen the pane at its previous size. Its icon mirrors the current panes. A tooltip above the button shows the request and response percentages as you drag. Hover over the button or focus it with the keyboard to see the current split and the next action. After a click, the tooltip briefly shows the new percentages. Double-click the divider to restore the default size. With the divider focused, use the arrow keys to resize, Home or End to collapse a pane, and Enter to reset.
+
+Drag the top edge of **Postie Console** to resize it. Drag down until **Release to close** appears, then release. The terminal button in the footer reopens the console at your last height. Double-click the divider to restore the default height. With the divider focused, use the up and down arrows to resize, End to maximize, Home to close, and Enter to reset.
+
+## Undo and redo
+
+Use the curved arrows in the header to undo or redo changes across tabs. Hover to see which change comes next. Press **Cmd+Z** or **Ctrl+Z** to undo and **Cmd+Shift+Z** or **Ctrl+Shift+Z** to redo. **Ctrl+Y** also redoes a change.
+
+Postie keeps the last 60 changes in memory until you reload or close the page. Quick typing in the same field is grouped together. Saving immediately after editing combines the save with the most recent edit. Undoing a draft leaves the files alone. Undoing a saved change writes the earlier state back to disk, with the same check for external changes as Save. Making a new edit clears Redo.
+
+History includes request and environment edits, discarded drafts, imports, moves, conversions, deletions, and local variable updates. Undo cannot reverse an HTTP request or its effects on a server. Redo never resends requests. Search fields, dialogs, and unapplied **Bulk Edit** text use their own keyboard undo.
+
+## Files and Git
+
+The original **Local Workspace** stays in `workspace/` or the directory specified by `POSTIE_HOME`. Only the initial workspace includes sample collections and a Development environment. The special global `{{postieOrigin}}` resolves to the current loopback server.
+
+```text
+workspace/
+  collections/
+    _order.json
+    storefront-api/
+      _collection.json
+      products/
+        _folder.json
+        get-all-products.request.json
+  environments/
+    development.environment.json
+```
+
+Additional workspaces live in `workspaces/<folder>/` under the original workspace. Each has its own `_workspace.json` with a stable ID and display name, plus the same collection and environment layout shown above. The workspace menu shows the active folder path. To use Newman or export from a specific workspace, set `POSTIE_HOME` to that path for the command.
+
+```sh
+POSTIE_HOME="$PWD/workspace/workspaces/payments" npm run newman -- --list
+```
+
+Commit the collection tree and its metadata files, including `_workspace.json` when present. Request files have stable IDs. The file `collections/_order.json` records the collection order. Existing workspaces without it keep their original order until you change it. Folder metadata holds the ordered child IDs, shared scripts, and authorization. Editing one request normally changes just that file. Rename, move, or reorder items from their sidebar menus. After pulling changes, open the workspace menu and choose **Reload from disk**. A revision check blocks writes over newer on-disk changes.
+
+Environment files are plaintext and ignored by Git in the default workspace. A new workspace creates its own `.gitignore` when one is absent. Verify ignore rules if reusing a directory. Put credentials in an environment and use placeholders such as `{{token}}` in collections. Literal secrets in request headers, bodies, scripts, examples, collection variables, or auth settings can enter Git. Secret fields only mask values in the UI.
+
+## Scope and trust
+
+This version focuses on HTTP requests, text response viewing and file downloads. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Scripts have a 5-second timeout.
+
+Only execute collections you trust. In the app, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. The collection SDK and Newman dependency trees include versions of Faker and csv-parse flagged by npm audit. Use trusted iteration data and review dependency advisories before using sensitive environments.
