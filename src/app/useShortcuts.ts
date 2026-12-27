@@ -15,6 +15,11 @@ export function useShortcuts(
   useLayoutEffect(() => {
     function keys(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || changes.pending === 'restore') return
+      if (e.key === 'F1' && !dialog) {
+        e.preventDefault()
+        action('help')
+        return
+      }
       if (e.key === 'Escape') {
         if (dialog) {
           e.preventDefault()

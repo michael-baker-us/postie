@@ -63,7 +63,7 @@ type Props = {
 
 export function AppDialogs(props: Props) {
   const { dialog, close } = props.actions
-  if (!dialog || dialog === 'capture' || dialog === 'search') return null
+  if (!dialog || dialog === 'help' || dialog === 'capture' || dialog === 'search') return null
   return (
     <Modal name={dialog} title={labels[dialog]} close={close}>
       <DialogContent {...props} />
@@ -169,6 +169,9 @@ function DialogContent({ workspace, actions, requests, settings, switchWorkspace
               </kbd>
             </div>
           ))}
+          <div className="shortcut">
+            Help &amp; documentation<kbd>F1</kbd>
+          </div>
           <strong>Footer</strong>
           {Object.values(footerShortcuts).map(({ label, keys }) => (
             <div className="shortcut" key={keys}>

@@ -25,6 +25,7 @@ import type { AppProps } from './session'
 import { useSettings } from './useSettings'
 import { useShortcuts } from './useShortcuts'
 
+const HelpCenter = lazy(() => import('../help/HelpCenter'))
 const GuidedTour = lazy(() => import('./GuidedTour').then((m) => ({ default: m.GuidedTour })))
 
 export function App(props: AppProps) {
@@ -306,6 +307,18 @@ export function App(props: AppProps) {
             edit={edit}
             paused={!!dialog}
             close={() => setTour(false)}
+          />
+        </Suspense>
+      )}
+      {dialog === 'help' && (
+        <Suspense fallback={null}>
+          <HelpCenter
+            close={close}
+            touring={tour}
+            startTour={() => {
+              close()
+              setTour(true)
+            }}
           />
         </Suspense>
       )}

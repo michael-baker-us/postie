@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   ChevronDown,
   Compass,
+  CircleHelp,
   FolderOpen,
   HardDrive,
   Keyboard,
@@ -96,6 +97,15 @@ export function Header({
           </button>
         )}
         <div className="vr" />
+        <button
+          data-tip="Help & documentation"
+          aria-label="Help & documentation"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="F1"
+          onClick={() => action('help')}
+        >
+          <CircleHelp size={16} />
+        </button>
         <ThemeButtons theme={theme} trigger={popup('themes')} />
         <button data-tip="" aria-label="Settings" aria-keyshortcuts={mod + '+,'} {...popup('settings')}>
           <Settings size={16} />

@@ -128,7 +128,7 @@
 }
 @container viewport (max-height: 700px) {
   .shortcutList .shortcut {
-    padding-block: 2px;
+    padding-block: 1.5px;
   }
   .shortcutList .shortcut + strong {
     margin-top: 10px;

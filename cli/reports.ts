@@ -1,6 +1,5 @@
-import { mkdirSync, renameSync, writeFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { write } from './files.ts'
+
 import { mask } from '../src/redaction.ts'
 import { createReport, type ReportContext } from '../src/runner/report/html.ts'
 import type { Options } from './options.ts'
@@ -68,9 +67,9 @@ export function writeReports(
 ) {
   const files: string[] = []
   if (!options.reports.length) return files
-  mkdirSync(options.reportDir, { recursive: true, mode: 0o700 })
+
   for (const format of options.reports) {
-    const file = join(options.reportDir, 'postie.' + (format === 'junit' ? 'xml' : format))
+    const file = options.reportFiles[format]
     const text =
       format === 'html'
         ? createReport(
@@ -82,13 +81,7 @@ export function writeReports(
         : format === 'json'
           ? JSON.stringify(assessment, null, 2) + '\n'
           : junit(mask(context.name || context.folder || context.collection), assessment)
-    const temp = file + '.' + randomUUID() + '.tmp'
-    try {
-      writeFileSync(temp, text, { mode: 0o600, flag: 'wx' })
-      renameSync(temp, file)
-    } finally {
-      rmSync(temp, { force: true })
-    }
+    write(file, text)
     files.push(file)
   }
   return files

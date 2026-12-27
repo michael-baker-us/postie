@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { root } from './config.ts'
 
 // Keep UI and CLI scripts in the same restricted, disposable process.
-export function requestWorker(download = false, start = fork) {
+export function requestWorker(download = false, start = fork, quiet = false) {
   const source = import.meta.url.endsWith('.ts')
   const file = new URL(source ? 'worker.ts' : 'worker.js', import.meta.url)
   const modules = path.join(root, 'node_modules')
@@ -21,7 +21,12 @@ export function requestWorker(download = false, start = fork) {
       : []
   return start(file, [], {
     env: {},
-    stdio: ['ignore', download ? 'pipe' : 'inherit', 'inherit', 'ipc'],
+    stdio: [
+      'ignore',
+      download ? 'pipe' : quiet ? 'ignore' : 'inherit',
+      quiet ? 'ignore' : 'inherit',
+      'ipc',
+    ],
     execArgv: [
       ...(source ? ['--experimental-strip-types', '--disable-warning=ExperimentalWarning'] : []),
       '--permission',

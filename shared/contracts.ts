@@ -17,8 +17,18 @@ export type Suite = Omit<Partial<Entry>, 'item' | 'request'> & {
   request?: Partial<NonNullable<Entry['request']>> & { url: string }
 }
 export type RunOptions = Omit<Partial<Execution>, 'collection'> & { collection: Suite }
-export type WorkerInput = RunOptions & { origin?: string }
-export type RunDone = { values: Row[]; variables: Row[]; cookies: unknown }
+export type WorkerInput = RunOptions & {
+  origin?: string
+  cli?: {
+    globals: Row[]
+    abortOnError: boolean
+    scriptTimeout: number
+    timeout: number
+    logs: boolean
+    exportGlobals: boolean
+  }
+}
+export type RunDone = { values: Row[]; variables: Row[]; cookies: unknown; globals?: Row[] }
 export type WorkerMessage = { result?: Result; done?: RunDone; error?: string }
 
 export type RunnerResponses = {

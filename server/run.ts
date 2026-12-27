@@ -70,6 +70,7 @@ export function execute(
     data,
     cookies,
     download,
+    cli,
   }: WorkerInput,
   emit: (result: Result, file?: Buffer) => void,
   signal?: AbortSignal,
@@ -80,20 +81,23 @@ export function execute(
   const scope = new sdk.VariableScope({ values: environment?.values || [] })
   const cookieJar = cookies ? CookieJar.deserializeSync(cookies) : new CookieJar()
   const limitMiB = download ? 512 : 10
+  const globalScope = new sdk.VariableScope({ values: globals(origin) })
+  for (const { key, value } of cli?.globals ?? []) globalScope.set(key, value, 'any')
   const options = {
     // Order the original SDK items so each retains its parent scripts and auth.
     entrypoint: runOrder && { lookupStrategy: 'followOrder', execute: runOrder },
     environment: scope,
-    globals: new sdk.VariableScope({ values: globals(origin) }),
+    globals: globalScope,
     iterationCount: Math.max(1, Math.min(1000, Math.floor(iterations ?? 1) || 1)),
     data,
     delay: { item: Math.min(60000, Math.max(0, Number(delay) || 0)) },
     timeout: {
       request: Math.min(300000, Math.max(1, Number(timeout) || 30000)),
-      script: 5000,
-      global: 1800000,
+      script: cli?.scriptTimeout ?? 5000,
+      global: cli?.timeout ?? 1800000,
     },
     stopOnFailure: !!stop,
+    abortOnError: cli?.abortOnError,
     requester: {
       cookieJar,
       followRedirects: redirects !== false,
@@ -146,6 +150,7 @@ export function execute(
             })
         },
         console(cursor, level, ...args) {
+          if (cli && !cli.logs) return
           current?.logs.push(
             [level, ...args].map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '),
           )
@@ -210,6 +215,9 @@ export function execute(
           signal?.removeEventListener('abort', abort)
           if (error) return reject(error)
           resolve({
+            ...(cli?.exportGlobals && {
+              globals: (globalScope.values as unknown as { toJSON(): Row[] }).toJSON(),
+            }),
             cookies: cookieJar.serializeSync(),
             values: (scope.values as unknown as { toJSON(): Row[] }).toJSON(),
             variables: run.state.collectionVariables.values.toJSON(),

@@ -23,7 +23,8 @@
     "build:tour": "tsc -p docs/tour",
     "build:cli": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/build-cli.ts",
     "postie": "npm run --silent build:cli && node build/postie.js",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "benchmark:cli": "npm run build:cli && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/benchmark-cli.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -48,7 +49,7 @@
     "lucide-react": "^1.96.0",
     "marked": "^18.4.4",
     "postman-collection": "^5.3.1",
-    "postman-runtime": "^7.57.0",
+    "postman-runtime": "7.57.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "yaml": "^2.9.1"
@@ -69,7 +70,6 @@
     "istanbul-lib-instrument": "^6.0.3",
     "istanbul-lib-report": "^3.0.1",
     "istanbul-reports": "^3.2.0",
-    "newman": "^6.2.3",
     "prettier": "^3.10.3",
     "typescript": "5.9",
     "vite": "^7.3.8"
@@ -102,6 +102,9 @@
   "files": [
     "build/postie.js",
     "build/worker.js",
+    "build/runtime.cjs",
+    "build/runtime-LICENSE.txt",
+    "build/postie-chunk-*.js",
     "dist",
     "demo/petstore.openapi.yaml",
     "THIRD_PARTY_NOTICES.md",
@@ -110,5 +113,8 @@
     "docs/guide.md",
     "docs/development.md",
     "public/postie.svg"
-  ]
+  ],
+  "optionalDependencies": {
+    "newman": "^6.2.3"
+  }
 }

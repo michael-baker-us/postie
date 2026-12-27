@@ -26,4 +26,6 @@ The [Petstore sample](demo/petstore.openapi.yaml) adapts the [Swagger Petstore 1
 
 Postie uses the Postman Collection SDK, Postman Runtime, Newman, @postman/tough-cookie, and YAML. The source checkout installs these through npm. If you distribute an installation that includes dependencies, keep the licenses, copyright notices, and applicable NOTICE files from those packages and their dependencies.
 
+The packaged worker includes [Postman Runtime](https://github.com/postmanlabs/postman-runtime) 7.57.0, copyright 2016 Postdot Technologies, Inc. Postie bundles the runtime and changes its instruction queue to use `setImmediate`. The build includes the Apache License 2.0 in `build/runtime-LICENSE.txt`.
+
 Postman, Newman, and Bruno are referenced for compatibility and comparison. Postie is an independent project.

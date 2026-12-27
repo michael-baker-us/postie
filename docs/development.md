@@ -18,6 +18,7 @@ Postie uses strict TypeScript throughout. Run `npm run typecheck` to check the a
 | `src/capture/` | Response field selection, conditions, and variable capture |
 | `src/runner/` | Saved run configurations, request order, results, and local timing trends |
 | `src/tabs/` | Open tabs, groups, pinning, and drag behavior |
+| `src/help/` | Searchable in-app guides and CLI reference |
 | `src/ui/` | Shared controls, menus, and tooltips |
 | `src/styles/` | Feature styles in the order defined by `src/style.css`. The theme picker module loads the color palettes separately. |
 | `shared/` | API and worker message types shared by the browser and server |
@@ -29,6 +30,12 @@ Postie uses strict TypeScript throughout. Run `npm run typecheck` to check the a
 ## Native CLI
 
 `npm run build:cli` bundles the TypeScript CLI and its restricted worker into `build/`. `npm run postie -- list` rebuilds and runs it directly from the checkout. The production build also includes the CLI. Run `npm pack` to create a local installable package with the browser build. See the [CLI guide](cli.md) for examples.
+
+The packaged worker uses a pinned Postman Runtime build. `scripts/build-runtime.ts` replaces the internal instruction queue’s zero-delay continuation timer with `setImmediate`. It leaves script timers, request delays, Newman and the source server intact. Review that scheduling point on runtime upgrades. `npm run benchmark:cli` compares native YAML, native JSON and Newman JSON using one status assertion per request, a warm-up and five timed runs in rotating order. Times include process startup.
+
+## Updating Help
+
+Edit [the user guide](guide.md) or [the CLI guide](cli.md) to update in-app Help. When adding or renaming a heading, update its ID in `src/help/topics.ts`. The command reference uses the CLI’s own help text. Capture screenshots in a temporary sample workspace and save them as PNG files in `docs/images/help/`. Run `npm run test:ui -- e2e/help.spec.ts` to check the bundled guides.
 
 ## Verification
 

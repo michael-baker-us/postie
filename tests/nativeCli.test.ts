@@ -1,39 +1,13 @@
-import { test, type TestContext } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFile, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import { serve, tempDirectory } from './fixtures.ts'
-import { storage } from '../server/storage.ts'
-import { runsAt } from '../server/runnerStore.ts'
+import { serve } from './fixtures.ts'
 import type { Entry } from '../src/model.ts'
 
-const cli = fileURLToPath(new URL('../build/postie.js', import.meta.url))
-function setup(t: TestContext) {
-  const cwd = tempDirectory(t)
-  const root = join(cwd, 'workspace')
-  const db = storage(root, { seedSamples: false })
-  function run(...args: string[]) {
-    return new Promise<{ code: number | string; stdout: string; stderr: string }>((resolve, reject) => {
-      execFile(
-        process.execPath,
-        [cli, ...args],
-        {
-          cwd,
-          env: { ...process.env, POSTIE_HOME: root },
-          timeout: 20000,
-        },
-        (error, stdout, stderr) => {
-          if (error && !error.code) reject(error)
-          else resolve({ code: error?.code ?? 0, stdout, stderr })
-        },
-      )
-    })
-  }
-  return { db, root, cwd, run, runner: runsAt(root) }
-}
+import { cli, setup } from './cliFixture.ts'
 const request = (id: string, url: string): Entry => ({
   id,
   name: id,

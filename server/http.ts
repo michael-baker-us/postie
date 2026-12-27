@@ -55,7 +55,7 @@ export function run(options: RunOptions, res: http.ServerResponse, startWorker =
   child.on('exit', () => {
     if (!transferring) finish('The request process stopped unexpectedly.')
   })
-  child.send({ ...options, origin })
+  child.send({ ...options, origin, cli: undefined })
 }
 
 async function readBytes(req: http.IncomingMessage) {

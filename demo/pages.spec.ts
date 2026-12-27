@@ -301,3 +301,17 @@ test('Petstore runs in the Pages demo without contacting another server', async 
   await tryPetstore(page)
   expect(requests).toEqual([])
 })
+
+test('Help includes local visuals and CLI docs under the Pages base path', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('button', { name: 'Help & documentation' }).click()
+  await page.getByRole('button', { name: 'Send your first request' }).click()
+  const picture = page.locator('.helpArticle img').first()
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0)
+  await expect(picture).toHaveAttribute('src', /assets\//)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: 'Use the Postie CLI' }).click()
+  await expect(page.locator('.helpTerminal')).toContainText('Slowest requests')
+})
