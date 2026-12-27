@@ -145,7 +145,7 @@ export function Footer({
     <footer ref={footer}>
       <SidebarButton mode={sidebarMode} change={setSidebarMode} />
       <SidebarControls
-        tabs={tabBehavior}
+        tabs={sidebar ? tabBehavior : undefined}
         shareTabs={navigation.shareTabs}
         toggleSharedTabs={navigation.toggleSharedTabs}
         grouping={tabs.showCollections ? grouping : undefined}

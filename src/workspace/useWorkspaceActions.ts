@@ -56,11 +56,6 @@ export function useWorkspaceActions(
   const action: Action = (kind, node) => {
     if (kind === 'import' && isDemo && workspace.navigation.section === 'Specs') kind = 'specImport'
     if (kind === 'run') return runner.open(node ? { group: node } : undefined)
-    if (kind === 'history' && node) {
-      workspace.tabs.openHistory(node)
-      if (window.innerWidth < 700) workspace.navigation.setSidebarMode('hidden')
-      return
-    }
     if (kind === 'clear') {
       setHistory([])
       return

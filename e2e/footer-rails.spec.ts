@@ -15,13 +15,12 @@ for (const section of ['Collections', 'Environments', 'Runner', 'Specs', 'Histor
     if (section !== 'Collections') await rail(page, section).click()
     const button = (name: string) => control(page, name)
     const collections = section === 'Collections'
-    for (const name of ['view', 'preview']) await expect(button(name)).toHaveCount(Number(collections))
+    await expect(button('view')).toHaveCount(Number(collections))
+    await expect(button('preview')).toHaveAttribute('aria-pressed', 'false')
     await shortcut(page, 2)
     await shortcut(page, 3)
-    if (collections) {
-      await expect(button('view')).toHaveAccessibleName('Show all folders')
-      await expect(button('preview')).toHaveAttribute('aria-pressed', 'true')
-    }
+    if (collections) await expect(button('view')).toHaveAccessibleName('Show all folders')
+    await expect(button('preview')).toHaveAttribute('aria-pressed', 'true')
     if (collections) {
       await button('grouping').click()
       await expect(page.locator('.tabGroup')).toHaveAccessibleName('Storefront API tab group, 3 tabs')
@@ -71,7 +70,7 @@ for (const section of ['Collections', 'Environments', 'Runner', 'Specs', 'Histor
     await expect(button('view')).toHaveAccessibleName(
       collections ? 'Show all folders' : 'Show collections only',
     )
-    await expect(button('preview')).toHaveAttribute('aria-pressed', String(collections))
+    await expect(button('preview')).toHaveAttribute('aria-pressed', 'true')
   })
 }
 
@@ -123,15 +122,14 @@ test('split controls follow the editor across tools, non-request tabs and the em
   await noSplit()
 })
 
-test('the Keep tabs open tour step reveals Collections from another rail section', async ({ page }) => {
+test('the Keep tabs open tour step works without leaving the current rail section', async ({ page }) => {
   await page.goto('/')
   await rail(page, 'History').click()
   await page.getByRole('button', { name: 'Guided tour' }).click()
   const tour = page.getByRole('dialog', { name: 'Postie tour' })
   await tour.getByRole('button', { name: 'All steps' }).click()
   await tour.getByRole('button', { name: /Keep tabs open/ }).click()
-  await tour.getByRole('button', { name: 'Show collections' }).click()
-  await expect(rail(page, 'Collections')).toHaveAttribute('aria-current', 'true')
+  await expect(rail(page, 'History')).toHaveAttribute('aria-current', 'true')
   await expect(control(page, 'preview')).toBeVisible()
   await expect(tour).toContainText('Off ·')
 })

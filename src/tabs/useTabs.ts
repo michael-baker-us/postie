@@ -11,8 +11,8 @@ import {
   filterTabs,
   groupRequests,
   openTab,
-  previewRequest,
-  retainPreview,
+  previewTab,
+  retainPreviews,
   tabIds,
   togglePin,
   type TabGroup,
@@ -55,7 +55,9 @@ export function useTabs(
   const [tabState, setTabState] = useStoredState<TabState>(pref('tabs'), () => {
     const saved = session?.tabs ?? read<TabState | TabItem[]>(pref('tabs'), defaults)
     // Older sessions stored the tab list directly.
-    const state: TabState = Array.isArray(saved) ? { pinned: [], tabs: saved } : saved
+    const state: TabState & { previewId?: string } = Array.isArray(saved)
+      ? { pinned: [], tabs: saved }
+      : saved
     const available = (id: string) =>
       byId.has(id) || Object.hasOwn(tools, id) || !!drafts[id] || Object.hasOwn(historyEntries, id)
     const pinned = filterTabs(state.pinned, available)
@@ -63,7 +65,9 @@ export function useTabs(
     const tabs = filterTabs(state.tabs, (id) => available(id) && !pinnedIds.has(id))
     const restored = new Set([...pinnedIds, ...tabIds(tabs)])
     for (const id of Object.keys(tools)) if (!restored.has(id)) tabs.push(id)
-    return retainPreview({ pinned, tabs }, keepTabsOpen ? undefined : state.previewId)
+    // Older workspaces had a single Collections preview.
+    const previews = state.previewIds ?? (state.previewId ? [state.previewId] : [])
+    return retainPreviews({ pinned, tabs }, keepTabsOpen ? [] : previews.filter((id) => !drafts[id]))
   })
   const [collectionGrouping, setGrouping] = useLocal<TabGrouping>(pref('tabGrouping'), 'custom')
   const grouping = showCollections ? collectionGrouping : 'custom'
@@ -125,13 +129,28 @@ export function useTabs(
     Specs: openIds(rails.Specs).length,
   }
   function updateTabs(next: TabState) {
-    const updated = retainPreview(next, scoped.previewId)
+    const updated = retainPreviews(next, scoped.previewIds)
     if (shareTabs) setTabState(updated)
     else setTabState(combineTabs({ ...rails, [rail]: updated }))
   }
   function keepOpen(id: string) {
-    if (tabState.previewId === id)
-      setTabState((old) => (old.previewId === id ? { ...old, previewId: undefined } : old))
+    if (tabState.previewIds?.includes(id))
+      setTabState((old) =>
+        retainPreviews(
+          old,
+          old.previewIds?.filter((key) => key !== id),
+        ),
+      )
+  }
+  function forgetTabs(ids: string[]) {
+    removeTools(ids)
+    if (ids.some((id) => historyEntries[id])) {
+      setHistoryEntries((old) => {
+        const next = { ...old }
+        for (const id of ids) delete next[id]
+        return next
+      })
+    }
   }
   function pinTab(item: TabItem) {
     // Automatic groups have separate IDs in the pinned and regular rows.
@@ -154,7 +173,7 @@ export function useTabs(
   const tabBehavior: TabBehavior = {
     keepTabsOpen,
     toggle() {
-      if (tabState.previewId) keepOpen(tabState.previewId)
+      if (!keepTabsOpen) setTabState((old) => retainPreviews(old))
       setTabMode(keepTabsOpen ? 'preview' : 'keep')
     },
     keep: keepOpen,
@@ -167,7 +186,9 @@ export function useTabs(
     const targetRail = options.rail ?? owner(id)
     navigation.setSection(targetRail)
     const mode = targetRail === 'Collections' ? collectionGrouping : 'custom'
-    const preview = options.browse && !keepTabsOpen && found?.node.request && !drafts[id]
+    const alreadyOpen = openIds(tabState).includes(id)
+    const preview = options.browse && !keepTabsOpen && !alreadyOpen && !drafts[id] && !found?.node.item
+    if (options.browse === false) keepOpen(id)
     activate(id, targetRail)
     const path = options.path ?? (found?.node.request ? found.parents : [])
     if (mode !== 'custom' && path.length && path.at(-1)?.id !== id) {
@@ -175,9 +196,15 @@ export function useTabs(
       if (target && !expandedGroups.includes(target.id))
         setExpandedGroups([...expandedGroups, target.id])
     }
-    // Selecting an existing tab in an automatic view leaves its custom group folded.
-    if (mode === 'custom' || !openIds(rails.Collections).includes(id))
-      setTabState((old) => (preview ? previewRequest(old, id) : openTab(old, id, options.groupId)))
+    if (preview) {
+      // Sharing the strip must not let one section evict another section's preview.
+      const previous = tabState.previewIds?.find((key) => owner(key) === targetRail)
+      if (previous) forgetTabs([previous])
+      setTabState((old) => previewTab(old, id, previous))
+    } else if (mode === 'custom' || !alreadyOpen) {
+      // Selecting an existing tab in an automatic view leaves its custom group folded.
+      setTabState((old) => openTab(old, id, options.groupId))
+    }
     if (options.path || (collectionView === 'manual' && !filteringCollections))
       reveal(options.path ?? found?.parents ?? [])
     close()
@@ -193,15 +220,16 @@ export function useTabs(
               group.collapsed ? [...old, group.id] : old.filter((key) => key !== group.id),
             ),
         }
-  function openTool(tab: ToolTab) {
+  function openTool(tab: ToolTab, browse?: boolean) {
     if (!tools[tab.id]) putTool(tab)
-    open(tab.id, { rail: tab.kind })
+    open(tab.id, { rail: tab.kind, browse })
   }
-  function openHistory(snapshot: Entry) {
+  function openHistory(snapshot: Entry, browse = false) {
     const previous = Object.keys(historyEntries).find((id) => historyEntries[id] === snapshot)
     const id = previous ?? crypto.randomUUID()
     if (!previous) setHistoryEntries((old) => ({ ...old, [id]: snapshot }))
-    open(id, { rail: 'History' })
+    open(id, { rail: 'History', browse })
+    if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
   }
   return {
     ids,
@@ -209,7 +237,7 @@ export function useTabs(
     rail,
     tools,
     putTool,
-    removeTools,
+    forgetTabs,
     openTool,
     showCollections,
     activeCollection,

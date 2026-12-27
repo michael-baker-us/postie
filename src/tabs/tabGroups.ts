@@ -19,7 +19,7 @@ export type TabGroup = {
   tabs: string[]
 }
 export type TabItem = string | TabGroup
-export type TabState = { pinned: TabItem[]; tabs: TabItem[]; previewId?: string }
+export type TabState = { pinned: TabItem[]; tabs: TabItem[]; previewIds?: string[] }
 export type TabGrouping = 'custom' | 'collection' | 'folder'
 
 export function autoGroupFor(mode: TabGrouping, parents: Entry[], pinned: boolean) {
@@ -73,17 +73,17 @@ export function groupRequests(state: TabState, tree: Info[], mode: TabGrouping, 
   return { ...state, pinned: row(state.pinned, true), tabs: row(state.tabs, false) }
 }
 
-// Only a standalone, unpinned tab can be reused by the Collections tree.
-export function retainPreview(next: TabState, id?: string): TabState {
-  return { ...next, previewId: id && next.tabs.includes(id) ? id : undefined }
+// Pinning or adding a preview to a custom group makes it permanent.
+export function retainPreviews(next: TabState, ids: string[] = []): TabState {
+  const previewIds = ids.filter((id) => next.tabs.includes(id))
+  return { ...next, previewIds: previewIds.length ? previewIds : undefined }
 }
 
-export function previewRequest(state: TabState, id: string): TabState {
-  if (tabIds([...state.pinned, ...state.tabs]).includes(id)) return openTab(state, id)
-  const index = state.previewId ? state.tabs.indexOf(state.previewId) : -1
+export function previewTab(state: TabState, id: string, previous?: string): TabState {
+  const index = previous ? state.tabs.indexOf(previous) : -1
   const tabs = [...state.tabs]
   tabs[index < 0 ? tabs.length : index] = id
-  return { ...state, tabs, previewId: id }
+  return retainPreviews({ ...state, tabs }, [...(state.previewIds ?? []), id])
 }
 
 export function togglePin({ pinned, tabs }: TabState, item: TabItem): TabState {

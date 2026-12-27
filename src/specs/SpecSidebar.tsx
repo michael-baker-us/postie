@@ -6,10 +6,12 @@ export function SpecSidebar({
   specs,
   query,
   pinned,
+  previews,
 }: {
   specs: SpecsState
   query: string
   pinned: ReadonlySet<string>
+  previews: ReadonlySet<string>
 }) {
   if (specs.loading) return <p>Loading specs…</p>
   if (specs.error) return <p role="alert">{specs.error}</p>
@@ -25,16 +27,21 @@ export function SpecSidebar({
         <button
           aria-current={f === current || undefined}
           data-tip={f.file}
-          onClick={() => specs.browse(f.file)}
+          onClick={(event) => specs.browse(f.file, event.detail < 2)}
         >
           <FileCode2 size={16} />
-          <span>
+          <span className={tab && previews.has(tab.id) ? 'previewName' : undefined}>
             {f.title}
             <small>{f.error ? 'Invalid file' : [f.version, f.file].filter(Boolean).join(' · ')}</small>
           </span>
         </button>
         {tab && (
-          <TabIndicator name={tab.name} pinned={pinned.has(tab.id)} open={() => specs.browse(f.file)} />
+          <TabIndicator
+            name={tab.name}
+            pinned={pinned.has(tab.id)}
+            preview={previews.has(tab.id)}
+            open={() => specs.browse(f.file)}
+          />
         )}
       </div>
     )

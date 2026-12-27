@@ -127,9 +127,7 @@ function DialogContent({
     case 'more':
       return (
         <div className="choices">
-          {dialog === 'more' && section === 'Collections' && (
-            <KeepTabsOption mode={tabBehavior} dismiss={close} />
-          )}
+          {dialog === 'more' && <KeepTabsOption mode={tabBehavior} dismiss={close} />}
           <button onClick={() => action('scratch')}>
             <Globe />
             HTTP request

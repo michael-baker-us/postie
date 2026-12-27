@@ -112,7 +112,7 @@ Use the terminal icon in the footer to inspect requests and `console.log` output
 
 ## Collection runner
 
-Select **Runner** on the left rail to browse saved configurations. Each saved configuration opens in its own tab. Click **+** to set up another run. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
+Select **Runner** on the left rail to browse saved configurations. Click to preview a saved configuration or double-click to keep its tab open. Click **+** to set up another run. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
 
 Each tab keeps its own setup, attached data, results and history view while you switch tabs. You can edit requests or prepare the next run while one runs in the background. Postie runs one configuration at a time per workspace and keeps the running tab open until the run finishes or you stop it.
 
@@ -515,7 +515,7 @@ Select the environment name to switch environments. The eye button beside it ope
 
 Drag the divider and watch the percentages change above the footer. Press **Cmd+Option+7** on Mac or **Ctrl+Alt+7** on Windows and Linux to switch to 50/50. Press it again to restore your split.
 
-The tree and **Keep tabs open** buttons appear when the Collections sidebar is expanded. Automatic tab grouping is available in Collections and on the shared tab bar. Split controls appear while viewing a request.
+The **Keep tabs open** button appears whenever the sidebar is expanded. The tree button appears in Collections. Automatic tab grouping is available in Collections and on the shared tab bar. Split controls appear while viewing a request.
 
 Hold **Cmd+Option** or **Ctrl+Alt** and press a key below. Shortcuts work when their controls are visible and enabled.
 
@@ -523,7 +523,7 @@ Hold **Cmd+Option** or **Ctrl+Alt** and press a key below. Shortcuts work when t
 | --- | --- | --- |
 | `1` | Sidebar | Cycle between the full sidebar, the navigation rail, and the editor alone. |
 | `2` | Collection tree | Show just collections, show all folders, or restore the branches you opened by hand. |
-| `3` | Keep tabs open | Give each request its own tab or reuse a single preview as you browse. |
+| `3` | Keep tabs open | Keep each tab or reuse one preview per sidebar section. |
 | `T` | Share tabs | Switch between one tab bar for the workspace and separate tabs for each rail section. |
 | `4` | Tab groups | Group open requests by collection or folder, then return to your custom groups. |
 | `5` | Console | Show or hide recent requests and script logs. Drag the top edge to resize. |
@@ -538,9 +538,11 @@ Hold **Cmd+Option** or **Ctrl+Alt** and press a key below. Shortcuts work when t
 
 ![The tab menu provides options for keeping requests open.](images/help/preview-menu.png)
 
-By default, browsing Collections reuses one preview tab with an italic title. Sending or editing a request keeps its tab open, even after you save. You can also double-click a request or its tab, choose **Keep this tab open** from the tab menu, pin it, or add it to a group.
+By default, each sidebar section reuses one preview tab with an italic title. Click two unopened requests, environments, saved runner configurations, specs or History entries in the same section. The second replaces the first. Each section keeps its own preview even when you share the tab bar.
 
-Turn on **Keep tabs open** to give each request its own tab and keep the current preview open. The **Keep tabs open** button in the bottom-left footer turns blue when enabled. You can also change this preference from the tab menu, **Collections → More actions**, or **Settings**. Postie remembers your choice in this browser.
+Double-click an item or its tab, choose **Keep this tab open** from the tab menu, pin it, or add it to a custom group. Editing, sending a request or starting a run also keeps the tab open. New and imported items open in regular tabs.
+
+Turn on **Keep tabs open** to keep all current previews and give each item you open its own tab. Turning it off leaves existing tabs open. The **Keep tabs open** button in the bottom-left footer turns blue when enabled. You can also change this preference from any tab menu, **More actions** in Collections or Environments, or **Settings → Sidebar & tabs**. Postie remembers your choice in this browser.
 
 ### Collections and sidebar
 

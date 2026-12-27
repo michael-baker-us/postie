@@ -42,12 +42,14 @@ export function Sidebar({
   tabs,
   unsaved,
   open,
+  openHistory,
   action,
   more,
   move,
   env,
   history,
   historySource,
+  historyPreview,
 }: {
   navigation: SidebarState
   counts: Record<SidebarState['section'], number>
@@ -58,12 +60,14 @@ export function Sidebar({
   tabs: TabState
   unsaved: ReadonlySet<string>
   open: (id: string, browse?: boolean) => void
+  openHistory: (snapshot: Entry, browse: boolean) => void
   action: Action
   more: Trigger
   move: (drop: TreeDrop) => void
   env: string
   history: RecordLine[]
   historySource?: Entry
+  historyPreview?: Entry
 }) {
   const {
     section,
@@ -122,7 +126,7 @@ export function Sidebar({
       const show =
         hasBranch && (drag.opened.has(n.id) || (filtering ? !folded.includes(n.id) : expanded.has(n.id)))
       const pinned = statuses.Pinned.has(n.id)
-      const preview = tabs.previewId === n.id
+      const preview = statuses.Preview.has(n.id)
       const isOpen = statuses.Open.has(n.id)
       const dirty = unsaved.has(n.id)
       // Show hidden edits at the nearest visible branch, including direct
@@ -161,10 +165,10 @@ export function Sidebar({
             aria-description={status || undefined}
             tabIndex={0}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && e.currentTarget === e.target) open(n.id, collections)
+              if (e.key === 'Enter' && e.currentTarget === e.target) open(n.id, true)
             }}
             onContextMenu={context}
-            onClick={(e) => (hasBranch ? toggleRow(n.id) : open(n.id, collections && e.detail < 2))}
+            onClick={(e) => (hasBranch ? toggleRow(n.id) : open(n.id, e.detail < 2))}
             style={{ paddingLeft: depth * 15 + 6 + 'px' }}
             className={'tree ' + (current === n.id ? 'selected ' : '') + (!depth ? 'top' : '')}
           >
@@ -337,9 +341,20 @@ export function Sidebar({
           {...drag.handlers}
         >
           {inSpecs ? (
-            <SpecSidebar specs={specs} query={query} pinned={statuses.Pinned} />
+            <SpecSidebar
+              specs={specs}
+              query={query}
+              pinned={statuses.Pinned}
+              previews={statuses.Preview}
+            />
           ) : inRunner ? (
-            <RunnerSidebar runner={runner} collections={roots} query={query} pinned={statuses.Pinned} />
+            <RunnerSidebar
+              runner={runner}
+              collections={roots}
+              query={query}
+              pinned={statuses.Pinned}
+              previews={statuses.Preview}
+            />
           ) : section === 'History' ? (
             history.length ? (
               history.map(
@@ -349,10 +364,12 @@ export function Sidebar({
                       className="history"
                       aria-current={r.snapshot === historySource || undefined}
                       key={i}
-                      onClick={() => action('history', r.snapshot)}
+                      onClick={(event) => openHistory(r.snapshot, event.detail < 2)}
                     >
                       <b className={r.method}>{r.method}</b>
-                      <span>{r.name}</span>
+                      <span className={r.snapshot === historyPreview ? 'previewName' : undefined}>
+                        {r.name}
+                      </span>
                       <small>{r.code || 'Error'}</small>
                     </button>
                   ),

@@ -63,7 +63,7 @@ function flagsFor(tabs: TabState) {
       for (const id of tabIds([item])) {
         const labels = ['open']
         if (pinned) labels.push('pinned')
-        if (id === tabs.previewId) labels.push('preview')
+        if (tabs.previewIds?.includes(id)) labels.push('preview')
         if (typeof item !== 'string') labels.push('grouped', item.name)
         flags.set(id, labels)
       }

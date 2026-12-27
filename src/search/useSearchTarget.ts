@@ -14,7 +14,7 @@ export function useSearchTarget(
 ) {
   const [target, setTarget] = useState<Destination>()
   const { tabs, navigation } = workspace
-  const { action, dialogSet, dialog, close } = actions
+  const { dialogSet, dialog, close } = actions
   function select(next: Destination) {
     setTarget(next)
     if (next.kind === 'spec') return actions.specs.open(next.file, next.operation)
@@ -27,7 +27,7 @@ export function useSearchTarget(
     if (next.kind === 'history') {
       navigation.setSidebarMode('full')
       navigation.setSidebarFilter('')
-      return action('history', next.line.snapshot)
+      return tabs.openHistory(next.line.snapshot)
     }
     if (next.kind === 'entry' || next.kind === 'response') {
       if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
@@ -40,7 +40,7 @@ export function useSearchTarget(
         !tabs.historyEntries[next.id] &&
         !workspace.drafts[next.id]
       )
-        action('history', next.snapshot)
+        tabs.openHistory(next.snapshot)
       else tabs.open(next.id)
     }
   }

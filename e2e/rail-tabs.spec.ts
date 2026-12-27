@@ -155,6 +155,7 @@ test('a mixed group from an older session is separated without losing tabs', asy
 
 test('each send can be opened separately and keeps its own response while open', async ({ page }) => {
   await page.goto('/')
+  await page.locator('footer [data-footer="preview"]').click()
   const url = page.getByLabel('Request URL')
   async function send(path: string, text: string) {
     await url.fill('{{postieOrigin}}/demo/' + path)
@@ -325,4 +326,79 @@ test('closing a shared tab bar keeps the rail being browsed, even with a differe
   await expect(page.getByRole('button', { name: 'Import another spec' })).toBeVisible()
   await section(page, 'Runner').click()
   await expect(page.getByRole('button', { name: 'New runner tab' })).toBeVisible()
+})
+
+test('shared tabs keep one preview per rail and switching to Keep promotes them all', async ({
+  page,
+}) => {
+  await page.route('**/api/load', async (route) => {
+    const response = await route.fetch({
+      headers: {
+        ...route.request().headers(),
+        origin: new URL(route.request().url()).origin,
+        'sec-fetch-site': 'same-origin',
+      },
+    })
+    const data = await response.json()
+    data.environments.push({ id: 'qa', name: 'QA', values: [] })
+    await route.fulfill({ response, json: data })
+  })
+  await page.goto('/')
+  const preview = page.locator('.previewTab')
+  const keep = page.locator('footer [data-footer=preview]')
+  await page.locator('.tree').getByText('Get product by ID', { exact: true }).click()
+  await section(page, 'Environments').click()
+  await page.locator('.tree').getByText('Development').click()
+  await expect(preview).toContainText('Development')
+  await page.locator('.tree').getByText('QA', { exact: true }).click()
+  await expect(preview).toContainText('QA')
+  await badge(page, 'Environments', 1)
+  await page.reload()
+  await sharing(page).click()
+  await expect(preview).toHaveCount(2)
+  await page.locator('.tree').getByText('Development').click()
+  await expect(preview).toHaveText([/Get product by ID/, /Development/])
+  await section(page, 'Collections').click()
+  await page.locator('.tree').getByText('Update product', { exact: true }).click()
+  await expect(preview).toHaveText([/Update product/, /Development/])
+  await section(page, 'Environments').click()
+  await keep.click()
+  await expect(preview).toHaveCount(0)
+  await page.locator('.tree').getByText('QA', { exact: true }).click()
+  await badge(page, 'Environments', 2)
+  await sharing(page).click()
+  await tabAction(page, 'Keep tabs open')
+  await expect(keep).toHaveAttribute('aria-pressed', 'false')
+  await tabAction(page, 'Close all tabs')
+  await page.locator('.tree').getByText('QA', { exact: true }).click()
+  await page.locator('.request-content').getByPlaceholder('Key', { exact: true }).fill('pageSize')
+  await expect(preview).toHaveCount(0)
+  await page.locator('.tree').getByText('Development').click()
+  await badge(page, 'Environments', 2)
+  await expect(preview).toContainText('Development')
+})
+
+test('History reuses an untouched preview and keeps a replayed request', async ({ page }) => {
+  await page.goto('/')
+  const send = async () => {
+    const result = page.waitForResponse('**/api/run')
+    await page.getByRole('button', { name: 'Send', exact: true }).click()
+    await (await result).finished()
+    await expect(page.locator('.response')).toContainText('200 OK')
+  }
+  await send()
+  await page.locator('.filetab').getByText('Get all orders').click()
+  await send()
+  await section(page, 'History').click()
+  const row = (name: string) => page.locator('aside .history').filter({ hasText: name }).first()
+  await row('Get all products').click()
+  await expect(page.locator('.previewTab')).toContainText('Get all products')
+  await row('Get all orders').click()
+  await expect(page.locator('.previewTab')).toContainText('Get all orders')
+  await badge(page, 'History', 1)
+  await send()
+  await expect(page.locator('.previewTab')).toHaveCount(0)
+  await row('Get all products').dblclick()
+  await expect(page.locator('.previewTab')).toHaveCount(0)
+  await badge(page, 'History', 2)
 })

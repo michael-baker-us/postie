@@ -3,7 +3,7 @@ import type { AppProps } from '../app/session'
 import type { RequestView } from '../editor/editorTypes'
 import { flatten, newRequest, type Entry, type RecordLine, type Row, type Workspace } from '../model'
 import { useLocal } from '../preferences'
-import { filterTabs, retainPreview, tabIds } from '../tabs/tabGroups'
+import { filterTabs, retainPreviews, tabIds } from '../tabs/tabGroups'
 import { useTabs } from '../tabs/useTabs'
 import { restoredTabs, useChangeHistory, type Change } from './changeHistory'
 import { sameEntry } from './drafts'
@@ -119,15 +119,14 @@ export function useWorkspace(
     const keep = (id: string) => !list.includes(id)
     const pinned = filterTabs(tabState.pinned, keep)
     const regular = filterTabs(tabState.tabs, keep)
-    setTabState(retainPreview({ pinned, tabs: regular }, tabState.previewId))
+    setTabState(retainPreviews({ pinned, tabs: regular }, tabState.previewIds))
     if (list.includes(active)) {
       close()
       const next = tabNodes.findLast((node) => keep(node.id))?.id
       if (next) activate(next)
       else activate('', tabs.rail)
     }
-    tabs.removeTools(list)
-    if (list.some((id) => tabs.historyEntries[id])) tabs.setHistoryEntries((old) => without(old, list))
+    tabs.forgetTabs(list)
     setDrafts((old) => without(old, list))
   }
   function updateDraft(next: Entry, saved?: Entry) {

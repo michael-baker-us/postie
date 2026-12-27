@@ -94,8 +94,7 @@ export function App(props: AppProps) {
   const historyBlocked = busy || runner.running || inRunner || specs.visible || !!dialog
 
   function openFromSidebar(id: string, browse?: boolean) {
-    if (!browse) keepOpen(id)
-    open(id, { browse })
+    open(id, { browse: !!browse })
     if (isDemo && window.innerWidth < 700) navigation.setSidebarMode('hidden')
   }
 
@@ -192,12 +191,14 @@ export function App(props: AppProps) {
           unsaved={new Set(Object.keys(drafts))}
           roots={section === 'Environments' ? ws.environments : ws.collections}
           open={openFromSidebar}
+          openHistory={tabs.openHistory}
           action={action}
           more={popup('more')}
           move={moveInTree}
           env={env}
           history={history}
           historySource={workspace.historySource}
+          historyPreview={shownTabs.previewIds?.map((id) => tabs.historyEntries[id]).find(Boolean)}
         />
         <main>
           <TabStrip tabStrip={tabStrip} workspace={workspace} actions={actions} popup={popup} />

@@ -22,7 +22,7 @@ export type TourStep = {
 
 function footerSteps(workspace: WorkspaceState): TourStep[] {
   const {
-    navigation: { section, sidebar, setSidebarMode },
+    navigation: { sidebar, setSidebarMode },
     tabs,
   } = workspace
   const showCollections = revealCollections(workspace)
@@ -53,14 +53,10 @@ function footerSteps(workspace: WorkspaceState): TourStep[] {
     footer(
       'preview',
       'Keep tabs open',
-      showCollections
-        ? 'Open Collections in the full sidebar to reveal this switch. By default, clicking through requests reuses one preview tab.'
-        : tabs.tabBehavior.keepTabsOpen
-          ? 'On · Each request you open from Collections gets its own tab. Turn this off to browse in one reusable preview tab. Existing tabs stay open.'
-          : 'Off · Click two unopened requests in Collections. The second replaces the italic preview. Double-click, edit or send to keep it. Turn this on to keep every tab.',
-      !sidebar && section === 'Collections'
-        ? { label: 'Expand sidebar', run: () => setSidebarMode('full') }
-        : showCollections,
+      tabs.tabBehavior.keepTabsOpen
+        ? 'On · Each item you open from the sidebar gets its own tab. Turn this off to reuse one preview per section. Existing tabs stay open.'
+        : 'Off · Open two items in the same sidebar section. The second replaces the italic preview. Double-click, edit, send or run to keep a tab open.',
+      !sidebar ? { label: 'Expand sidebar', run: () => setSidebarMode('full') } : undefined,
     ),
     footer(
       'sharing',

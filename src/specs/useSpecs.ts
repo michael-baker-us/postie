@@ -68,14 +68,14 @@ export function useSpecs({ ws, navigation, tabs, message, removeTabs }: Workspac
       if (tab.name !== name || tab.file !== file.file) tabs.putTool({ ...tab, file: file.file, name })
     }
   }, [files, tabs.tools])
-  function browse(file: string, title?: string) {
+  function browse(file: string, preview = true, title?: string) {
     const tab = panels.find((t) => t.file === file) ?? {
       id: crypto.randomUUID(),
       kind: 'Specs',
       file,
       name: title || files.find((f) => f.file === file)?.title || file,
     }
-    tabs.openTool(tab)
+    tabs.openTool(tab, preview)
     if (window.innerWidth < 700) navigation.setSidebarMode('hidden')
     return tab
   }
@@ -87,7 +87,7 @@ export function useSpecs({ ws, navigation, tabs, message, removeTabs }: Workspac
   function open(file: string, endpoint?: string, title?: string) {
     navigation.setSidebarFilter('')
     navigation.setSidebarMode(window.innerWidth < 700 ? 'hidden' : 'full')
-    const tab = browse(file, title)
+    const tab = browse(file, false, title)
     if (endpoint || title)
       setTargets((old) => ({
         ...old,

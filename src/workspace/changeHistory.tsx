@@ -6,7 +6,7 @@ import { flatten, type Entry, type Row, type Workspace } from '../model'
 import {
   filterTabs,
   openTab,
-  retainPreview,
+  retainPreviews,
   tabIds,
   type TabItem,
   type TabState,
@@ -83,7 +83,10 @@ export function restoredTabs(current: Snapshot, target: Snapshot, change: Change
   }
   restoreRow(pinned, target.tabs.pinned)
   restoreRow(tabs, target.tabs.tabs)
-  let next = retainPreview({ pinned, tabs }, current.tabs.previewId)
+  let next = retainPreviews(
+    { pinned, tabs },
+    current.tabs.previewIds?.filter((id) => !target.drafts[id]),
+  )
   const active =
     focus && keep(focus)
       ? focus
@@ -91,7 +94,6 @@ export function restoredTabs(current: Snapshot, target: Snapshot, change: Change
         ? target.active
         : current.active
   if (active && keep(active)) next = openTab(next, active)
-  if (next.previewId && target.drafts[next.previewId]) next = retainPreview(next)
   return {
     tabs: next,
     active: keep(active) ? active : (tabIds([...next.pinned, ...next.tabs]).at(-1) ?? ''),

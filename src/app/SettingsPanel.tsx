@@ -163,7 +163,7 @@ export function SettingsPanel({
           change={() => navigation.setShowTreeLines(!navigation.showTreeLines)}
         />
         <Toggle
-          label="Keep tabs open when browsing Collections"
+          label="Keep tabs open when browsing the sidebar"
           checked={tabBehavior.keepTabsOpen}
           change={tabBehavior.toggle}
         />

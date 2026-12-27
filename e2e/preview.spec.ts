@@ -101,7 +101,7 @@ test('Keep tabs open reflects saved preferences across Settings, the footer and 
   await page.goto('/')
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
   await page.locator('header').getByLabel('Settings', { exact: true }).click()
-  const setting = page.getByLabel('Keep tabs open when browsing Collections')
+  const setting = page.getByLabel('Keep tabs open when browsing the sidebar')
   await expect(setting).toBeChecked()
   await setting.uncheck()
   await page.keyboard.press('Escape')
@@ -147,7 +147,7 @@ test('sending and editing keep previews open even after saving', async ({ page }
 test('double-click and Keep this tab open retain requests without editing them', async ({ page }) => {
   await page.goto('/')
   await page.locator('header').getByLabel('Settings', { exact: true }).click()
-  await expect(page.getByLabel('Keep tabs open when browsing Collections')).not.toBeChecked()
+  await expect(page.getByLabel('Keep tabs open when browsing the sidebar')).not.toBeChecked()
   await page.keyboard.press('Escape')
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
   await tree(page, product).dblclick()
@@ -181,4 +181,30 @@ test('pinning or grouping a preview makes it permanent and closing it clears the
   await expect(tab(page, product)).toHaveClass(/pinned/)
   await expect(tab(page, order)).toHaveClass(/grouped/)
   await expect(page.locator('.filetab')).toHaveCount(6)
+})
+
+test('a saved single preview upgrades without making it permanent or replacing another rail', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('postie.tabs')) return
+    localStorage.setItem(
+      'postie.tabs',
+      JSON.stringify({ pinned: [], tabs: ['list-orders', 'list-products'], previewId: 'list-products' }),
+    )
+  })
+  await page.goto('/')
+  const preview = page.locator('.previewTab')
+  await expect(preview).toContainText('Get all products')
+  await page.locator('nav').getByText('Environments').click()
+  await tree(page, 'Development').click()
+  await expect(preview).toContainText('Development')
+  await page.reload()
+  await page.locator('nav').getByText('Collections').click()
+  await tree(page, product).click()
+  await expect(preview).toContainText(product)
+  await expect(tab(page, 'Get all products')).toHaveCount(0)
+  await expect(tab(page, 'Get all orders')).toBeVisible()
+  await page.locator('nav').getByText('Environments').click()
+  await expect(preview).toContainText('Development')
 })

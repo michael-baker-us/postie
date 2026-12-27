@@ -47,12 +47,12 @@ export function TabMenu({
   restoreCustom?: () => void
   togglePin: (item: TabItem) => void
   state: TabState
-  tabBehavior?: TabBehavior
+  tabBehavior: TabBehavior
   pinned: boolean
   setState: (state: TabState) => void
   dismiss: () => void
   close: () => void
-  newTab: (groupId: string) => void
+  newTab?: (groupId: string) => void
   closeTabs: (ids: string[]) => void
   dirty: (id: string) => boolean
 }) {
@@ -151,10 +151,10 @@ export function TabMenu({
     >
       {mode === 'tab' ? (
         <>
-          {state.previewId === slot.id && (
+          {state.previewIds?.includes(slot.id) && (
             <button
               onClick={() => {
-                tabBehavior?.keep(slot.id)
+                tabBehavior.keep(slot.id)
                 dismiss()
               }}
             >
@@ -273,7 +273,7 @@ export function TabMenu({
               </button>
               {!restoreCustom && (
                 <>
-                  {tabBehavior && (
+                  {newTab && (
                     <button
                       onClick={() => {
                         dismiss()
@@ -316,7 +316,7 @@ export function TabMenu({
             <CopyX />
             Close all tabs
           </button>
-          {tabBehavior && <hr />}
+          <hr />
           {restoreCustom && (
             <button
               onClick={() => {
@@ -328,7 +328,7 @@ export function TabMenu({
               Restore custom tab groups
             </button>
           )}
-          {tabBehavior && <KeepTabsOption mode={tabBehavior} dismiss={dismiss} />}
+          <KeepTabsOption mode={tabBehavior} dismiss={dismiss} />
         </>
       )}
     </div>

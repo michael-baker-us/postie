@@ -177,7 +177,7 @@ test('undo restores discarded members to existing and missing groups, clearing a
     ws,
     active: 'd',
     drafts: {},
-    tabs: { tabs: [group('g', 'a'), 'd'], previewId: 'd', pinned: [] },
+    tabs: { tabs: [group('g', 'a'), 'd'], previewIds: ['d'], pinned: [] },
   }
   const previous = {
     ...current,
@@ -186,7 +186,7 @@ test('undo restores discarded members to existing and missing groups, clearing a
   }
   const next = restoredTabs(current, previous, { discarded: ['b', 'c'] })
   assert.deepEqual(next.tabs.tabs[0].tabs, ['b', 'a'])
-  assert.equal(next.tabs.previewId, undefined)
+  assert.equal(next.tabs.previewIds, undefined)
   assert.deepEqual(next.tabs.pinned, previous.tabs.pinned)
   assert.deepEqual(restoredTabs(previous, previous, {}).tabs.pinned, previous.tabs.pinned)
 })

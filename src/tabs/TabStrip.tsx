@@ -40,8 +40,8 @@ export function TabStrip({
         auto={tabs.auto}
         pin={pinTab}
         setState={tabs.updateTabs}
-        tabBehavior={showCollections ? tabBehavior : undefined}
-        newTab={newTab}
+        tabBehavior={tabBehavior}
+        newTab={showCollections ? newTab : undefined}
         closeTabs={(ids) => {
           if (runner.guard(ids)) removeTabs(ids)
         }}

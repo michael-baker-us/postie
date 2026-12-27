@@ -47,7 +47,7 @@ main {
   touch-action: pan-y;
 }
 .filetab.previewTab > span,
-.tree .previewName {
+aside .previewName {
   font-style: italic;
 }
 .openTabs.reordering .filetab {

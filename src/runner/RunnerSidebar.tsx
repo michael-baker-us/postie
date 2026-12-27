@@ -10,11 +10,13 @@ export function RunnerSidebar({
   collections,
   query,
   pinned,
+  previews,
 }: {
   runner: RunnerState
   collections: Entry[]
   query: string
   pinned: ReadonlySet<string>
+  previews: ReadonlySet<string>
 }) {
   const { profiles, loading, browse } = runner
   const current = runner.visible ? runner.current : undefined
@@ -53,10 +55,10 @@ export function RunnerSidebar({
               aria-current={current?.id === profile.id || undefined}
               aria-label={profile.name}
               aria-description={scope(profile)}
-              onClick={() => browse(profile)}
+              onClick={(event) => browse(profile, { preview: event.detail < 2 })}
             >
               <ListChecks size={16} />
-              <span>
+              <span className={tab && previews.has(tab.id) ? 'previewName' : undefined}>
                 {profile.name}
                 <small>{scope(profile)}</small>
               </span>
@@ -65,6 +67,7 @@ export function RunnerSidebar({
               <TabIndicator
                 name={tab.name}
                 pinned={pinned.has(tab.id)}
+                preview={previews.has(tab.id)}
                 changes={runner.views[tab.id]?.dirty ? 'Unsaved changes' : undefined}
                 open={() => browse(profile)}
               />
@@ -73,7 +76,7 @@ export function RunnerSidebar({
               disabled={!!tab && runner.isLocked(tab.id)}
               aria-label={'Run history for ' + profile.name}
               data-tip=""
-              onClick={() => browse(profile, true)}
+              onClick={(event) => browse(profile, { history: true, preview: event.detail < 2 })}
             >
               <ChartNoAxesCombined size={15} />
             </button>

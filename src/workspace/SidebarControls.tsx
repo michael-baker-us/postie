@@ -172,7 +172,7 @@ export function SidebarControls({
   filtered,
   change,
 }: {
-  tabs: TabBehavior
+  tabs?: TabBehavior
   shareTabs: boolean
   toggleSharedTabs: () => void
   grouping?: TabGrouping
@@ -213,7 +213,7 @@ export function SidebarControls({
           )}
         </div>
       )}
-      {view && (
+      {tabs && (
         <div className="previewToggle">
           <button
             aria-label="Keep tabs open"
@@ -228,8 +228,8 @@ export function SidebarControls({
               <ShortcutKey action="preview" />
               <div>
                 {tabs.keepTabsOpen
-                  ? 'Each request opens in its own tab. Turn this off to reuse one preview tab.'
-                  : 'Collections reuses one preview tab. Turn this on to keep each request open.'}
+                  ? 'Each item opens in its own tab. Turn this off to reuse one preview per section.'
+                  : 'Each section reuses one preview tab. Turn this on to keep every tab open.'}
               </div>
             </div>
           )}

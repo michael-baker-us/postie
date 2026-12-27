@@ -1,4 +1,4 @@
-import { filterTabs, retainPreview, tabIds, type TabState } from './tabGroups'
+import { filterTabs, retainPreviews, tabIds, type TabState } from './tabGroups'
 
 export const editorRails = ['Collections', 'Environments', 'Runner', 'Specs', 'History'] as const
 export type EditorRail = (typeof editorRails)[number]
@@ -9,12 +9,12 @@ export const openIds = (state: TabState) => tabIds([...state.pinned, ...state.ta
 export function railTabs(state: TabState, owner: (id: string) => EditorRail) {
   function select(rail: EditorRail) {
     const matches = (id: string) => owner(id) === rail
-    return retainPreview(
+    return retainPreviews(
       {
         pinned: filterTabs(state.pinned, matches),
         tabs: filterTabs(state.tabs, matches),
       },
-      state.previewId,
+      state.previewIds,
     )
   }
   return {
@@ -40,5 +40,8 @@ export function combineTabs(rails: Record<EditorRail, TabState>) {
       }),
     )
   }
-  return retainPreview({ pinned: combine('pinned'), tabs: combine('tabs') }, rails.Collections.previewId)
+  return retainPreviews(
+    { pinned: combine('pinned'), tabs: combine('tabs') },
+    editorRails.flatMap((rail) => rails[rail].previewIds ?? []),
+  )
 }

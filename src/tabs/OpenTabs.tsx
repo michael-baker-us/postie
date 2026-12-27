@@ -41,8 +41,8 @@ type TabProps = {
   auto?: { toggle: (group: TabGroup) => void; restore: () => void }
   pin: (item: TabItem) => void
   setState: (state: TabState) => void
-  tabBehavior?: TabBehavior
-  newTab: (groupId: string) => void
+  tabBehavior: TabBehavior
+  newTab?: (groupId: string) => void
   closeTabs: (ids: string[]) => void
 }
 
@@ -142,7 +142,7 @@ function TabRow({
       className:
         (header ? 'tabGroup' : 'filetab') +
         (pinned ? ' pinned' : '') +
-        (slot.id === state.previewId ? ' previewTab' : '') +
+        (state.previewIds?.includes(slot.id) ? ' previewTab' : '') +
         (selected ? ' current' : '') +
         (preview?.target === index && grouping ? ' groupTarget' : '') +
         (preview?.target === index && preview.pending ? ' groupPending' : '') +
@@ -206,7 +206,7 @@ function TabRow({
               </button>
             )
           const entry = byId.get(id)!
-          const temporary = id === state.previewId
+          const temporary = state.previewIds?.includes(id)
           const tool = tools[id]
           const running = id === runningId
           const label = entry.name + (running ? ' · Running' : '')
@@ -230,7 +230,7 @@ function TabRow({
                         : ' · Right-click for tab options')
               }
               aria-description={temporary ? 'Preview tab. Double-click to keep open.' : undefined}
-              onDoubleClick={temporary ? () => tabBehavior?.keep(id) : undefined}
+              onDoubleClick={temporary ? () => tabBehavior.keep(id) : undefined}
               onMouseDown={(event) => {
                 if (event.button === 1 && !pinned) close(entry)
               }}

@@ -18,7 +18,7 @@ export function tabStatuses(tabs: TabState, unsaved: ReadonlySet<string>) {
     Pinned: new Set(tabIds(tabs.pinned)),
     Unsaved: unsaved,
     Grouped: new Set(items.flatMap((item) => (typeof item === 'string' ? [] : item.tabs))),
-    Preview: new Set(tabs.previewId ? [tabs.previewId] : []),
+    Preview: new Set(tabs.previewIds),
   }
 }
 
