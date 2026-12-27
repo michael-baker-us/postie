@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Moon, Sun } from 'lucide-react'
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
+import { isDemo } from '../api'
 import { useLocal } from '../preferences'
 import '../styles/themes.css'
 import type { Trigger } from '../ui/Popover'
@@ -23,7 +24,7 @@ const themes = [
 type Theme = (typeof themes)[number]
 
 export function useTheme() {
-  const [id, setId] = useLocal('theme', 'light')
+  const [id, setId] = useLocal('theme', isDemo ? 'dark' : 'light')
   const [preferred, setPreferred] = useLocal('preferredThemes', { light: 'light', dark: 'dark' })
   const [preview, setPreview] = useState<Theme>()
   const current = themes.find((theme) => theme.id === id) ?? themes[0]

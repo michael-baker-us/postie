@@ -1,6 +1,16 @@
 import { expect, test } from '../e2e/test'
 import { choose } from '../e2e/dropdown'
 
+test('the Pages demo starts dark and resets temporary theme changes on reload', async ({ page }) => {
+  await page.goto('./')
+  const app = page.locator('.app')
+  await expect(app).toHaveAttribute('data-theme', 'dark')
+  await page.getByLabel('Toggle theme').click()
+  await expect(app).toHaveAttribute('data-theme', 'light')
+  await page.reload()
+  await expect(app).toHaveAttribute('data-theme', 'dark')
+})
+
 test('the public build is self-contained and cannot send traffic to an entered URL', async ({
   page,
   baseURL,

@@ -2,21 +2,21 @@
 
 **Just another HTTP client.** The sign-up flow is particularly fast. There isn’t one.
 
-Postie runs locally, with no cloud sync. Postman inspired the editor and collection runner. Bruno inspired the Git workflow. Each request lives in its own YAML file, so changing one URL makes a one-line diff.
+Postie is a free, [open-source](LICENSE) HTTP client that runs locally with no cloud sync. The goal is to keep it lightweight and focused on sending requests, organizing collections and testing APIs.
 
-**[Try Postie in your browser](https://michael-baker-us.github.io/postie/)** · **[Take the guided tour](https://michael-baker-us.github.io/postie/#tour)**
+If you’ve used **Postman**, the request editor, test scripts and collection runner should feel familiar. Inspired by **Bruno**, Postie saves each request in its own YAML file so you can review changes in Git alongside your code.
 
-The demo uses a simulated API. Try sending requests, capturing values and running a collection. Changes reset on reload. Run locally for real HTTP requests, custom scripts and files on disk.
+Postie remembers your preferred split, flags unsaved edits in the sidebar and lets you undo changes across tabs. Need an ID from a list? Match by category and price instead of hoping the right item is still third. If a saved run slows down, click the spike in the chart to compare runs.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/editor-light.png">
-  <img src="docs/images/postie-in-motion.gif" width="100%" alt="Postie resizes the response pane, captures a value using conditions, highlights a slow run, and compares two responses.">
+  <img src="docs/images/postie-in-motion.gif" width="100%" alt="Postie in action. Adjust the split, organize tabs, capture and reuse a response value, search the workspace, run a collection and compare results in an offline HTML report.">
 </picture>
 
 ## Quick start
 
-Use Node.js 22.13+ and npm. Run these commands from the repo root.
+With Node.js 22.13+ and npm installed, run these commands from the repo root.
 
 ```sh
 npm ci
@@ -24,13 +24,6 @@ npm run build
 npm start
 ```
 
-Open [Postie](http://127.0.0.1:3210) and select **Tour** in the header, or try **Storefront API → Products → Get all products → Send**. You can also import Postman v2 collections and environments.
+Open [Postie](http://127.0.0.1:3210), choose **Storefront API → Products → Get all products** and click **Send**. The sample API runs locally. You can also import Postman v2 collections and environments.
 
-## Things to try
-
-- **Find a request from a clue.** Press Cmd+K or Ctrl+K and try a response value, a YAML path, or `in:console status:4xx`.
-- **Make room for JSON.** Drag the divider, toggle back to 50/50, and pin related tabs together.
-- **Chain requests.** Use conditions to pick a value from a response and reuse it as a variable in the next request.
-- **Catch regressions.** Run a saved test sequence with CSV or JSON data. Track response times, compare failures in an offline HTML report, or run tests in CI with Newman.
-
-[Walkthrough](docs/walkthrough.md) · [User guide](docs/guide.md) · [Development](docs/development.md) · [MIT license](LICENSE)
+[Browser demo](https://michael-baker-us.github.io/postie/) (simulated API) · [User guide](docs/guide.md) · [Development](docs/development.md)
