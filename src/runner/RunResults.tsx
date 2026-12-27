@@ -1,4 +1,4 @@
-import { ChartNoAxesCombined, ChevronRight, RotateCw, Square } from 'lucide-react'
+import { ChartNoAxesCombined, ChevronRight, FileChartColumn, RotateCw, Square } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Info, Result } from '../model'
 import { RunInspector } from './RunInspector'
@@ -15,6 +15,8 @@ export function RunResults({
   controller,
   history,
   recordMessage,
+  viewReport,
+  reportError,
   configure,
   rerun,
 }: {
@@ -28,6 +30,8 @@ export function RunResults({
   controller?: AbortController
   history?: () => void
   recordMessage: string
+  viewReport?: () => void
+  reportError: string
   configure: () => void
   rerun: () => void
 }) {
@@ -70,6 +74,11 @@ export function RunResults({
           </button>
         ) : (
           <>
+            {viewReport && (
+              <button className="soft" onClick={viewReport}>
+                <FileChartColumn size={15} /> View report
+              </button>
+            )}
             {history && (
               <button className="soft" onClick={history}>
                 <ChartNoAxesCombined size={15} />
@@ -86,6 +95,11 @@ export function RunResults({
           </>
         )}
       </div>
+      {reportError && (
+        <div role="alert" className="fieldError">
+          {reportError}
+        </div>
+      )}
       <div className="runStats">
         <div>
           Environment<strong data-tip={environment}>{environment}</strong>

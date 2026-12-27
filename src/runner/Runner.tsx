@@ -19,6 +19,7 @@ import { ProfileBar } from './ProfileBar'
 import { RunHistory } from './RunHistory'
 import { useCollectionRun, type Execute } from './useCollectionRun'
 import { RunResults } from './RunResults'
+import { useReport, ReportPreview } from './report/ReportPreview'
 
 type RunnerProps = {
   ws: Workspace
@@ -87,6 +88,14 @@ function RunSession({
   const needsSave = library.record && dirty
   const canRun = valid && !needsSave
   const history = () => setShowHistory(true)
+  const report = useReport({
+    name: current?.name,
+    collection: collection?.name ?? '',
+    folder: folders.find(({ node }) => node.id === folderId)?.node.name,
+    environment: environment?.name ?? 'No environment',
+    iterations: iterations.value,
+    paths: order.requests,
+  })
   const { run, status, results, started, duration, controller, recordMessage, configure } =
     useCollectionRun(
       execute,
@@ -94,10 +103,12 @@ function RunSession({
       library.record && collection
         ? (summary) => library.recordRun(summary, selected(collection, null, drafts))
         : undefined,
+      library.report ? report.generate : undefined,
     )
 
   async function start() {
     if (!collection || !scope || !canRun) return
+    report.reset()
     await run({
       collection: selected(collection, order.ids, drafts),
       runOrder: order.custom ? [...order.ids] : undefined,
@@ -110,6 +121,8 @@ function RunSession({
       ...config,
     })
   }
+  if (report.preview && report.file)
+    return <ReportPreview file={report.file} back={() => report.show(false)} />
   if (showHistory)
     return (
       <RunHistory
@@ -125,6 +138,8 @@ function RunSession({
       name={current?.name ?? scope?.name ?? ''}
       history={current ? history : undefined}
       recordMessage={recordMessage}
+      viewReport={report.file ? () => report.show(true) : undefined}
+      reportError={report.error}
       environment={environment?.name ?? 'No environment'}
       paths={order.requests}
       iterations={iterations.value}
@@ -232,9 +247,7 @@ function RunSession({
             </label>
             <div className="summaryOptions">
               <strong>Run summary</strong>
-              <p>
-                Choose which headers and bodies to keep. Bodies under 300 KB are available for this run.
-              </p>
+              <p>Only bodies under 300 KB are kept.</p>
               {directions.map((side) => {
                 const label = detailLabels[side] + ' details'
                 const rule = order.details[side]
@@ -269,6 +282,17 @@ function RunSession({
           </div>
         </div>
         <RunOrder order={order} />
+        <div className="runReportOption">
+          <label className="check">
+            <input type="checkbox" checked={library.report} onChange={library.toggleReport} />
+            Download HTML report after run
+          </label>
+          <p>
+            {library.report
+              ? 'Includes retained details and logs. Check for secrets before sharing.'
+              : 'One offline file with test results, timings and the details you choose.'}
+          </p>
+        </div>
       </div>
     </>
   )

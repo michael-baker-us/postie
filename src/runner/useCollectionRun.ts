@@ -12,6 +12,7 @@ export function useCollectionRun(
   execute: Execute,
   running: (value: boolean) => void,
   record?: (summary: Summary) => Promise<unknown>,
+  report?: (summary: Summary, results: Result[], error: string) => Promise<void>,
 ) {
   const [results, setResults] = useState<Result[]>([])
   const [status, setStatus] = useState('')
@@ -29,6 +30,7 @@ export function useCollectionRun(
     setRecordMessage('')
     const startedAt = Date.now()
     const received: Result[] = []
+    let error = ''
     let state: RunState = 'Complete'
     const begin = performance.now()
     setStarted(begin)
@@ -44,13 +46,16 @@ export function useCollectionRun(
       )
     } catch (e) {
       state = control.signal.aborted ? 'Stopped' : 'Error'
-      setStatus(control.signal.aborted ? 'Stopped' : String(e))
+      error = control.signal.aborted ? '' : String(e)
+      setStatus(error || 'Stopped')
     }
     const duration = performance.now() - begin
     setDuration(duration)
-    if (record) {
+    const summary = (record || report) && summarize(received, startedAt, duration, state)
+    if (summary && report) await report(summary, received, error)
+    if (summary && record) {
       try {
-        await record(summarize(received, startedAt, duration, state))
+        await record(summary)
         setRecordMessage('Recorded')
       } catch (error) {
         setRecordMessage('History not saved. ' + String(error))

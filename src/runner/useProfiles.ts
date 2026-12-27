@@ -12,6 +12,8 @@ export function useProfiles({ workspaceId, root }: Workspace) {
   const [session, setSession] = useState(0)
   const [error, setError] = useState('')
   const [recorded, setRecorded] = useLocal<string[]>('runner.record.' + root, [])
+  const [reports, setReports] = useLocal<string[]>('runner.reports.' + root, [])
+  const [report, setReport] = useState(false)
   const record = !!current && recorded.includes(current.id)
 
   useEffect(() => {
@@ -23,7 +25,14 @@ export function useProfiles({ workspaceId, root }: Workspace) {
 
   function choose(next?: Profile) {
     setCurrent(next)
+    setReport(!!next && reports.includes(next.id))
     setSession((value) => value + 1)
+  }
+  function toggleReport() {
+    if (current) {
+      setReports(report ? reports.filter((id) => id !== current.id) : [...reports, current.id])
+    }
+    setReport(!report)
   }
   function toggle() {
     const id = current!.id
@@ -35,11 +44,13 @@ export function useProfiles({ workspaceId, root }: Workspace) {
       profile: { ...plan, name },
     })
     setProfiles((old) => [saved, ...old.filter((p) => p.id !== saved.id)])
+    if (report && !reports.includes(saved.id)) setReports([...reports, saved.id])
     setCurrent(saved)
   }
   async function remove() {
     await request('delete')
     if (record) toggle()
+    if (report) toggleReport()
     setProfiles((old) => old.filter((p) => p.id !== current!.id))
     choose()
   }
@@ -50,6 +61,8 @@ export function useProfiles({ workspaceId, root }: Workspace) {
     session,
     error,
     record,
+    report,
+    toggleReport,
     choose,
     toggle,
     save,

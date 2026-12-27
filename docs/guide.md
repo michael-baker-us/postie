@@ -7,7 +7,7 @@
 | Get started | [Run locally](#run-locally) · [Workspaces](#local-workspaces) · [First request](#first-request) · [Import and scripts](#bring-your-own-api) |
 | Send requests | [Variables](#variable-autocomplete) · [Bodies and headers](#body-formats-and-headers) · [cURL](#copy-a-curl-snippet) · [Downloads](#download-a-response) |
 | Reuse responses | [Search](#search-a-response) · [Capture a value](#save-a-response-value) · [Match by conditions](#find-a-matching-item) |
-| Run tests | [Script snippets](#script-snippets) · [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
+| Run tests | [Script snippets](#script-snippets) · [Saved runs](#saved-configurations) · [History](#run-history) · [Run order](#run-order) · [Results](#run-summary) · [HTML reports](#html-reports) · [Newman](#run-saved-collections-with-newman) · [Export](#export-standalone-files) |
 | Organize your desk | [Themes](#color-themes) · [Footer controls](#footer-controls) · [Sidebar](#collections-and-sidebar) · [Tabs](#groups-and-pins) · [Split views](#split-views-and-console) · [Undo](#undo-and-redo) |
 | Manage local data | [Files and Git](#files-and-git) · [Scope and trust](#scope-and-trust) |
 
@@ -109,6 +109,20 @@ Drag a request or an entire folder in **Run order**. You can also focus a row’
 Set **Request details** and **Response details** independently. Both default to **All requests**. Choose **Selected requests** to tick individual requests or whole folders in the extra columns beside the run order. **Failures and errors** keeps details for HTTP errors (400 and above), failed assertions, and runtime errors. **None** leaves out that side’s headers and body. These choices apply to every iteration and carry over to reruns.
 
 Select a result to inspect its response, headers, resolved request, or tests. The summary keeps bodies smaller than 300 KB. Scripts still see the full response within the normal send limit. Headers and bodies can contain credentials. The URL, status, timing, test outcomes, and script logs remain available regardless of the detail settings.
+
+### HTML reports
+
+HTML reports are off by default. To enable them, check **Download HTML report after run** beside the Run button. Postie remembers the choice in this browser for each saved configuration, independently of **Record history**. Uncheck it to run without generating a file.
+
+Each run or rerun downloads one self-contained HTML file. Open it offline or choose **View report** in the results. Use **Download HTML** there if the browser blocked the automatic download. A stopped or interrupted run includes the results received so far.
+
+![Postie HTML report with two iterations, response timings and a POST request expanded beside its JSON response.](images/html-report.png)
+
+- Filter by outcome or iteration, or search for a URL, assertion, response value or log message. Each retry has its own row.
+- Expand a request to see its tests, timing, headers, bodies and console output. **Print / PDF** expands the matching rows for printing.
+- To limit the report, set **Request details** and **Response details** before running. The [run summary limits](#run-summary) also apply to the file.
+
+**Review the file before sharing.** Postie masks common credentials such as authorization headers, cookies and JSON passwords. URLs, custom fields, tests and logs can still reveal sensitive values. The report stays separate from workspace files and run history. Clearing history leaves downloaded reports on disk.
 
 ## Bring your own API
 
