@@ -35,6 +35,12 @@ jobs:
           cmp node_modules/@fontsource-variable/source-sans-3/LICENSE dist/assets/Source-Sans-3-OFL.txt
           cmp node_modules/@fontsource-variable/fira-code/LICENSE dist/assets/Fira-Code-OFL.txt
           cmp node_modules/@fontsource-variable/source-code-pro/LICENSE dist/assets/Source-Code-Pro-OFL.txt
+          cmp node_modules/@fontsource-variable/geist/LICENSE dist/assets/Geist-OFL.txt
+          cmp node_modules/@fontsource-variable/roboto/LICENSE dist/assets/Roboto-OFL.txt
+          cmp node_modules/@fontsource-variable/cascadia-code/LICENSE dist/assets/Cascadia-Code-OFL.txt
+          cmp node_modules/@fontsource-variable/geist-mono/LICENSE dist/assets/Geist-Mono-OFL.txt
+          cmp node_modules/@fontsource/ibm-plex-mono/LICENSE dist/assets/IBM-Plex-Mono-OFL.txt
+          cmp node_modules/@fontsource-variable/roboto-mono/LICENSE dist/assets/Roboto-Mono-OFL.txt
           grep -q 'lucide-react' dist/assets/THIRD_PARTY_LICENSES.md
           grep -q 'react-dom' dist/assets/THIRD_PARTY_LICENSES.md
       - run: npm run test:demo

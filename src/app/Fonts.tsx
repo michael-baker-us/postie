@@ -13,6 +13,8 @@ const groups = [
       { name: 'Inter', family: 'Inter, system-ui, sans-serif' },
       { name: 'IBM Plex Sans', family: '"IBM Plex Sans", system-ui, sans-serif' },
       { name: 'Source Sans 3', family: '"Source Sans 3", system-ui, sans-serif' },
+      { name: 'Geist', family: 'Geist, system-ui, sans-serif' },
+      { name: 'Roboto', family: 'Roboto, system-ui, sans-serif' },
       { name: 'System UI', family: 'system-ui, sans-serif' },
     ],
   },
@@ -25,10 +27,16 @@ const groups = [
       { name: 'JetBrains Mono', family: 'JetBrains, monospace' },
       { name: 'Fira Code', family: '"Fira Code", monospace' },
       { name: 'Source Code Pro', family: '"Source Code Pro", monospace' },
+      { name: 'Cascadia Code', family: '"Cascadia Code", monospace' },
+      { name: 'Geist Mono', family: '"Geist Mono", monospace' },
+      { name: 'IBM Plex Mono', family: '"IBM Plex Mono", monospace' },
+      { name: 'Roboto Mono', family: '"Roboto Mono", monospace' },
       { name: 'System Mono', family: 'ui-monospace, monospace' },
     ],
   },
 ] as const
+
+export const fontNames = groups.flatMap((group) => group.options.map((option) => option.name))
 
 type Group = (typeof groups)[number]
 type Selection = Record<Group['key'], string>

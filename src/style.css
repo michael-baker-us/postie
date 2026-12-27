@@ -1,4 +1,5 @@
 /* Keep feature overrides after the shared controls they refine. */
+@import './styles/fonts.css';
 @import './styles/base.css';
 @import './styles/shell.css';
 @import './styles/sidebar.css';

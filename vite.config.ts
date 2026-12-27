@@ -48,6 +48,12 @@ export default defineConfig({
           'Source-Sans-3-OFL.txt': 'node_modules/@fontsource-variable/source-sans-3/LICENSE',
           'Fira-Code-OFL.txt': 'node_modules/@fontsource-variable/fira-code/LICENSE',
           'Source-Code-Pro-OFL.txt': 'node_modules/@fontsource-variable/source-code-pro/LICENSE',
+          'Geist-OFL.txt': 'node_modules/@fontsource-variable/geist/LICENSE',
+          'Roboto-OFL.txt': 'node_modules/@fontsource-variable/roboto/LICENSE',
+          'Cascadia-Code-OFL.txt': 'node_modules/@fontsource-variable/cascadia-code/LICENSE',
+          'Geist-Mono-OFL.txt': 'node_modules/@fontsource-variable/geist-mono/LICENSE',
+          'IBM-Plex-Mono-OFL.txt': 'node_modules/@fontsource/ibm-plex-mono/LICENSE',
+          'Roboto-Mono-OFL.txt': 'node_modules/@fontsource-variable/roboto-mono/LICENSE',
         }
         for (const [name, file] of Object.entries(files)) {
           this.emitFile({

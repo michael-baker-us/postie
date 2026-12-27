@@ -470,8 +470,10 @@ The editor-inspired palettes include GitHub Light and Dark, Solarized Light and 
 
 Open **Settings → Fonts** or click the **T** beside **App size** in the footer. Hover or use the arrow keys to preview a font. Click or press Enter to save it, then press Esc to close the picker. Postie remembers both choices across workspaces on this device.
 
-- **Interface** changes menus, tabs, fields, and navigation. Choose Inter, IBM Plex Sans, Source Sans 3, or System UI.
-- **Code & payloads** changes scripts, request and response bodies, and diffs. Choose JetBrains Mono, Fira Code, Source Code Pro, or System Mono.
+- **Interface** changes menus, tabs, fields, and navigation. Choose Inter, IBM Plex Sans, Source Sans 3, Geist, Roboto, or System UI.
+- **Code & payloads** changes scripts, request and response bodies, and diffs. Choose JetBrains Mono, Fira Code, Source Code Pro, Cascadia Code, Geist Mono, IBM Plex Mono, Roboto Mono, or System Mono.
+
+For a matching pair, try Geist with Geist Mono, IBM Plex Sans with IBM Plex Mono, or Roboto with Roboto Mono. Compare `0O` and `1l` in the picker to see which characters you can tell apart at a glance.
 
 **Reset fonts** restores Inter and JetBrains Mono. All choices work offline.
 

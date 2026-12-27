@@ -17,6 +17,12 @@ Keep the following files with the browser assets when redistributing a build. `n
 | `Source-Sans-3-OFL.txt` | Source Sans 3, Adobe, SIL Open Font License 1.1 |
 | `Fira-Code-OFL.txt` | Fira Code, The Fira Code Project Authors, SIL Open Font License 1.1 |
 | `Source-Code-Pro-OFL.txt` | Source Code Pro, Adobe, SIL Open Font License 1.1 |
+| `Geist-OFL.txt` | Geist, The Geist Project Authors, SIL Open Font License 1.1 |
+| `Roboto-OFL.txt` | Roboto, The Roboto Project Authors, SIL Open Font License 1.1 |
+| `Cascadia-Code-OFL.txt` | Cascadia Code, Microsoft Corporation, SIL Open Font License 1.1 |
+| `Geist-Mono-OFL.txt` | Geist Mono, The Geist Project Authors, SIL Open Font License 1.1 |
+| `IBM-Plex-Mono-OFL.txt` | IBM Plex Mono, IBM, SIL Open Font License 1.1 |
+| `Roboto-Mono-OFL.txt` | Roboto Mono, The Roboto Mono Project Authors, SIL Open Font License 1.1 |
 
 The UI and its screenshots use Lucide icons. The [Lucide and Feather notices](docs/licenses/lucide.txt) accompany the screenshots and tour. Fontsource supplies the locally bundled fonts.
 

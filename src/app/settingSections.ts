@@ -1,6 +1,8 @@
+import { fontNames } from './Fonts'
+
 // Shared by the settings filter and workspace search.
 export const settingSections = {
-  Appearance: 'Color theme · Fonts · App size · Small · Medium · Large',
+  Appearance: 'Color theme · Fonts · App size · Small · Medium · Large · ' + fontNames.join(' · '),
   'Sidebar & tabs':
     'Navigation rail · Sidebar width · Collection tree view · Folders · Collections only · Hidden · Full sidebar · Show tree lines · Tab grouping · Custom · Keep tabs open · Preview · Share tabs across rail sections · Status filters · Open · Pinned · Unsaved · Grouped',
   Layout:

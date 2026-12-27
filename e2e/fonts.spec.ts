@@ -65,8 +65,9 @@ test('all code fonts keep both payloads and line numbers in sync without editing
   const original = await body.innerText()
   await page.locator('footer [data-footer=fonts]').click()
   await page.evaluate(() => document.fonts.ready)
-  for (const font of ['Fira Code', 'Source Code Pro', 'System Mono', 'JetBrains Mono']) {
-    const option = page.getByRole('button', { name: font, exact: true })
+  const fonts = page.getByRole('group', { name: 'Code & payloads' }).getByRole('button')
+  await expect(fonts).toHaveCount(8)
+  for (const option of await fonts.all()) {
     await option.click()
     const family = await option.evaluate((el) => getComputedStyle(el).fontFamily)
     for (const area of ['.request', '.response']) {
@@ -100,4 +101,38 @@ test('the font picker fits at large app size on a phone and ignores stale prefer
     'aria-current',
     'true',
   )
+})
+
+test('bundled fonts load on demand and matching pairs are searchable and saved', async ({ page }) => {
+  await page.goto('/')
+  const extras = ['Geist', 'Roboto', 'Cascadia Code', 'Geist Mono', 'IBM Plex Mono', 'Roboto Mono']
+  const loaded = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready
+      return [...document.fonts]
+        .filter((f) => f.status === 'loaded')
+        .map((f) => f.family.replace(/["']/g, ''))
+    })
+  const code = page.locator('.response .cm-scroller')
+  await expect(code).toBeVisible()
+  expect((await loaded()).filter((name) => extras.includes(name))).toEqual([])
+  const search = page.getByRole('combobox', { name: 'Search Postie' })
+  await search.fill('in:settings "Geist Mono"')
+  await page.getByRole('option').filter({ hasText: 'Appearance' }).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Fonts/ })
+    .click()
+  const picker = page.getByRole('dialog', { name: 'Fonts' })
+  await expect.poll(loaded).toEqual(expect.arrayContaining(extras))
+  for (const name of ['Roboto', 'Geist']) {
+    await picker.getByRole('button', { name, exact: true }).click()
+    await picker.getByRole('button', { name: name + ' Mono', exact: true }).click()
+    await expect(page.getByLabel('Request URL')).toHaveCSS('font-family', new RegExp(name + ','))
+    await expect(code).toHaveCSS('font-family', new RegExp(name + ' Mono'))
+  }
+  await page.reload()
+  await expect(page.locator('aside')).toHaveCSS('font-family', /^Geist,/)
+  await expect(code).toHaveCSS('font-family', /Geist Mono/)
+  await expect.poll(loaded).toEqual(expect.arrayContaining(['Geist', 'Geist Mono']))
 })

@@ -25,7 +25,20 @@ test('the demo loads font previews locally and resets font changes on reload', a
   await page.getByRole('button', { name: 'IBM Plex Sans' }).click()
   await expect(app).toHaveCSS('font-family', /IBM Plex Sans/)
   await page.evaluate(() => document.fonts.ready)
-  expect(fonts.some((url) => url.includes('ibm-plex-sans'))).toBe(true)
+  for (const name of [
+    'ibm-plex-sans',
+    'geist',
+    'roboto',
+    'geist-mono',
+    'roboto-mono',
+    'ibm-plex-mono',
+    'cascadia-code',
+  ]) {
+    expect(
+      fonts.some((url) => url.includes('/' + name + '-latin-')),
+      name,
+    ).toBe(true)
+  }
   expect(fonts.every((url) => url.startsWith(new URL('assets/', page.url()).href))).toBe(true)
   await page.reload()
   await expect(app).toHaveCSS('font-family', /^Inter,/)
