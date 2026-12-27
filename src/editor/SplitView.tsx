@@ -12,6 +12,14 @@ import {
 type Pane = 'request' | 'response'
 type Direction = 'horizontal' | 'vertical'
 type Position = { size?: number; hidden?: Pane }
+type Drag = {
+  pointer: number
+  start: number
+  offset: number
+  length: number
+  strip: boolean
+  moved: boolean
+}
 export type SplitPreview = { drag?: Position }
 // Expanded splits use a percentage. A collapsed split also needs the size
 // to restore when the user clicks the labeled strip.
@@ -93,14 +101,8 @@ export function SplitView({
   const vertical = direction === 'vertical'
   const host = useRef<HTMLDivElement>(null)
   const request = useRef<HTMLDivElement>(null)
-  const drag = useRef<{
-    pointer: number
-    start: number
-    offset: number
-    length: number
-    strip: boolean
-    next?: Position
-  } | null>(null)
+  const drag = useRef<Drag | null>(null)
+  const clicks = useRef(0)
   const [preview, show] = useState<Position>()
   const currentPosition = preview ?? position
   const { size, hidden } = currentPosition
@@ -137,33 +139,47 @@ export function SplitView({
 
   function start(e: PointerEvent<HTMLElement>, strip = false) {
     if (e.button !== 0 || drag.current) return
+    const panes = host.current!.getBoundingClientRect()
+    const start = vertical ? e.clientX : e.clientY
     drag.current = {
       pointer: e.pointerId,
-      start: vertical ? e.clientX : e.clientY,
-      offset: request.current!.getBoundingClientRect()[dimension],
-      length: host.current!.getBoundingClientRect()[dimension],
+      start,
+      offset: strip
+        ? start - (vertical ? panes.left : panes.top)
+        : request.current!.getBoundingClientRect()[dimension],
+      length: panes[dimension],
       strip,
+      moved: false,
     }
     // The strip disappears as soon as its pane reopens. Capture on the stable
     // container so the pointer can keep moving, even outside the editor.
     const target = strip ? host.current! : e.currentTarget
     target.setPointerCapture(e.pointerId)
   }
+  function dragPosition(current: Drag, e: PointerEvent) {
+    const delta = (vertical ? e.clientX : e.clientY) - current.start
+    if (!current.moved && Math.abs(delta) < 3) return
+    current.moved = true
+    return positionAt(current.offset + delta, current.length, position.size)
+  }
   function move(e: PointerEvent) {
     const current = drag.current
-    if (current?.pointer !== e.pointerId) return
-    const delta = (vertical ? e.clientX : e.clientY) - current.start
-    if (!current.next && Math.abs(delta) < 3) return
-    current.next = positionAt(current.offset + delta, current.length, position.size)
-    show(current.next)
+    if (current?.pointer === e.pointerId) show(dragPosition(current, e))
   }
   function finish(e: PointerEvent) {
     const current = drag.current
     if (current?.pointer !== e.pointerId) return
     drag.current = null
     show(undefined)
-    if (e.type !== 'pointerup') return
-    if (current.next) change(current.next)
+    if (e.type !== 'pointerup') {
+      clicks.current = 0
+      return
+    }
+    // A fast release may land beyond the last pointermove.
+    const next = dragPosition(current, e)
+    // Browsers can also dispatch dblclick after a drag. Only two clicks should reset.
+    clicks.current = next || current.strip ? 0 : clicks.current + 1
+    if (next) change(next)
     else if (current.strip) change({ size })
   }
   function strip(pane: Pane) {
@@ -222,7 +238,9 @@ export function SplitView({
         data-tip=""
         aria-description="Drag to resize or double-click to reset"
         onPointerDown={(e) => start(e)}
-        onDoubleClick={() => change({})}
+        onDoubleClick={() => {
+          if (clicks.current >= 2) change({})
+        }}
         onKeyDown={(e) => {
           const back = vertical ? 'ArrowLeft' : 'ArrowUp'
           const forward = vertical ? 'ArrowRight' : 'ArrowDown'

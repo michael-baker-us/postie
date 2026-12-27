@@ -4,6 +4,59 @@ import { test, expect } from './test'
 
 for (const vertical of [false, true]) {
   const direction = vertical ? 'vertical' : 'horizontal'
+  test(
+    direction + ' split uses the release point even without a final pointer move',
+    async ({ page }) => {
+      await page.goto('/')
+      await expect(page.getByText('200 OK')).toBeVisible()
+      if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+      const divider = page.getByRole('separator', { name: 'Resize request and response' })
+      const panes = await visibleBox(page.locator('.panes'))
+      const handle = await visibleBox(divider)
+      const move = (fraction: number) =>
+        page.mouse.move(
+          vertical ? panes.x + panes.width * fraction : handle.x + handle.width / 2,
+          vertical ? handle.y + handle.height / 2 : panes.y + panes.height * fraction,
+        )
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+      await page.mouse.down()
+      await move(0.6)
+      await expect(divider).toHaveAttribute('aria-valuenow', '60')
+      // Simulate a fast release where the browser skips the last intermediate move.
+      await page.evaluate(() => {
+        window.addEventListener('pointermove', (event) => event.stopPropagation(), {
+          capture: true,
+          once: true,
+        })
+      })
+      await move(0.7)
+      await page.mouse.up()
+      await expect(divider).toHaveAttribute('aria-valuenow', '70')
+      await page.reload()
+      await expect(divider).toHaveAttribute('aria-valuenow', '70')
+    },
+  )
+
+  test(direction + ' split keeps a drag that starts on the second click', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByText('200 OK')).toBeVisible()
+    if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+    const divider = page.getByRole('separator', { name: 'Resize request and response' })
+    await divider.click()
+    const box = await visibleBox(divider)
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.move(
+      box.x + box.width / 2 + (vertical ? 100 : 0),
+      box.y + box.height / 2 + (vertical ? 0 : 100),
+    )
+    await expect(page.locator('.panes')).toHaveClass(/dragging/)
+    const preview = await visibleBox(divider)
+    await page.mouse.up({ clickCount: 2 })
+    expect(await visibleBox(divider)).toEqual(preview)
+    await divider.dblclick()
+    await expect(divider).not.toHaveAttribute('aria-valuenow', /.+/)
+  })
+
   test(direction + ' split button tracks the divider before release', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText('200 OK')).toBeVisible()
@@ -117,8 +170,7 @@ for (const vertical of [false, true]) {
     expect(await extent(request)).toBeCloseTo(saved, 0)
     await drag(divider, 0)
     await drag(requestStrip, 0.35)
-    expect(await extent(request)).toBeGreaterThan(rect[dimension] * 0.3)
-    expect(await extent(request)).toBeLessThan(rect[dimension] * 0.4)
+    expect(await extent(request)).toBeCloseTo(rect[dimension] * 0.35, 0)
     await drag(divider, 1)
     await expect(responseStrip).toHaveText('Response')
     expect(await extent(response)).toBeLessThan(40)
@@ -126,6 +178,7 @@ for (const vertical of [false, true]) {
     await drag(responseStrip, 0.6)
     await expect(responseStrip).not.toBeVisible()
     const resized = await extent(request)
+    expect(resized).toBeCloseTo(rect[dimension] * 0.6, 0)
     await page.locator('.filetab').getByText('Get all orders').click()
     expect(await extent(request)).toBeCloseTo(resized, 0)
     await divider.press('End')
