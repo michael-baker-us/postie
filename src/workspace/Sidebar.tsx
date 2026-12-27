@@ -110,120 +110,119 @@ export function Sidebar({
     return unsaved.has(node.id) || !!node.item?.some(containsDraft)
   }
   function tree(nodes: Entry[], depth = 0): ReactNode {
-    return nodes
-      .filter((node) => (filtering ? results?.visible.has(node.id) : !foldersOnly || node.item))
-      .map((n) => {
-        const hasBranch = n.item && (!active || n.item.some((child) => results?.visible.has(child.id)))
-        const show =
-          hasBranch &&
-          (drag.opened.has(n.id) || (filtering ? !folded.includes(n.id) : expanded.has(n.id)))
-        const pinned = statuses.Pinned.has(n.id)
-        const preview = tabs.previewId === n.id
-        const isOpen = collections && statuses.Open.has(n.id)
-        const tabLabel = pinned ? 'Pinned tab' : preview ? 'Preview tab' : 'Open tab'
-        const dirty = unsaved.has(n.id)
-        // Show hidden edits at the nearest visible branch, including direct
-        // requests under an expanded parent in the folders-only view.
-        const hiddenEdits =
-          unsaved.size > 0 &&
-          n.item &&
-          (!show
-            ? n.item.some(containsDraft)
-            : !filtering &&
-              foldersOnly &&
-              n.item.some((child) => child.request && unsaved.has(child.id)))
-        const changes = dirty ? 'Unsaved changes' : hiddenEdits ? 'Unsaved changes inside' : undefined
-        const status = [isOpen && tabLabel, changes].filter(Boolean).join(' · ')
-        const marker = changes && (
-          <i
-            className={dirty ? 'treeUnsaved' : 'treeUnsaved inside'}
-            data-tip={changes}
-            aria-hidden="true"
-          />
-        )
-        function context(e: React.MouseEvent<HTMLElement>) {
-          e.preventDefault()
-          e.stopPropagation()
-          setMenu({
-            node: n,
-            trigger: e.currentTarget,
-            point: e.type === 'contextmenu' ? { x: e.clientX, y: e.clientY } : undefined,
-          })
-        }
-        return (
+    const visible = nodes.filter((node) =>
+      filtering ? results?.visible.has(node.id) : !foldersOnly || node.item,
+    )
+    if (nodes.length && !visible.length) return null
+    return drag.rows(visible, depth, (n) => {
+      const hasBranch = n.item && (!active || n.item.some((child) => results?.visible.has(child.id)))
+      const show =
+        hasBranch && (drag.opened.has(n.id) || (filtering ? !folded.includes(n.id) : expanded.has(n.id)))
+      const pinned = statuses.Pinned.has(n.id)
+      const preview = tabs.previewId === n.id
+      const isOpen = collections && statuses.Open.has(n.id)
+      const tabLabel = pinned ? 'Pinned tab' : preview ? 'Preview tab' : 'Open tab'
+      const dirty = unsaved.has(n.id)
+      // Show hidden edits at the nearest visible branch, including direct
+      // requests under an expanded parent in the folders-only view.
+      const hiddenEdits =
+        unsaved.size > 0 &&
+        n.item &&
+        (!show
+          ? n.item.some(containsDraft)
+          : !filtering && foldersOnly && n.item.some((child) => child.request && unsaved.has(child.id)))
+      const changes = dirty ? 'Unsaved changes' : hiddenEdits ? 'Unsaved changes inside' : undefined
+      const status = [isOpen && tabLabel, changes].filter(Boolean).join(' · ')
+      const marker = changes && (
+        <i
+          className={dirty ? 'treeUnsaved' : 'treeUnsaved inside'}
+          data-tip={changes}
+          aria-hidden="true"
+        />
+      )
+      function context(e: React.MouseEvent<HTMLElement>) {
+        e.preventDefault()
+        e.stopPropagation()
+        setMenu({
+          node: n,
+          trigger: e.currentTarget,
+          point: e.type === 'contextmenu' ? { x: e.clientX, y: e.clientY } : undefined,
+        })
+      }
+      return (
+        <div
+          key={n.id}
+          className="treeItem"
+          data-drop={drag.preview?.target?.id === n.id ? drag.preview.position : undefined}
+          style={{ '--indent': depth * 15 + 13 + 'px' } as React.CSSProperties}
+        >
           <div
-            key={n.id}
-            className="treeItem"
-            data-drop={drag.preview?.target?.id === n.id ? drag.preview.position : undefined}
-            style={{ '--indent': depth * 15 + 13 + 'px' } as React.CSSProperties}
+            role="button"
+            data-tree-id={n.id}
+            data-dragging={drag.preview?.source.id === n.id || undefined}
+            onPointerDown={collections ? (event) => drag.start(event, n) : undefined}
+            aria-current={current === n.id ? 'true' : undefined}
+            aria-expanded={hasBranch ? show : undefined}
+            aria-description={status || undefined}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.currentTarget === e.target) open(n.id, collections)
+            }}
+            onContextMenu={context}
+            onClick={(e) => (hasBranch ? toggleRow(n.id) : open(n.id, collections && e.detail < 2))}
+            style={{ paddingLeft: depth * 15 + 6 + 'px' }}
+            className={'tree ' + (current === n.id ? 'selected ' : '') + (!depth ? 'top' : '')}
           >
-            <div
-              role="button"
-              data-tree-id={n.id}
-              data-dragging={drag.preview?.source.id === n.id || undefined}
-              onPointerDown={collections ? (event) => drag.start(event, n) : undefined}
-              aria-current={current === n.id ? 'true' : undefined}
-              aria-expanded={hasBranch ? show : undefined}
-              aria-description={status || undefined}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && e.currentTarget === e.target) open(n.id, collections)
-              }}
-              onContextMenu={context}
-              onClick={(e) => (hasBranch ? toggleRow(n.id) : open(n.id, collections && e.detail < 2))}
-              style={{ paddingLeft: depth * 15 + 6 + 'px' }}
-              className={'tree ' + (current === n.id ? 'selected ' : '') + (!depth ? 'top' : '')}
-            >
-              {n.item ? (
-                <>
-                  <ChevronRight size={14} className={!hasBranch ? 'noBranch' : show ? 'rotated' : ''} />
-                  {depth === 0 ? <Box size={16} /> : show ? <FolderOpen /> : <Folder />}
-                </>
-              ) : (
-                <Method entry={n} />
-              )}
-              <span className={preview ? 'previewName' : undefined}>{n.name}</span>
-              {n.id === env && <Check className="GET" />}
-              {isOpen ? (
-                <button
-                  className="treeTab"
-                  data-tip={status + ' · Show ' + n.name}
-                  aria-label={'Show tab for ' + n.name}
-                  aria-description={changes}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    open(n.id, true)
-                  }}
-                >
-                  {pinned ? <Pin size={14} /> : <AppWindow size={14} />}
-                  {marker}
-                </button>
-              ) : (
-                marker
-              )}
-              <button
-                data-tip=""
-                aria-label={'Actions for ' + n.name}
-                className="hoverOnly"
-                aria-expanded={menu?.node.id === n.id}
-                onClick={context}
-              >
-                <MoreHorizontal />
-              </button>
-            </div>
-            {n.item && show && (
-              <div className="branch">
-                {tree(n.item, depth + 1)}
-                {!n.item.length && (
-                  <button className="add-empty" data-tree-id={n.id} onClick={() => action('request', n)}>
-                    Add request
-                  </button>
-                )}
-              </div>
+            {n.item ? (
+              <>
+                <ChevronRight size={14} className={!hasBranch ? 'noBranch' : show ? 'rotated' : ''} />
+                {depth === 0 ? <Box size={16} /> : show ? <FolderOpen /> : <Folder />}
+              </>
+            ) : (
+              <Method entry={n} />
             )}
+            <span className={preview ? 'previewName' : undefined}>{n.name}</span>
+            {n.id === env && <Check className="GET" />}
+            {isOpen ? (
+              <button
+                className="treeTab"
+                data-tip={status + ' · Show ' + n.name}
+                aria-label={'Show tab for ' + n.name}
+                aria-description={changes}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  open(n.id, true)
+                }}
+              >
+                {pinned ? <Pin size={14} /> : <AppWindow size={14} />}
+                {marker}
+              </button>
+            ) : (
+              marker
+            )}
+            <button
+              data-tip=""
+              aria-label={'Actions for ' + n.name}
+              className="hoverOnly"
+              aria-expanded={menu?.node.id === n.id}
+              onClick={context}
+            >
+              <MoreHorizontal />
+            </button>
           </div>
-        )
-      })
+          {n.item && show && (
+            <div className="branch">
+              {tree(n.item, depth + 1)}
+              {!n.item.length && (
+                <button className="add-empty" data-tree-id={n.id} onClick={() => action('request', n)}>
+                  Add request
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )
+    })
   }
   return (
     <>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { run } from '../api'
 import type { Session } from '../app/session'
-import { flatten, selected, type Config, type Result } from '../model'
+import { flatten, selected, type Config, type RecordLine, type Result } from '../model'
 import type { Execute } from '../runner/useCollectionRun'
 import type { Change } from '../workspace/changeHistory'
 import type { WorkspaceState } from '../workspace/useWorkspace'
@@ -36,7 +36,33 @@ export function useRequests(
   const execute: Execute = async (input, report, controller) => {
     const { collection, environment } = input
     const vars = variables.current.get(collection.id)
-    const snapshots = flatten([collection])
+    const snapshots = new Map(flatten([collection]).map(({ node }) => [node.id, node]))
+    // Publish a group of fast responses together so the whole workspace and
+    // history don't have to render for every item. Always drain on stop/error.
+    const pending: Result[] = []
+    let timer: number | undefined
+    function flush() {
+      clearTimeout(timer)
+      timer = undefined
+      if (!pending.length) return
+      const batch = pending.splice(0)
+      const history: RecordLine[] = []
+      const updates: Record<string, Result> = Object.create(null)
+      for (const r of batch) {
+        const { method, url, id, name, code, ms, logs, error } = r
+        const snapshot = snapshots.get(id)
+        if (snapshot) history.push({ method, url, id, name, code, ms, logs, error, snapshot })
+        // Missing details in a summary must not replace a complete editor response.
+        if (!r.responseHidden && !r.bodyOmitted) {
+          const { requestDetails, ...response } = r
+          updates[id] = response
+        }
+      }
+      report(batch)
+      history.reverse()
+      if (history.length) setHistory((old) => history.concat(old).slice(0, 100))
+      if (Object.keys(updates).length) setResults((old) => ({ ...old, ...updates }))
+    }
     const done = await run(
       {
         ...input,
@@ -45,21 +71,10 @@ export function useRequests(
       },
       controller.signal,
       (r) => {
-        report(r)
-        const { method, url, id, name, code, ms, logs, error } = r
-        const snapshot = snapshots.find((n) => n.node.id === id)?.node
-        if (snapshot)
-          setHistory((old) =>
-            [{ method, url, id, name, code, ms, logs, error, snapshot }, ...old].slice(0, 100),
-          )
-        // Keep resolved request details local to the runner. A summary with
-        // missing response data must not replace a complete editor response.
-        if (!r.responseHidden && !r.bodyOmitted) {
-          const { requestDetails, ...response } = r
-          setResults((old) => ({ ...old, [r.id]: response }))
-        }
+        pending.push(r)
+        timer ??= window.setTimeout(flush, 100)
       },
-    )
+    ).finally(flush)
     cookies.current = done.cookies
     // The SDK normalizes the UI's secret type to 'any' after a run.
     const secretKeys = new Set(

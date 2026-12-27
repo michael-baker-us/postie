@@ -169,6 +169,7 @@
   border-left: 1px solid var(--line);
 }
 .add-empty {
+  height: 32px;
   margin-left: 45px;
   font-size: 12px;
   color: var(--blue);

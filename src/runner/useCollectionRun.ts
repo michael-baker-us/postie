@@ -4,7 +4,7 @@ import { summarize, type RunState, type Summary } from './metrics'
 
 export type Execute = (
   input: Execution,
-  report: (r: Result) => void,
+  report: (batch: Result[]) => void,
   controller: AbortController,
 ) => Promise<void>
 
@@ -38,8 +38,8 @@ export function useCollectionRun(
     try {
       await execute(
         input,
-        (r) => {
-          received.push(r)
+        (batch) => {
+          for (const r of batch) received.push(r)
           setResults([...received])
         },
         control,

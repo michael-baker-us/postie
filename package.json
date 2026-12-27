@@ -13,6 +13,7 @@
     "build:demo": "tsc --noEmit && vite build --mode demo --base ./ --outDir dist-demo",
     "start": "node server/index.js",
     "test": "node --test tests/*.test.js",
+    "test:performance": "npm run build && node scripts/performance/index.js",
     "test:ui": "npm run build && playwright test",
     "test:demo": "npm run build:demo && playwright test --config demo/playwright.config.js",
     "newman": "node server/cli.js run",

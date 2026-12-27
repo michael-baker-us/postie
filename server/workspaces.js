@@ -31,6 +31,8 @@ function readInfo(file) {
 export function workspaces(home) {
   const base = path.join(home, 'workspaces')
   const primary = storage(home)
+  // Keep just the most recently scanned secondary workspace in memory.
+  const cache = {}
 
   function list() {
     const file = path.join(home, metadata)
@@ -116,7 +118,8 @@ export function workspaces(home) {
   function open(id = 'default', restore = false, readOnly = false) {
     // Only use paths discovered on disk. The client supplies an ID, never a path.
     const entry = find(id, restore)
-    const db = entry.id === 'default' ? primary : storage(entry.root, { seedSamples: false, readOnly })
+    const db =
+      entry.id === 'default' ? primary : storage(entry.root, { seedSamples: false, readOnly, cache })
     return {
       specs: (input) => specStore(entry.root, input),
       runner: (input) => runnerStore(entry.root, input),

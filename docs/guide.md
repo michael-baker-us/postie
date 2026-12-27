@@ -133,6 +133,8 @@ Drag a request or an entire folder in **Run order**. You can also focus a row’
 
 Set **Request details** and **Response details** independently. Both default to **All requests**. Choose **Selected requests** to tick individual requests or whole folders in the extra columns beside the run order. **Failures and errors** keeps details for HTTP errors (400 and above), failed assertions, and runtime errors. **None** leaves out that side’s headers and body. These choices apply to every iteration and carry over to reruns.
 
+Results appear in pages of 100. Filters and totals cover the whole run. Click a request in **Console log** to open its page in **All**.
+
 Select a result to inspect its response, headers, resolved request, or tests. The summary keeps bodies smaller than 300 KB. Scripts still see the full response within the normal send limit. Headers and bodies can contain credentials. The URL, status, timing, test outcomes, and script logs remain available regardless of the detail settings.
 
 ### HTML reports

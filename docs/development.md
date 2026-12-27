@@ -32,6 +32,8 @@ npm run test:demo
 
 The Node suite tests the client modules, HTTP server, request worker, file storage, and Newman CLI. The UI suite builds the app and drives headless Chrome against a temporary workspace on port 3275. It requires Google Chrome installed locally.
 
+For [large collection and load tests](performance.md), run `npm run test:performance`. This opt-in suite builds Postie, writes temporary workspaces, drives Chrome and sends requests to an isolated local demo API.
+
 GitHub Actions runs the tests on pushes to `main` and on pull requests. It also checks the license files in the build. When updating Lucide, compare its installed license with [the copy that accompanies the screenshots](licenses/lucide.txt) and update the copy if needed.
 
 ### Browser demo

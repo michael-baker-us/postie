@@ -32,15 +32,16 @@ function serialize({ collections, environments }) {
   const files = new Map()
   const ids = new Set()
   function visit(entries, dir, type) {
-    const names = new Set()
+    const names = new Map()
     for (const { item, ...node } of entries) {
       if (!node.name?.trim() || !node.id || ids.has(node.id)) throw Error('Missing name or duplicate ID')
       ids.add(node.id)
       const base = slug(node.name)
       let name = base,
-        suffix = 2
+        suffix = names.get(base) ?? 2
       while (names.has(name)) name = base + '-' + suffix++
-      names.add(name)
+      names.set(base, suffix)
+      if (name !== base) names.set(name, 2)
       let file
       if (item) {
         const folder = path.join(dir, name)
@@ -59,20 +60,31 @@ function serialize({ collections, environments }) {
   return files
 }
 
-export function storage(root, { readOnly = false, seedSamples = true } = {}) {
+export function storage(root, { readOnly = false, seedSamples = true, cache = {} } = {}) {
   upgradeWorkspace(root, readOnly)
   const resolve = (file) => path.join(root, file)
-  function scan() {
+  function scan(forLoad = false) {
     const files = new Map()
     const contents = []
+    // Always read and hash the actual files, including changes from Git that
+    // preserve size and mtime. Reuse YAML parsing for unchanged requests only.
+    const parsed = new Map()
+    let remaining = 16 * 1024 * 1024
     const sourceFiles = Object.create(null)
     function read(file) {
       const text = fs.readFileSync(resolve(file), 'utf8')
       contents.push([file, text])
-      const data = decode(text, file)
+      const previous = cache.root === root && cache.parsed.get(file)
+      const data = previous?.text === text ? previous.data : decode(text, file)
+      const reuse = file.endsWith('.request.yaml') && text.length <= remaining && parsed.size < 20000
+      if (reuse) {
+        parsed.set(file, { text, data })
+        remaining -= text.length
+      }
       if (data?.id) sourceFiles[data.id] = file.split(path.sep).join('/')
       files.set(file, data)
-      return data
+      // Callers edit loaded nodes in place. Never expose cached objects.
+      return forLoad && reuse ? structuredClone(data) : data
     }
     function load(dir, type) {
       const stat = fs.lstatSync(resolve(dir), { throwIfNoEntry: false })
@@ -106,6 +118,8 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
     sortByOrder(collections, order)
     const environments = load('environments', 'environment')
     const revision = createHash('sha256').update(JSON.stringify(contents.sort())).digest('hex')
+    cache.root = root
+    cache.parsed = parsed
     return { files, data: { collections, environments, revision, root, sourceFiles } }
   }
   function save(next) {
@@ -118,10 +132,12 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
     if (files.has(collectionOrder) || order.some((id, i) => id !== data.collections[i]?.id))
       updated.set(collectionOrder, order)
     // Check all destinations before changing anything, including unmanaged directories.
+    const checked = new Set()
     for (const file of updated.keys()) {
-      for (let p = path.dirname(file); p !== '.'; p = path.dirname(p)) {
+      for (let p = path.dirname(file); p !== '.' && !checked.has(p); p = path.dirname(p)) {
         const stat = fs.lstatSync(resolve(p), { throwIfNoEntry: false })
         if (stat && !stat.isDirectory()) throw Error('Invalid directory ' + p)
+        checked.add(p)
       }
       if (!files.has(file) && fs.lstatSync(resolve(file), { throwIfNoEntry: false }))
         throw Error('File already exists: ' + file)
@@ -145,7 +161,7 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
     const { revision, sourceFiles } = scan().data
     return { revision, sourceFiles }
   }
-  if (readOnly) return { load: () => scan().data }
+  if (readOnly) return { load: () => scan(true).data }
   const seed = !fs.existsSync(resolve('collections'))
   const createEnv = !fs.existsSync(resolve('environments'))
   for (const dir of ['collections', 'environments']) {
@@ -175,5 +191,5 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
     if (createEnv) data.environments = [development]
     save(data)
   }
-  return { load: () => scan().data, save: (next) => save(next).revision, saveWithFiles: save }
+  return { load: () => scan(true).data, save: (next) => save(next).revision, saveWithFiles: save }
 }

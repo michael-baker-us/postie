@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { flatten, type Entry, type Info } from '../model'
+import { useTreeRows } from '../ui/useTreeRows'
 
 type Position = 'before' | 'after' | 'inside'
 type Destination<T> = { position: 'root'; target?: never } | { position: Position; target: T }
@@ -227,6 +228,7 @@ export function useTreeDrag(roots: Entry[], move: (drop: TreeDrop) => void, mode
   }
 
   return {
+    rows: useTreeRows(tree, mode, entries.size, preview?.source.id),
     ghost,
     preview,
     opened,

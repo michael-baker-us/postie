@@ -1,8 +1,19 @@
-import { ChartNoAxesCombined, ChevronRight, FileChartColumn, RotateCw, Square } from 'lucide-react'
+import {
+  ChartNoAxesCombined,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  FileChartColumn,
+  RotateCw,
+  Square,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Info, Result } from '../model'
 import { RunInspector } from './RunInspector'
 import { outcome, elapsed, mean } from './metrics'
+
+const pageSize = 100
 
 export function RunResults({
   name,
@@ -58,7 +69,16 @@ export function RunResults({
     ({ r, state }) =>
       filter === 'All' || state === filter || (filter === 'Console log' && r.logs.length),
   )
-  const active = visible.find((row) => row.index === selected) ?? visible[0]
+  // Keep totals and filters global. Derive the page from the selection so a
+  // link from a filtered log also opens the right page of the full run.
+  const position = Math.max(
+    0,
+    visible.findIndex((row) => row.index === selected),
+  )
+  const active = visible[position]
+  const start = Math.floor(position / pageSize) * pageSize
+  const page = visible.slice(start, start + pageSize)
+  const last = Math.floor((visible.length - 1) / pageSize) * pageSize
   const errors = rows.filter((row) => row.state === 'Errors').length
   return (
     <div className="runResults">
@@ -160,6 +180,29 @@ export function RunResults({
           </button>
         ))}
       </div>
+      {visible.length > pageSize && (
+        <div className="resultPages" role="group" aria-label="Result pages">
+          <span>
+            {start + 1}–{start + page.length} of {visible.length}
+          </span>
+          {[
+            { label: 'First page', Icon: ChevronsLeft, to: 0 },
+            { label: 'Previous page', Icon: ChevronLeft, to: start - pageSize },
+            { label: 'Next page', Icon: ChevronRight, to: start + pageSize },
+            { label: 'Last page', Icon: ChevronsRight, to: last },
+          ].map(({ label, Icon, to }) => (
+            <button
+              key={label}
+              aria-label={label}
+              data-tip={label}
+              disabled={to < 0 || to > last || to === start}
+              onClick={() => setSelected(visible[to].index)}
+            >
+              <Icon size={15} />
+            </button>
+          ))}
+        </div>
+      )}
       {!active ? (
         <div className="empty">
           {controller && !results.length
@@ -170,8 +213,8 @@ export function RunResults({
         </div>
       ) : (
         <div className={'runReview' + (filter === 'Console log' ? ' logsOnly' : '')}>
-          <div className="scroll" key={filter}>
-            {visible.map(({ r, index, state }, i) => {
+          <div className="scroll" key={filter + start}>
+            {page.map(({ r, index, state }, i) => {
               const path = folders.get(r.id)
               const failure = r.tests.find((t) => !t.passed && !t.skipped)
               const message =
@@ -187,7 +230,7 @@ export function RunResults({
                     : '')
               return (
                 <div key={index}>
-                  {visible[i - 1]?.r.iteration !== r.iteration && (
+                  {page[i - 1]?.r.iteration !== r.iteration && (
                     <div className="runIteration">Iteration {r.iteration}</div>
                   )}
                   <button

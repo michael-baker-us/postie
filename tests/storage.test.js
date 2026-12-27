@@ -35,6 +35,23 @@ test('editing a request only writes that file and a competing save cannot overwr
   assert.throws(() => db.save(stale), /changed on disk/)
   assert.equal(products(db.load()).item[0].request.header.at(-1).value, 'test')
 })
+test('cached requests isolate drafts and detect external edits with the same size and timestamp', (t) => {
+  const { root, db } = setup(t)
+  const file = join(root, 'collections/storefront-api/products/get-all-products.request.yaml')
+  const stamp = new Date('2025-01-01')
+  fs.utimesSync(file, stamp, stamp)
+  const draft = db.load()
+  products(draft).item[0].request.method = 'DELETE'
+  assert.equal(products(db.load()).item[0].request.method, 'GET')
+  const original = fs.readFileSync(file, 'utf8')
+  fs.writeFileSync(file, original.replace('Get all products', 'Get new products'))
+  fs.utimesSync(file, stamp, stamp)
+  assert.throws(() => db.save(draft), /changed on disk/)
+  assert.equal(products(db.load()).item[0].name, 'Get new products')
+  fs.writeFileSync(file, 'broken: [')
+  assert.throws(() => db.load(), /Invalid YAML/)
+})
+
 test('collection reordering persists in one file and legacy workspaces upgrade on reorder', (t) => {
   const { root, db } = setup(t)
   const orderFile = join('collections', '_order.yaml')

@@ -152,7 +152,7 @@ export function RunOrder({ order }: { order: ReturnType<typeof useRunOrder> }) {
   }
 
   function rows(items: Entry[], depth = 0): React.ReactNode {
-    return items.map((node, index) => {
+    return drag.rows(items, depth, (node, index) => {
       const { id, name, request, item } = node
       const open = !collapsed.has(id) || drag.opened.has(id)
       const method = request?.method

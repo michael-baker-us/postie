@@ -71,6 +71,18 @@
   color: var(--text);
   font-weight: 600;
 }
+.resultPages {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  color: var(--mid);
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.resultPages span {
+  margin-right: 8px;
+}
 .runReview {
   display: grid;
   grid-template-columns: 38% minmax(0, 1fr);
