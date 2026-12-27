@@ -153,7 +153,11 @@ export async function createServer({
           return json({ ...data, example, dynamicVariables, origin })
         }
         if (route === '/api/runner')
-          return json(spaces.open(input.workspaceId, false, input.action === 'search').runner(input))
+          return json(
+            await spaces
+              .open(input.workspaceId, false, ['search', 'sources'].includes(input.action))
+              .runner(input),
+          )
         if (route === '/api/save') return json(spaces.open(input.workspaceId).save(input))
         if (route === '/api/export') {
           const data = spaces.open(input.workspaceId).load()

@@ -92,9 +92,11 @@ Filter by request to isolate an endpoint. As history grows, switch between all r
 
 Click **Changed** in the **Collection** column to see what changed since the previous recording. To compare a slow run with an earlier baseline, select a chart point, click **Compare runs**, then pick **From** and **To**. The first snapshot is the baseline. Older runs marked **No snapshot** still have timing data.
 
-![The comparison shows a renamed request, changed headers and script, an edited URL, and requests added, moved and removed outside the run.](images/collection-changes.png)
+![Side-by-side Git versions of a renamed request. The diff highlights a larger page size and an added header.](images/collection-changes.png)
 
-Postie compares the whole collection as it appeared when each run started, including unsaved edits and requests outside the selected folder. The comparison shows which fields changed and the average response time for each changed request. It works without Git commits. Environment values, runtime script effects, runner settings and data files are outside the comparison.
+Postie compares the whole collection as it appeared when each run started, including unsaved edits and requests outside the selected folder. Choose a changed item to see its average response time and compare the YAML **Side by side** or **Unified**. The arrows move between changes. Environment values, runtime script effects, runner settings and data files are outside the comparison.
+
+**Session** means the definition is still in memory. Postie keeps up to 100 recent versions until you reload or switch workspaces. For older runs it looks through recent local Git history (up to 300 commits touching the workspace’s collections). A **Git** label identifies a commit with matching item ID and recorded fields. The commit may differ from the one checked out when the run started. If Postie can’t verify both sides, it shows which fields changed. Common credentials are masked, but check scripts and payloads for secrets before sharing a screenshot.
 
 Postie keeps the last 100 recordings per configuration under `.local/` in the workspace, outside Git. They include timestamps, outcomes, timing statistics, item names, IDs, methods, folder structure and field fingerprints. Keep sensitive values out of names. Postie does not save raw URLs, headers, bodies, scripts, logs or variable values in run history. **Clear history** removes recordings and snapshots while keeping the configuration. Turning off recording leaves earlier runs intact.
 

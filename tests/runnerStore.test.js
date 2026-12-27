@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -175,4 +176,63 @@ test('history fingerprints the collection, deduplicates reversions and omits pri
   assert.ok(latest.tree[0].fields['Post-response script'])
   runner({ action: 'clear', previous })
   assert.ok(!fs.existsSync(file))
+})
+
+test('run comparisons recover only matching local commits, following moved and renamed requests', async (t) => {
+  const repo = tempDirectory(t)
+  const root = join(repo, 'workspace')
+  fs.mkdirSync(root)
+  const { runner } = workspaces(root).open()
+  const previous = runner({ action: 'save', profile })
+  const item = { id: 'list-products', name: 'List', request: { method: 'GET', url: '{{api}}/one' } }
+  const record = () =>
+    runner({ action: 'record', previous, summary, source: { id: 'store', name: 'Store', item: [item] } })
+      .version
+  const read = (...versions) => runner({ action: 'sources', previous, itemId: item.id, versions })
+  const v1 = record()
+  assert.deepEqual(await read(v1), {})
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=Postie',
+        '-c',
+        'user.email=test@example.org',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        ...args,
+      ],
+      { cwd: repo, encoding: 'utf8' },
+    ).trim()
+  git('init', '-q')
+  const dir = join(root, 'collections', 'store')
+  fs.mkdirSync(dir, { recursive: true })
+  function commit(name) {
+    fs.writeFileSync(join(dir, name + '.request.yaml'), encode({ order: 1, ...item }))
+    git('add', 'workspace/collections/store')
+    git('commit', '-qm', name)
+    return { entry: structuredClone(item), commit: git('rev-parse', 'HEAD').slice(0, 8) }
+  }
+  const original = commit('list')
+  fs.unlinkSync(join(dir, 'list.request.yaml'))
+  item.name = 'Browse'
+  item.request.url = '{{api}}/two'
+  item.event = [{ listen: 'test', script: { exec: ['// updated', '// script'] } }]
+  const updated = commit('browse')
+  const v2 = record()
+  item.request.url = '{{api}}/draft'
+  const draft = record()
+  fs.writeFileSync(join(dir, 'browse.request.yaml'), encode(item))
+  assert.deepEqual(await read(v1, v2), { [v1]: original, [v2]: updated })
+  assert.deepEqual(await read(draft, v2), { [v2]: updated })
+  assert.deepEqual(await read('HEAD', 'missing'), {})
+  assert.doesNotMatch(
+    fs.readFileSync(join(root, '.local', previous.id + '.history.yaml'), 'utf8'),
+    /\{\{api\}\}|updated|draft/,
+  )
+  runner({ action: 'clear', previous })
+  assert.deepEqual(await read(v1, v2), {})
 })

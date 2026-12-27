@@ -1,0 +1,188 @@
+.runComparison {
+  container-type: inline-size;
+}
+.comparisonRange {
+  padding: 12px 20px;
+}
+.diffSummary,
+.changeNav,
+.diffTitles div,
+.diffItem span {
+  display: flex;
+  align-items: center;
+}
+.diffSummary {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 18px;
+  font-size: 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.diffSummary > span:first-of-type {
+  margin-left: 8px;
+}
+.changeNav {
+  margin-left: auto;
+  gap: 4px;
+  color: var(--mid);
+}
+.comparisonBody {
+  display: grid;
+  grid-template-columns: clamp(210px, 24%, 300px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 235px;
+}
+.diffList {
+  border-right: 1px solid var(--line);
+  padding: 6px;
+}
+.diffItem {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  text-align: left;
+  padding: 10px;
+  gap: 5px;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.diffItem[aria-pressed='true'] {
+  background: var(--selected);
+  box-shadow: inset 3px 0 var(--blue);
+}
+.diffItem span {
+  color: var(--text);
+  gap: 7px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 570;
+}
+.diffItem b {
+  color: var(--blue);
+  font-weight: 550;
+  font-size: 11px;
+}
+.diffItem b[data-status='Added'] {
+  color: var(--green);
+}
+.diffItem b[data-status='Removed'] {
+  color: var(--red);
+}
+.diffItem small {
+  font-weight: 400;
+  color: var(--mid);
+  white-space: normal;
+  font-size: 11px;
+}
+.itemDiff {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.diffTitles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+}
+.diffTitles.unified {
+  grid-template-columns: minmax(0, 1fr);
+}
+.diffTitles div {
+  padding: 9px 12px;
+  font-size: 12px;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.diffTitles b,
+.diffTitles small {
+  flex: none;
+  font-family: JetBrains, monospace;
+  font-size: 11px;
+}
+.diffTitles small {
+  margin-left: auto;
+  color: var(--mid);
+}
+.diffOld b {
+  color: var(--red);
+}
+.diffNew b {
+  color: var(--green);
+}
+.diffNote {
+  font-size: 12px;
+  padding: 10px 15px;
+  color: var(--mid);
+  border-top: 1px solid var(--line);
+}
+.diffEditor .cm-mergeView {
+  height: 100%;
+  overflow: auto;
+}
+.diffEditor .cm-mergeView .cm-editor {
+  height: auto;
+}
+.diffEditor .cm-mergeViewEditor:first-child,
+.diffTitles:not(.unified) .diffOld {
+  border-right: 1px solid var(--line);
+}
+.diffEditor .cm-editor {
+  --change: var(--green);
+  font-size: 12px;
+}
+.diffEditor .cm-merge-a,
+.diffEditor .cm-deletedChunk {
+  --change: var(--red);
+}
+.diffEditor .cm-editor :is(.cm-changedLine, .cm-deletedChunk) {
+  background: color-mix(in srgb, var(--change) 11%, transparent);
+}
+.diffEditor .cm-editor :is(.cm-changedText, .cm-deletedChunk .cm-deletedText) {
+  background: color-mix(in srgb, var(--change) 22%, transparent);
+  text-decoration: none;
+}
+.diffEditor .cm-editor .cm-collapsedLines {
+  color: var(--mid);
+  background: var(--surface);
+}
+.diffEditor .cm-changeGutter {
+  width: 14px;
+  text-align: center;
+}
+.diffEditor .cm-editor .cm-changeGutter .cm-gutterElement {
+  background: transparent;
+  color: var(--change);
+}
+.diffEditor .cm-changedLineGutter::before {
+  content: '+';
+}
+.diffEditor .cm-merge-a .cm-changedLineGutter::before,
+.diffEditor .cm-deletedLineGutter::before {
+  content: '−';
+  color: var(--red);
+}
+@container (width < 800px) {
+  .comparisonBody {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(250px, 1fr);
+  }
+  .diffList {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    border-right: none;
+  }
+  .diffItem {
+    width: 210px;
+    margin: 0 3px 0 0;
+  }
+  .diffTitles div {
+    flex-wrap: wrap;
+    padding: 6px 10px;
+  }
+  .diffSummary {
+    gap: 6px;
+  }
+}

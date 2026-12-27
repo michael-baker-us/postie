@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { collectionVersion } from './collectionVersion.js'
+import { runSources } from './runSources.js'
 import { slug } from './storage.js'
 import { decode, encode } from './yaml.js'
 
@@ -97,7 +98,7 @@ function snapshot(run) {
 
 // Match the exact version loaded by the caller before changing or recording a run.
 // File paths are derived from the workspace and never taken from a client path.
-export function runnerStore(root, { action, previous, profile, summary, source }) {
+export function runnerStore(root, { action, previous, profile, summary, source, itemId, versions }) {
   const dir = directory(root, 'runs', action === 'save')
   const entries = new Map()
   for (const file of stat(dir) ? fs.readdirSync(dir) : []) {
@@ -173,6 +174,7 @@ export function runnerStore(root, { action, previous, profile, summary, source }
       }))
     : []
   if (action === 'history') return history
+  if (action === 'sources') return runSources(root, history, itemId, versions)
   if (action !== 'record') throw Error('Unknown runner action.')
   const ignore = path.join(local, '.gitignore')
   if (!stat(ignore)) fs.writeFileSync(ignore, '*.history.yaml\n', { flag: 'wx' })
@@ -186,5 +188,5 @@ export function runnerStore(root, { action, previous, profile, summary, source }
   }
   const next = [run, ...history].slice(0, 100)
   write(file, next)
-  return { recorded: true }
+  return { recorded: true, version: run.version }
 }

@@ -475,3 +475,51 @@ test('missing response status and URL still leave errors searchable', async () =
   assert.equal(results.bySource.get('Responses')[0].destination.tab, 'Test Results')
   assert.equal(search([library], 'checkout', []).total, 1)
 })
+
+test('collection diffs mask credentials, format scripts and never display fingerprints or partial text', async () => {
+  const { comparisonText } = await load('runner/comparisonText.ts')
+  const item = {
+    id: 'list',
+    name: 'List',
+    kind: 'Request',
+    method: 'POST',
+    parent: '',
+    fields: { Body: 'private-fingerprint' },
+  }
+  const before = { version: 'v1', tree: [item] }
+  const after = { version: 'v2', tree: [{ ...item, fields: { Body: 'updated-fingerprint' } }] }
+  const source = (qty) => ({
+    entry: {
+      ...item,
+      fields: undefined,
+      variable: [{ key: 'name', value: 'private-variable' }],
+      request: {
+        auth: { type: 'basic', basic: 'private-auth' },
+        header: [
+          { key: 'X-API-Key', value: 'private-header' },
+          { key: 'Accept', value: 'application/json' },
+        ],
+        url: 'https://example.org?token=private-url',
+        body: { mode: 'raw', raw: JSON.stringify({ qty, password: 'private-password' }) },
+      },
+      event: [{ listen: 'test', script: { exec: ['// first', '// second'] } }],
+    },
+  })
+  const sources = { v1: source(1), v2: source(2) }
+  const diff = (versions) => comparisonText(before, after, 'list', ['Body'], versions)
+  const text = diff(sources)
+  assert.equal(text.source, true)
+  assert.doesNotMatch(text.before + text.after, /private-|fingerprint/)
+  assert.match(text.before, /"qty": 1/)
+  assert.match(text.after, /"qty": 2/)
+  assert.match(text.after, /application\/json/)
+  assert.match(text.after, /first\n\s+\/\/ second/)
+  for (const fallback of [diff({ v2: sources.v2 }), diff({ v1: source(1), v2: source(1) })]) {
+    assert.equal(fallback.source, false)
+    assert.match(fallback.after, /Body: \[updated value\]/)
+    assert.doesNotMatch(fallback.before + fallback.after, /private-|fingerprint|qty/)
+  }
+  const added = comparisonText({ tree: [] }, after, 'list', ['Added'], sources)
+  assert.equal(added.before, '')
+  assert.equal(added.after, text.after)
+})

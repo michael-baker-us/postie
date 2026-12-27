@@ -10,7 +10,7 @@ export type Item = {
 }
 export type HistoryRun = Summary & { version?: string; tree?: Item[] }
 
-export type ComparableRun = HistoryRun & { tree: Item[] }
+export type ComparableRun = HistoryRun & { tree: Item[]; number: number }
 
 // Each version travels with its newest run only, even after a revert.
 export function resolveVersions(runs: HistoryRun[]) {
@@ -22,7 +22,7 @@ export function resolveVersions(runs: HistoryRun[]) {
   })
 }
 
-type Change = {
+export type Change = {
   item: Item
   before?: string
   after?: string

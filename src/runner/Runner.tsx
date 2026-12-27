@@ -116,6 +116,7 @@ export function Runner({ library, ws, env, group, drafts, execute, config, busy 
         name={current.name}
         requests={order.requests}
         load={library.history}
+        readSources={library.readSources}
         back={() => setShowHistory(false)}
       />
     )

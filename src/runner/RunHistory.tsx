@@ -1,21 +1,24 @@
 import { ArrowLeft, ChartNoAxesCombined, GitCompareArrows, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { Info } from '../model'
 import { Dropdown, folderOption } from '../ui/Dropdown'
+import type { SourceReader } from './comparisonText'
 import { RunTrends } from './RunTrends'
 import { format, historyRows, type Metric } from './trends'
-import { resolveVersions, type ComparableRun, type HistoryRun } from './changes'
-import { RunComparison } from './RunComparison'
+import { resolveVersions, type HistoryRun } from './changes'
+
+const RunComparison = lazy(() => import('./RunComparison'))
 
 type Props = {
   initialStart?: number
   name: string
   requests: Info[]
+  readSources: SourceReader
   load: (clear: boolean) => Promise<HistoryRun[]>
   back: () => void
 }
 
-export function RunHistory({ initialStart, name, requests, load, back }: Props) {
+export function RunHistory({ initialStart, name, requests, load, readSources, back }: Props) {
   const [runs, setRuns] = useState<HistoryRun[]>()
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -50,11 +53,23 @@ export function RunHistory({ initialStart, name, requests, load, back }: Props) 
     refresh(false)
   }, [])
 
-  const comparable = runs?.filter((run): run is ComparableRun => !!run.tree) ?? []
+  const comparable =
+    runs?.flatMap((run, i) => (run.tree ? [{ ...run, tree: run.tree, number: runs.length - i }] : [])) ??
+    []
   if (comparing && runs) {
-    const selected = comparable.findIndex((run) => run === runs[index])
+    const selected = comparable.findIndex((run) => run.number === runs.length - index)
     const pair = Math.min(comparable.length - 2, Math.max(0, selected))
-    return <RunComparison runs={comparable} index={pair} name={name} back={() => setComparing(false)} />
+    return (
+      <Suspense fallback={<div className="empty">Loading comparison…</div>}>
+        <RunComparison
+          readSources={readSources}
+          runs={comparable}
+          index={pair}
+          name={name}
+          back={() => setComparing(false)}
+        />
+      </Suspense>
+    )
   }
   const data = historyRows(runs ?? [], request)
   const visible = data.slice(0, limit)

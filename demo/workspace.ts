@@ -1,5 +1,6 @@
 import { development, samples } from '../server/demo.js'
-import type { Workspace } from '../src/model'
+import { collectionTree } from '../server/collectionTree.js'
+import type { Entry, Workspace } from '../src/model'
 import type { Profile } from '../src/runner/profiles'
 import type { HistoryRun } from '../src/runner/changes'
 
@@ -27,15 +28,24 @@ type RunnerAction = {
   previous?: Profile
   profile: Profile
   summary: HistoryRun
+  source: Entry
 }
 const profiles = new Map<string, Profile>()
 const history = new Map<string, HistoryRun[]>()
 
-function runner({ action, previous, profile, summary }: RunnerAction) {
+async function fingerprint(text: string) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+}
+
+async function runner({ action, previous, profile, summary, source }: RunnerAction) {
   const id = previous?.id ?? crypto.randomUUID()
   switch (action) {
     case 'search':
-      return [...profiles.values()].map((profile) => ({ profile, runs: history.get(profile.id) ?? [] }))
+      return [...profiles.values()].map((profile) => ({
+        profile,
+        runs: (history.get(profile.id) ?? []).map(({ tree, requests, ...run }) => run),
+      }))
     case 'list':
       return [...profiles.values()]
     case 'save': {
@@ -47,9 +57,19 @@ function runner({ action, previous, profile, summary }: RunnerAction) {
       profiles.delete(id)
       history.delete(id)
       return
-    case 'record':
-      history.set(id, [summary, ...(history.get(id) ?? [])].slice(0, 100))
-      return
+    case 'record': {
+      const tree = collectionTree(source, JSON.stringify)
+      await Promise.all(
+        tree.flatMap(({ fields }) =>
+          Object.keys(fields).map(async (key) => {
+            fields[key] = await fingerprint(fields[key])
+          }),
+        ),
+      )
+      const version = await fingerprint(JSON.stringify(tree))
+      history.set(id, [{ ...summary, tree, version }, ...(history.get(id) ?? [])].slice(0, 100))
+      return { version }
+    }
     case 'clear':
       history.delete(id)
       return []
