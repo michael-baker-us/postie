@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useLocal } from '../preferences'
-import type { Workspace } from '../model'
+import type { Entry, Workspace } from '../model'
 import type { Profile, Plan } from './profiles'
+import type { HistoryRun } from './changes'
 import type { Summary } from './metrics'
 
 export function useProfiles({ workspaceId, root }: Workspace) {
@@ -53,7 +54,7 @@ export function useProfiles({ workspaceId, root }: Workspace) {
     toggle,
     save,
     remove,
-    recordRun: (summary: Summary) => request('record', { summary }),
-    history: (clear: boolean): Promise<Summary[]> => request(clear ? 'clear' : 'history'),
+    recordRun: (summary: Summary, source: Entry) => request('record', { summary, source }),
+    history: (clear: boolean): Promise<HistoryRun[]> => request(clear ? 'clear' : 'history'),
   }
 }

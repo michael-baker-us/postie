@@ -88,7 +88,13 @@ function RunSession({
   const canRun = valid && !needsSave
   const history = () => setShowHistory(true)
   const { run, status, results, started, duration, controller, recordMessage, configure } =
-    useCollectionRun(execute, running, library.record ? library.recordRun : undefined)
+    useCollectionRun(
+      execute,
+      running,
+      library.record && collection
+        ? (summary) => library.recordRun(summary, selected(collection, null, drafts))
+        : undefined,
+    )
 
   async function start() {
     if (!collection || !scope || !canRun) return

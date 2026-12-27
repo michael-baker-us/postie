@@ -137,8 +137,8 @@ export function ProfileBar({
         className="check"
         data-tip={
           current
-            ? 'Save timing and outcome summaries locally, without headers or bodies'
-            : 'Save a configuration to record timing and outcome summaries'
+            ? 'Save local metrics, item names and collection fingerprints for comparisons'
+            : 'Save a configuration to record metrics and collection changes'
         }
       >
         <input type="checkbox" checked={record} disabled={!current} onChange={toggle} /> Record history

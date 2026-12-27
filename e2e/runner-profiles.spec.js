@@ -197,3 +197,63 @@ test('removed endpoints are skipped and new requests stay excluded when loading 
   await field('Record history').check()
   await expect(button('Run Storefront API')).toBeDisabled()
 })
+
+test('compare any two recorded collections, including changes outside the selected folder', async ({
+  page,
+}) => {
+  const { dialog, button, field, select, save } = await open(page)
+  await select('Collection', 'Storefront API')
+  await select('Folder', 'Products')
+  await field('Select all requests').uncheck()
+  await field('GET Get all products').check()
+  await save('Compare product builds')
+  await field('Record history').check()
+  async function run(action) {
+    await button(action).click()
+    await expect(dialog.getByText('Recorded', { exact: true })).toBeVisible()
+  }
+  await run('Run Products')
+  await run('Rerun')
+  await page.route('**/api/load', async (route) => {
+    const response = await route.fetch({
+      headers: {
+        ...route.request().headers(),
+        origin: new URL(route.request().url()).origin,
+        'sec-fetch-site': 'same-origin',
+      },
+    })
+    const ws = await response.json()
+    ws.example = false
+    const [products, orders] = ws.collections.find((c) => c.id === 'store').item
+    const first = products.item[0]
+    first.name = 'Browse products'
+    first.request.header.push({ key: 'X-Version', value: 'private-example' })
+    first.event[0].script.exec.push('// check updated response')
+    orders.item.pop()
+    orders.item.push({ ...orders.item[0], id: 'new-id', name: 'Pending orders' })
+    await route.fulfill({ json: ws })
+  })
+  await open(page)
+  await select('Saved configurations', 'Compare product builds')
+  await run('Run Products')
+  await button('Run history').click()
+  await expect(dialog.locator('.versionCell')).toHaveText(['Changed', 'Unchanged', 'Baseline'])
+  await button('Changed').click()
+  await expect(dialog.locator('.diffSummary')).toContainText('1 added1 modified1 removed')
+  await expect(dialog.locator('.diffOld').first()).toContainText('Get all products')
+  await expect(dialog.locator('.diffNew').first()).toContainText('Browse products')
+  await expect(dialog).toContainText('Post-response script')
+  await expect(dialog).toContainText('Headers')
+  await expect(dialog).toContainText('Not sent in either run')
+  await expect(dialog.locator('.diffItem').first()).toContainText(/Avg. response.*ms → .*ms/)
+  await expect(dialog).not.toContainText('private-example')
+  await dialog.screenshot({ path: 'test-results/collection-changes.png' })
+  await field('Compare from').click()
+  await page.getByRole('option', { name: /^#1 / }).click()
+  await field('Compare to').click()
+  await page.getByRole('option', { name: /^#2 / }).click()
+  await expect(dialog).toContainText('No collection changes')
+  await button('Run history').click()
+  await button('Compare runs').click()
+  await expect(dialog).toContainText('Browse products')
+})

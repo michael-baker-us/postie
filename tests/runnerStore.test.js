@@ -98,3 +98,74 @@ test('runner storage rejects symlink destinations and duplicate IDs', (t) => {
   fs.symlinkSync(root, join(root, '.local'), 'dir')
   assert.throws(() => runner({ action: 'record', previous, summary }), /Invalid runner directory/)
 })
+
+test('history fingerprints the collection, deduplicates reversions and omits private field contents', (t) => {
+  const root = tempDirectory(t)
+  const { runner } = workspaces(root).open()
+  const previous = runner({ action: 'save', profile })
+  const record = (source) => runner({ action: 'record', previous, summary, source })
+  const source = {
+    id: 'store',
+    name: 'Store',
+    variable: [{ value: 'secret' }],
+    auth: { password: 'secret' },
+    event: ['prerequest', 'test', 'extra'].map((listen) => ({ listen, script: { exec: ['secret'] } })),
+    item: [
+      {
+        id: 'products',
+        name: 'Products',
+        item: [
+          {
+            id: 'list-products',
+            name: 'List',
+            request: {
+              method: 'GET',
+              url: 'https://secret',
+              header: [{ key: 'token', value: 'secret' }],
+              body: { mode: 'raw', raw: 'secret' },
+              auth: { token: 'secret' },
+            },
+          },
+          {
+            id: 'second',
+            name: 'https://secret',
+            request: { method: 'secret', foo: 'secret' },
+            metadata: 'secret',
+          },
+          { id: 'third', name: 'Third', request: { method: 'POST', foo: 'secret' } },
+        ],
+      },
+    ],
+  }
+  assert.throws(() => record({ ...source, id: 'wrong' }), /does not match/)
+  record()
+  record(source)
+  const request = source.item[0].item[0].request
+  request.body.raw = 'secret2'
+  record(source)
+  request.body = { raw: 'secret', mode: 'raw' }
+  record(source)
+  record(source)
+  const file = join(root, '.local', previous.id + '.history.yaml')
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /secret/)
+  const [latest, same, changed, original, legacy] = workspaces(root)
+    .open()
+    .runner({ action: 'history', previous })
+  assert.equal(latest.version, original.version)
+  assert.equal(latest.version, same.version)
+  assert.equal(same.tree, undefined)
+  assert.equal(original.tree, undefined)
+  assert.equal(legacy.version, undefined)
+  assert.notEqual(latest.version, changed.version)
+  assert.notEqual(latest.tree[2].fields.Body, changed.tree[2].fields.Body)
+  assert.equal(latest.tree[2].fields.Headers, changed.tree[2].fields.Headers)
+  assert.equal(latest.tree[3].name, 'Hidden name')
+  assert.deepEqual(
+    latest.tree.map((n) => n.kind),
+    ['Collection', 'Folder', 'Request', 'Request', 'Request'],
+  )
+  assert.ok(latest.tree[0].fields['Pre-request script'])
+  assert.ok(latest.tree[0].fields['Post-response script'])
+  runner({ action: 'clear', previous })
+  assert.ok(!fs.existsSync(file))
+})

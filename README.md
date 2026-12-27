@@ -125,7 +125,7 @@ Open **Runner**, choose **Storefront API → Products**, and leave only the two 
 
 The list request ships with two tests. Add your price check and you get **six passing tests across four requests**. Click any result to inspect the URL, headers, body, and tests for that iteration.
 
-**Did that endpoint get slower?** Click **Configure run → Save configuration**, give it a name, and turn on **Record history**. After a few runs, open [Run history](docs/guide.md#run-history) to compare average and p95 response times for the whole run or one request. The charts stay on your machine.
+**Did that endpoint get slower?** Click **Configure run → Save configuration**, give it a name, and turn on **Record history**. After a few runs, open [Run history](docs/guide.md#run-history) to compare average and p95 response times for the whole run or one request. Click [**Compare runs**](docs/guide.md#compare-runs) to see which requests, folders, or scripts changed alongside the timings. It all stays on your machine.
 
 ### 4. Take it to the terminal
 

@@ -1,8 +1,10 @@
-import { ArrowLeft, ChartNoAxesCombined, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChartNoAxesCombined, GitCompareArrows, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Info } from '../model'
 import { Dropdown } from '../ui/Dropdown'
-import { elapsed, type Summary } from './metrics'
+import { elapsed } from './metrics'
+import { resolveVersions, type ComparableRun, type HistoryRun } from './changes'
+import { RunComparison } from './RunComparison'
 
 const metrics = {
   average: 'Avg. response',
@@ -11,7 +13,7 @@ const metrics = {
   duration: 'Run duration',
 }
 type Metric = keyof typeof metrics
-const date = (run: Summary) => new Date(run.start).toLocaleString()
+const date = (run: HistoryRun) => new Date(run.start).toLocaleString()
 const format = (value: number | null, key: Metric) =>
   value === null
     ? '–'
@@ -24,22 +26,23 @@ const format = (value: number | null, key: Metric) =>
 type Props = {
   name: string
   requests: Info[]
-  load: (clear: boolean) => Promise<Summary[]>
+  load: (clear: boolean) => Promise<HistoryRun[]>
   back: () => void
 }
 
 export function RunHistory({ name, requests, load, back }: Props) {
-  const [runs, setRuns] = useState<Summary[]>()
+  const [runs, setRuns] = useState<HistoryRun[]>()
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [request, setRequest] = useState('')
   const [metric, setMetric] = useState<Metric>('average')
+  const [comparing, setComparing] = useState(false)
   const [index, setIndex] = useState(0)
   async function refresh(clear: boolean) {
     setConfirm(false)
     setError('')
     try {
-      setRuns(await load(clear))
+      setRuns(resolveVersions(await load(clear)))
     } catch (e) {
       setError(String(e))
     }
@@ -48,6 +51,12 @@ export function RunHistory({ name, requests, load, back }: Props) {
     refresh(false)
   }, [])
 
+  const comparable = runs?.filter((run): run is ComparableRun => !!run.tree) ?? []
+  if (comparing && runs) {
+    const selected = comparable.findIndex((run) => run === runs[index])
+    const pair = Math.min(comparable.length - 2, Math.max(0, selected))
+    return <RunComparison runs={comparable} index={pair} name={name} back={() => setComparing(false)} />
+  }
   const data = (runs ?? []).map((run) => {
     const stats = request ? run.requests[request] : run.total
     const value = metric === 'duration' ? run.duration : (stats?.[metric] ?? null)
@@ -73,6 +82,11 @@ export function RunHistory({ name, requests, load, back }: Props) {
         </button>
         <strong>Run history · {name}</strong>
         <span className="spacer" />
+        {!confirm && runs?.[index]?.tree && comparable.length > 1 && (
+          <button className="soft" onClick={() => setComparing(true)}>
+            <GitCompareArrows size={15} /> Compare runs
+          </button>
+        )}
         {confirm ? (
           <>
             <span>Clear all recorded runs?</span>
@@ -189,14 +203,15 @@ export function RunHistory({ name, requests, load, back }: Props) {
               <thead>
                 <tr>
                   <th>Started</th>
+                  <th>Collection</th>
                   <th>Status</th>
                   <th>Iterations</th>
                   <th>Requests</th>
                   <th>Avg.</th>
                   <th>P95</th>
                   <th>Failed</th>
-                  <th>Tests passed</th>
-                  <th>Run duration</th>
+                  <th>Passed tests</th>
+                  <th>Duration</th>
                 </tr>
               </thead>
               <tbody>
@@ -204,6 +219,21 @@ export function RunHistory({ name, requests, load, back }: Props) {
                   <tr key={i} aria-selected={index === i} onClick={() => setIndex(i)}>
                     <td>
                       <button onClick={() => setIndex(i)}>{date(run)}</button>
+                    </td>
+                    <td className="versionCell">
+                      {!run.tree ? (
+                        'No snapshot'
+                      ) : !runs?.[i + 1]?.tree ? (
+                        'Baseline'
+                      ) : (
+                        <button
+                          className={run.version === runs[i + 1].version ? '' : 'versionChanged'}
+                          data-tip="Compare the collection with the previous run"
+                          onClick={() => setComparing(true)}
+                        >
+                          {run.version === runs[i + 1].version ? 'Unchanged' : 'Changed'}
+                        </button>
+                      )}
                     </td>
                     <td className={run.state === 'Complete' ? 'GET' : 'DELETE'}>{run.state}</td>
                     <td>{run.iterations}</td>

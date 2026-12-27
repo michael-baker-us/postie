@@ -287,3 +287,48 @@ test('saved run layouts reuse live requests, handle missing folders and append n
   assert.equal(restored.item[1].item[0], first)
   assert.equal(original.item[1], first)
 })
+
+test('run comparisons use stable IDs, preserve draft contents and ignore incidental position shifts', async () => {
+  const { changes, resolveVersions } = await load('runner/changes.ts')
+  const item = (id, parent = 'root') => ({ id, parent, kind: 'Request', name: id, fields: {} })
+  const a = { ...item('a'), method: 'GET', fields: { Body: 'abc', Headers: 'def' } }
+  const tree = [{ ...item('root', ''), kind: 'Collection' }, a, item('b'), item('c'), item('removed')]
+  const next = [tree[0], item('added'), a, tree[3], tree[2]]
+  assert.deepEqual(
+    changes(tree, next).map((c) => [c.item.id, c.fields]),
+    [
+      ['added', ['Added']],
+      ['c', ['Reordered']],
+      ['b', ['Reordered']],
+      ['removed', ['Removed']],
+    ],
+  )
+  const updated = {
+    ...a,
+    parent: 'b',
+    name: 'Updated',
+    method: 'POST',
+    fields: { Body: 'xyz', URL: 'new' },
+  }
+  const [change, folder] = changes(tree, [
+    tree[0],
+    { ...tree[2], kind: 'Folder' },
+    updated,
+    ...tree.slice(3),
+  ])
+  assert.deepEqual(change.fields, ['Type'])
+  assert.deepEqual(folder.fields, ['Renamed', 'Moved', 'Method', 'Body', 'Headers', 'URL'])
+  assert.match(folder.before, /GET  root \/ a/)
+  assert.match(folder.after, /POST  root \/ b \/ Updated/)
+  const runs = resolveVersions([
+    { version: 'a', tree },
+    { version: 'b', tree: next },
+    { version: 'a' },
+    {},
+  ])
+  assert.equal(runs[2].tree, tree)
+  assert.equal(runs[3].tree, undefined)
+  const root = { id: 'root', item: [a, { id: 'empty', item: [] }] }
+  assert.deepEqual(model.selected(root, null, { a: updated }).item, [updated, root.item[1]])
+  assert.deepEqual(model.selected(root, new Set(['a']), { a: updated }).item, [updated])
+})

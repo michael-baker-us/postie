@@ -59,13 +59,21 @@ Postie saves one `runs/*.run.yaml` file per configuration in the workspace. It r
 
 Open **Run history** from setup or the results. Pick a chart point or table row to compare it with the preceding recorded run. Filter by request to isolate a slow endpoint. This example uses the local demo with simulated network delays.
 
-![Twelve recorded demo runs, with response times peaking at 142 ms before settling to 73 ms.](images/run-history.png)
+![Twelve recorded demo runs, with response times peaking at 143 ms before settling to 74 ms.](images/run-history.png)
 
 - **Avg. response** and **P95 response** use measured response times. P95 is the smallest time at or below which at least 95% of the measurements fall. Missing timings appear as gaps.
 - **Failure rate** counts requests with a runtime error, an HTTP status of 400 or higher, or a failed test. Each request counts at most once. Skipped requests are excluded. Changes are measured in percentage points (pp).
 - **Run duration** measures the entire run including delays and script execution. Status, iterations, and duration in the table always describe the whole run. Stopped runs and run errors retain their partial results.
 
-The last 100 summaries per configuration live under `.local/` in the workspace, outside Git. They contain timestamps, request IDs, counts, outcomes, and timing statistics. Headers, bodies, URLs, logs, environment values, and iteration rows stay out of recorded summaries. **Clear history** removes those summaries and keeps the configuration. Turning off recording leaves earlier runs intact.
+#### Compare runs
+
+Click **Changed** in the **Collection** column to see what changed since the previous recording. To compare a slow run with an earlier baseline, select a chart point, click **Compare runs**, then pick **From** and **To**. The first snapshot is the baseline. Older runs marked **No snapshot** still have timing data.
+
+![The comparison shows a renamed request, changed headers and script, an edited URL, and requests added, moved and removed outside the run.](images/collection-changes.png)
+
+Postie compares the whole collection as it appeared when each run started, including unsaved edits and requests outside the selected folder. The comparison shows which fields changed and the average response time for each changed request. It works without Git commits. Environment values, runtime script effects, runner settings and data files are outside the comparison.
+
+Postie keeps the last 100 recordings per configuration under `.local/` in the workspace, outside Git. They include timestamps, outcomes, timing statistics, item names, IDs, methods, folder structure and field fingerprints. Keep sensitive values out of names. Postie does not save raw URLs, headers, bodies, scripts, logs or variable values in run history. **Clear history** removes recordings and snapshots while keeping the configuration. Turning off recording leaves earlier runs intact.
 
 ### Runner data files
 

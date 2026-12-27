@@ -104,14 +104,15 @@ export type Info = { node: Entry; parents: Entry[] }
 export function flatten(items: Entry[], parents: Entry[] = []): Info[] {
   return items.flatMap((node) => [{ node, parents }, ...flatten(node.item || [], [...parents, node])])
 }
-export function selected(node: Entry, ids: Set<string>, drafts: Record<string, Entry>): Entry {
+// A null selection keeps the entire collection, including empty folders, for run comparisons.
+export function selected(node: Entry, ids: Set<string> | null, drafts: Record<string, Entry>): Entry {
   const entry = drafts[node.id] || node
   if (!node.item) return entry
   return {
     ...entry,
     item: node.item
       .map((child) => selected(child, ids, drafts))
-      .filter((child) => (child.item ? child.item.length : ids.has(child.id))),
+      .filter((child) => !ids || (child.item ? child.item.length : ids.has(child.id))),
   }
 }
 export const newRequest = (name = 'Untitled Request'): Entry => ({

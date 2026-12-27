@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { collectionVersion } from './collectionVersion.js'
 import { slug } from './storage.js'
 import { decode, encode } from './yaml.js'
 
@@ -62,8 +63,7 @@ function validate(profile) {
     throw Error('Invalid run configuration.')
 }
 
-// Only numerical aggregates cross the boundary into history, even if a
-// future client adds fields to a live result.
+// Only numerical aggregates are retained from live results.
 function metrics({ count, failures, tests, passed, average, p95, failureRate }) {
   const values = { count, failures, tests, passed, average, p95, failureRate }
   if (!Object.values(values).every((value) => value === null || Number.isFinite(value)))
@@ -89,7 +89,7 @@ function snapshot({ start, duration, state, iterations, total, requests }) {
 
 // Match the exact version loaded by the caller before changing or recording a run.
 // File paths are derived from the workspace and never taken from a client path.
-export function runnerStore(root, { action, previous, profile, summary }) {
+export function runnerStore(root, { action, previous, profile, summary, source }) {
   const dir = directory(root, 'runs', action === 'save')
   const entries = new Map()
   for (const file of stat(dir) ? fs.readdirSync(dir) : []) {
@@ -149,12 +149,25 @@ export function runnerStore(root, { action, previous, profile, summary }) {
     if (action === 'delete') fs.unlinkSync(path.join(dir, current.file))
     return []
   }
-  const history = stat(file) ? read(file).map(snapshot) : []
+  const history = stat(file)
+    ? read(file).map((run) => ({
+        ...snapshot(run),
+        ...(run.version && { version: run.version, tree: run.tree }),
+      }))
+    : []
   if (action === 'history') return history
   if (action !== 'record') throw Error('Unknown runner action.')
   const ignore = path.join(local, '.gitignore')
   if (!stat(ignore)) fs.writeFileSync(ignore, '*.history.yaml\n', { flag: 'wx' })
-  const next = [snapshot(summary), ...history].slice(0, 100)
+  const run = snapshot(summary)
+  if (source) {
+    if (source.id !== current.data.collectionId) throw Error('Collection does not match configuration.')
+    Object.assign(run, collectionVersion(source))
+    // Keep one tree per version on its newest run. Trimming the oldest records
+    // can never orphan a reference, even if the collection is later reverted.
+    for (const old of history) if (old.version === run.version) delete old.tree
+  }
+  const next = [run, ...history].slice(0, 100)
   write(file, next)
   return { recorded: true }
 }
