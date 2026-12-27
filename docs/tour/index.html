@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Postie in motion</title>
+    <link rel="icon" href="../../public/postie.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f5f7fb;
+        --card: white;
+        --ink: #171d29;
+        --sub: #525e73;
+        --edge: #d7dce6;
+        --tint: #e6efff;
+        --blue: #1355c4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #11141f;
+          --card: #1b2030;
+          --ink: #edf2fd;
+          --sub: #b3bdd4;
+          --edge: #343d54;
+          --tint: #283d61;
+          --blue: #96bfff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none;
+      }
+      body {
+        margin: auto;
+        max-width: 1220px;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        padding: 0 24px 24px;
+      }
+      header,
+      footer,
+      section {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header {
+        padding: 20px 0;
+        border-bottom: 1px solid var(--edge);
+        margin-bottom: 24px;
+      }
+      header b {
+        font-size: 19px;
+      }
+      header span {
+        border-left: 1px solid var(--edge);
+        padding-left: 10px;
+      }
+      header span,
+      p,
+      nav a span {
+        color: var(--sub);
+      }
+      header a {
+        margin-left: auto;
+        color: var(--blue);
+      }
+      main {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        gap: 32px;
+      }
+      nav {
+        display: grid;
+        align-content: start;
+        gap: 3px;
+      }
+      nav a,
+      button {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 11px;
+        border-radius: 7px;
+        text-decoration: none;
+        color: var(--ink);
+        font: inherit;
+        font-weight: 500;
+      }
+      nav a span {
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      nav a:hover,
+      button:hover {
+        background: var(--tint);
+      }
+      nav a[aria-current],
+      nav a[aria-current] span {
+        color: var(--blue);
+        background: var(--tint);
+        font-weight: 650;
+      }
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 1px;
+      }
+      h1 {
+        font-size: clamp(20px, 2vw, 26px);
+        letter-spacing: -0.6px;
+        margin: 0;
+      }
+      p {
+        margin: 6px 0 14px;
+        min-height: 42px;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 864 / 560;
+        border-radius: 12px;
+        background: #0d1019;
+      }
+      footer {
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+      button {
+        background: var(--card);
+        border: 1px solid var(--edge);
+        cursor: pointer;
+      }
+      #next {
+        background: #155acc;
+        border-color: #155acc;
+        color: white;
+      }
+      #next:hover {
+        background: #06449e;
+      }
+      #motion {
+        margin-left: auto;
+      }
+      section span {
+        margin-left: auto;
+        white-space: nowrap;
+        color: var(--sub);
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 900px) {
+        main {
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+        }
+        figure {
+          order: -1;
+        }
+        nav {
+          grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+        }
+        body {
+          padding: 0 12px 12px;
+        }
+        header {
+          padding: 12px 0;
+          margin-bottom: 12px;
+        }
+        p {
+          min-height: 0;
+        }
+      }
+      @media (max-width: 480px) {
+        footer {
+          gap: 6px;
+        }
+        button {
+          padding: 7px;
+          font-size: 12px;
+        }
+        nav a {
+          padding: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="../../public/postie.svg" width="30" height="30" alt="" /><b>Postie</b
+      ><span>Feature tour</span><a href="../../README.md">README</a>
+    </header>
+    <main>
+      <nav aria-label="Choose a demo">
+        <a
+          href="#split"
+          data-note="Drag the divider to see the live percentages. Toggle between your custom split and 50/50."
+          ><span>01</span>Resize the split view</a
+        >
+        <a href="#search" data-note="Hide the sidebar and find the keyboard in a JSON response."
+          ><span>02</span>Search a response</a
+        >
+        <a
+          href="#snippets"
+          data-note="Switch between script phases and search for 429 to find the retry snippet."
+          ><span>03</span>Search script snippets</a
+        >
+        <a
+          href="#capture"
+          data-note="Filter by category and price, preview the match, then check the variable in Development."
+          ><span>04</span>Capture a matching ID</a
+        >
+        <a
+          href="#autocomplete"
+          data-note="Insert {{productId}} in a URL, send the request and inspect the test results."
+          ><span>05</span>Reuse a variable</a
+        >
+        <a
+          href="#curl"
+          data-note="Switch between variable names and resolved values. Review secrets before sharing."
+          ><span>06</span>Copy as cURL</a
+        >
+        <a
+          href="#order"
+          data-note="Drag Customers above Orders for this run while leaving the collection tree intact."
+          ><span>07</span>Reorder a run</a
+        >
+        <a
+          href="#save"
+          data-note="Save the request order, enable local history and an HTML report, then inspect the results."
+          ><span>08</span>Save a run configuration</a
+        >
+        <a
+          href="#reports"
+          data-note="Open a failed shipping check in the offline report. Compare two HTTP 200 responses to find the change from $8 to $12. This example uses simulated results."
+          ><span>09</span>Compare responses</a
+        >
+        <a
+          href="#trends"
+          data-note="Select P95, inspect a failed run and open a collection change to see which fields changed. This example uses simulated results."
+          ><span>10</span>Investigate a slow run</a
+        >
+        <a href="#themes" data-note="Try GitHub Light, Dracula, Nord and Tokyo Night across the editor."
+          ><span>11</span>Preview themes</a
+        >
+        <a
+          href="#body"
+          data-note="Autocomplete {{$uuid}}, send a product and inspect the automatic Content-Type header."
+          ><span>12</span>Send a JSON body</a
+        >
+        <a href="#actions" data-note="Undo and redo a body edit, pin the tab and open the import dialog."
+          ><span>13</span>Undo, pin and import</a
+        >
+        <a
+          href="#tabs"
+          data-note="Cycle through collection views, keep tabs open and group them by collection or folder."
+          ><span>14</span>Organize requests</a
+        >
+        <a href="#console" data-note="Review recent requests, then hide the sidebar and navigation rail."
+          ><span>15</span>Inspect the console</a
+        >
+        <a
+          href="#workspace"
+          data-note="Find the workspace switcher, reload control, shortcuts and interface size options."
+          ><span>16</span>Adjust the workspace</a
+        >
+      </nav>
+      <figure aria-labelledby="heading">
+        <figcaption aria-live="polite" aria-atomic="true">
+          <section>
+            <h1 id="heading">Postie in motion</h1>
+            <span id="position"></span>
+          </section>
+          <p id="note">Choose a demo to begin.</p>
+        </figcaption>
+        <img id="demo" src="media/split.png" width="864" height="560" alt="Postie split view" />
+        <footer>
+          <button id="prev" aria-keyshortcuts="ArrowLeft">← Previous</button>
+          <button id="next" aria-keyshortcuts="ArrowRight">Next →</button>
+          <button id="motion">Still image</button>
+          <button id="replay">Replay</button>
+        </footer>
+      </figure>
+    </main>
+    <script>
+      const links = [...document.querySelectorAll('nav a')]
+      const byId = (id) => document.getElementById(id)
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+      let animate = !reduced.matches
+      let index = 0
+      function show() {
+        index = Math.max(
+          0,
+          links.findIndex((link) => link.hash === location.hash),
+        )
+        const current = links[index]
+        for (const link of links) {
+          if (link === current) link.setAttribute('aria-current', 'step')
+          else link.removeAttribute('aria-current')
+        }
+        const title = current.lastChild.textContent
+        document.title = title + ' · Postie'
+        byId('heading').textContent = title
+        byId('note').textContent = current.dataset.note
+        byId('position').textContent = index + 1 + ' / ' + links.length
+        byId('motion').textContent = animate ? 'Still image' : 'Play'
+        byId('replay').hidden = !animate
+        const image = byId('demo')
+        image.alt = current.dataset.note
+        image.src = 'media/' + current.hash.slice(1) + (animate ? '.gif?play=' + Date.now() : '.png')
+      }
+      function move(step) {
+        const next = links[(index + step + links.length) % links.length]
+        if (document.activeElement.closest('nav')) next.focus({ preventScroll: true })
+        location.hash = next.hash
+      }
+      byId('prev').onclick = () => move(-1)
+      byId('next').onclick = () => move(1)
+      byId('motion').onclick = () => {
+        animate = !animate
+        show()
+      }
+      byId('replay').onclick = show
+      document.addEventListener('keydown', (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+          event.preventDefault()
+          move(event.key === 'ArrowRight' ? 1 : -1)
+        }
+      })
+      document.querySelector('nav').onclick = (event) => {
+        if (event.target.closest('a') && matchMedia('(max-width:900px)').matches) window.scrollTo(0, 0)
+      }
+      reduced.onchange = () => {
+        animate = !reduced.matches
+        show()
+      }
+      window.onhashchange = show
+      show()
+    </script>
+  </body>
+</html>

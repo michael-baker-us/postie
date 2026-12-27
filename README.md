@@ -12,7 +12,8 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features &amp; comparison</a> ·
   <a href="#postie-in-motion">App tour</a> ·
-  <a href="#postie-in-action">Postie in action</a> ·
+  <a href="#postie-in-action">Walkthrough</a> ·
+  <a href="#run-history-and-reports">History &amp; reports</a> ·
   <a href="docs/guide.md">User guide</a> ·
   <a href="docs/development.md">Development</a>
 </p>
@@ -68,31 +69,30 @@ The Git workflow will feel familiar. Here’s what to try in the editor and runn
 - **[Capture the right value](#1-find-the-right-id).** Filter products by category and price, preview the matching ID, and reuse it even when the array changes order.
 - **[Tame the tabs](docs/guide.md#groups-and-pins).** Group requests by folder, pin a whole group, and filter the sidebar to show only unsaved edits.
 - **[Make room for the response](docs/guide.md#split-views-and-console).** Drag the divider all the way over, then toggle between your custom split and 50/50.
-- **[Customize a run](docs/guide.md#run-order).** Drag a folder to run first, keep response bodies only for failures, and leave the saved collection order alone.
+- **[Customize a run](docs/guide.md#saved-configurations).** Drag a folder to run first, keep response bodies only for failures, and save that setup without changing the collection.
+- **[Investigate a regression](#run-history-and-reports).** Pick a spike on the chart to see what changed in the collection. Compare two responses to find the JSON field that broke a test.
 
 ## Postie in motion
 
-Follow the **01 / 12** counter in the GIF, or pick a feature below to try it yourself.
+[**Start the tour →**](docs/tour/split.md) or pick a feature below. Each demo takes 4–13 seconds and loops until you choose **Previous**, **Next** or **All demos**.
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/live-split.png">
-  <img src="docs/images/postie-tour.gif" width="100%" alt="Postie switches to side-by-side editing and shows live percentages while the divider moves. The demo captures a product ID, sends and tests a request, runs a collection, and customizes the workspace.">
-</picture>
+<p align="center">
+  <a href="docs/tour/split.md"><img src="docs/tour/media/split.png" width="49%" alt="Play the split view demo showing a 70/30 split"></a>
+  <a href="docs/tour/trends.md"><img src="docs/tour/media/trends.png" width="49%" alt="Play the run history demo showing a failed run on the P95 chart"></a>
+</p>
 
-1. **[Split views](docs/guide.md#split-views-and-console)** — Drag side-by-side panes to see live percentages. Toggle between your split and 50/50.
-2. **[Response search](docs/guide.md#search-a-response)** — Search JSON and review [pre-request and post-response scripts](#2-use-it-in-the-next-request).
-3. **[Capture a value](#1-find-the-right-id)** — Match a product by category and price, then check its ID in the active environment.
-4. **[Variable autocomplete](#2-use-it-in-the-next-request)** — Find a request, insert `{{productId}}` in the URL, send, and check the tests.
-5. **[Copy as cURL](docs/guide.md#copy-a-curl-snippet)** — Keep variable names or fill in environment values.
-6. **[Collection runner](docs/guide.md#run-order)** — Drag folders to reorder one run, then inspect each response and its tests.
-7. **[Themes](docs/guide.md#color-themes)** — Preview colors across the whole app before choosing.
-8. **[JSON bodies](docs/guide.md#body-formats-and-headers)** — Autocomplete `{{$uuid}}` for a fresh ID on every send. Postie sets `Content-Type` for you.
-9. **[Quick actions](docs/guide.md#undo-and-redo)** — Undo and redo unsaved edits, [pin a tab](docs/guide.md#groups-and-pins), or [import collections and environments](docs/guide.md#bring-your-own-api).
-10. **[Tabs and folders](docs/guide.md#collections-and-sidebar)** — Restore your folder view, keep tabs open, and group them by collection or folder.
-11. **[Console and sidebar](docs/guide.md#footer-controls)** — Inspect recent requests, then hide the sidebar and navigation rail for more room.
-12. **[Workspace controls](docs/guide.md#footer-controls)** — Switch workspaces, reload from disk, look up shortcuts, or resize the whole app.
+| Requests & testing | Results & workspace |
+| --- | --- |
+| [01 · Resize the split view](docs/tour/split.md) | [09 · Compare responses](docs/tour/reports.md) |
+| [02 · Search a response](docs/tour/search.md) | [10 · Investigate a slow run](docs/tour/trends.md) |
+| [03 · Search script snippets](docs/tour/snippets.md) | [11 · Preview themes](docs/tour/themes.md) |
+| [04 · Capture a matching ID](docs/tour/capture.md) | [12 · Send a JSON body](docs/tour/body.md) |
+| [05 · Reuse a variable](docs/tour/autocomplete.md) | [13 · Undo, pin and import](docs/tour/actions.md) |
+| [06 · Copy as cURL](docs/tour/curl.md) | [14 · Organize requests](docs/tour/tabs.md) |
+| [07 · Reorder a run](docs/tour/order.md) | [15 · Inspect the console](docs/tour/console.md) |
+| [08 · Save a run configuration](docs/tour/save.md) | [16 · Adjust the workspace](docs/tour/workspace.md) |
 
-[Open the looping GIF](docs/images/postie-tour.gif) · [Try the example](#postie-in-action) · [Explore the controls](docs/guide.md#footer-controls)
+**Have a local checkout?** Open [`docs/tour/index.html`](docs/tour/index.html) from disk for a slideshow with arrow keys, replay and a still-image mode. It works offline without starting Postie.
 
 ## Postie in action
 
@@ -120,7 +120,7 @@ Open **Get product by ID**. Replace the final `1` in its URL with `{{productId}}
 GET {{baseUrl}}/products/{{productId}}
 ```
 
-Under **Scripts → Post-response**, add a price check. For common checks, **Add snippet** lets you [search by name or code](docs/guide.md#script-snippets), including [retries and polling](docs/guide.md#retries-and-polling).
+Under **Scripts → Post-response**, add this price check.
 
 ```js
 pm.test("The product costs less than $100", () => {
@@ -128,19 +128,23 @@ pm.test("The product costs less than $100", () => {
 })
 ```
 
-Click **Send**, then **Save**. You should see the keyboard and one passing test. The capture rule handles the lookup. The script checks what the detail endpoint actually returned.
+Click **Send**, then **Save**. You should see the keyboard and one passing test. The capture rule handles the lookup. The script checks the price returned by the detail endpoint.
+
+**Prefer a starting point?** Open [**Add snippet**](docs/guide.md#script-snippets). Search for `text/csv` under **Pre-request** to build a CSV payload or `429` under **Post-response** to [retry a rate-limited request](docs/guide.md#retries-and-polling). Press Enter to insert the code and edit it in place.
 
 ### 3. Run both requests twice
 
-Open **Runner**, choose **Storefront API → Products**, and leave only the two GET requests checked, with **Get all products** first. Select **Development**, set **Iterations** to `2`, and click **Run Products**.
+Open **Runner**, choose **Storefront API → Products**, and leave only the two GET requests checked, with **Get all products** first. Select **Development** and set **Iterations** to `2`.
+
+To follow the screenshot, click **Save configuration**, name it `Product lookup`, and enable **Record history** and **Download HTML report after run**. Both options are off by default. For a one-off check, skip this step.
+
+Click **Run Products**.
 
 ![Collection Runner shows four requests over two iterations and six passing tests. The selected request resolves to /products/2 and returns the keyboard.](docs/images/run.png)
 
-The list request ships with two tests. Add your price check and you get **six passing tests across four requests**. Click any result to inspect the URL, headers, body, and tests for that iteration.
+The list request ships with two tests. Add your price check and you get **six passing tests across four requests**. Select a result to see the resolved URL, headers, body and tests for that iteration.
 
-**Why did iteration 17 fail?** Turn on [Download HTML report after run](docs/guide.md#html-reports). Jump to a failure or the slowest request, then compare its response with a passing attempt. It all works offline.
-
-**Did that endpoint get slower?** Click **Configure run → Save configuration**, give it a name, and turn on **Record history**. After a few runs, open [Run history](docs/guide.md#run-history) to compare average and p95 response times for the whole run or one request. Click [**Compare runs**](docs/guide.md#compare-runs) to see which requests, folders, or scripts changed alongside the timings. It all stays on your machine.
+**Want a different product each time?** Click **Configure run**, select only **Get product by ID** and load a [CSV or JSON data file](docs/guide.md#runner-data-files) with a `productId` column or field. Each row supplies one iteration. Use **Save as new configuration** to keep the original setup and its history.
 
 ### 4. Take it to the terminal
 
@@ -152,6 +156,26 @@ npm run newman -- "Storefront API" -e Development \
 ```
 
 Postie converts the capture rule into a post-response script for Newman. The CLI reads saved files, so save edits before switching to the terminal. [CI, reporters, and standalone exports →](docs/guide.md#run-saved-collections-with-newman)
+
+## Run history and reports
+
+### Did the endpoint get slower?
+
+Save a [runner configuration](docs/guide.md#saved-configurations), enable **Record history** and run it a few times. In [**Run history**](docs/guide.md#run-history), select **Avg. response**, **P95 response**, **Failure rate** or **Run duration**. Filter by request to isolate one endpoint, or narrow the chart to the last 10 or 25 runs.
+
+[![A simulated product lookup history. Red dots flag failures, diamonds mark collection changes, and a dashed line shows the median.](docs/images/run-history.png)](docs/tour/trends.md)
+
+In this simulated example, requests in run **#8** averaged **143 ms**. The median across runs was **88 ms**. Select the spike to see the matching row. Click **Changed** on run **#10** to inspect a collection change, or use [**Compare runs**](docs/guide.md#compare-runs) to compare any two snapshots.
+
+### How did HTTP 200 fail a test?
+
+Enable [**Download HTML report after run**](docs/guide.md#html-reports). Open the file offline or click **View report** in Postie. **Needs attention** takes you straight to a failing attempt. **Slowest requests** takes you to the longest wait for each listed request.
+
+[![A simulated checkout comparison. Both attempts returned HTTP 200, but the shipping fee changed from 8 to 12.](docs/images/response-comparison.png)](docs/tour/reports.md)
+
+Here, **Compare responses** catches a shipping fee that jumped from **$8 to $12**. Both responses said `200 OK`. The pricing test had other opinions.
+
+History keeps up to 100 recordings per configuration on your machine. The [offline report](docs/images/html-report.png) is a separate file containing the request and response details you chose to retain. Review it for secrets before sharing.
 
 ## Small things that add up
 
@@ -174,6 +198,8 @@ Change the URL in the walkthrough and the diff lives in [`get-product-by-id.requ
 ```
 
 Postie [upgrades existing workspaces](docs/guide.md#files-and-git) to YAML automatically. Commit the collection tree and its metadata. The capture rule lives with the list request. The captured value lives in the Development environment, which the default workspace ignores in Git.
+
+Saved runner configurations live in `runs/*.run.yaml`. Commit them to share request order, iterations and summary settings. Postie saves the data filename, so reattach the CSV or JSON when you reopen a configuration. Recorded metrics and collection snapshots stay in `.local/` outside Git.
 
 **Environment files are plaintext.** Keep credentials out of tracked requests and scripts. Check ignore rules if you use a custom workspace. Save drafts before reloading, since drafts and responses live in memory.
 

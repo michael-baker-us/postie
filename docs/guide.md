@@ -293,7 +293,7 @@ Select the environment name to switch environments. The eye button beside it ope
 
 ### Footer controls
 
-The [app tour](../README.md#postie-in-motion) opens with the split controls. Try dragging the divider and watching the percentages change above the footer. Press **Cmd+Option+7** on Mac or **Ctrl+Alt+7** on Windows and Linux to switch to 50/50. Press it again to restore your split.
+Watch the [split view demo](tour/split.md), then drag the divider and watch the percentages change above the footer. Press **Cmd+Option+7** on Mac or **Ctrl+Alt+7** on Windows and Linux to switch to 50/50. Press it again to restore your split.
 
 Use the same modifier keys with the numbers below for the other controls. Hidden and disabled controls keep their numbers, but their shortcuts are inactive.
 
