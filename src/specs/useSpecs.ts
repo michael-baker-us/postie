@@ -15,7 +15,7 @@ export function useSpecs({ ws, navigation, message }: WorkspaceState, close: () 
   const current = files.find((f) => f.file === selection) ?? files[0]
   const request = (action: string, args?: object) =>
     api('specs', { workspaceId: ws.workspaceId, action, ...args })
-  const opened = !!navigation.specTab
+  const opened = navigation.specTab
   useEffect(() => {
     if (!opened) return
     let cancelled = false

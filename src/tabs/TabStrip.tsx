@@ -20,7 +20,7 @@ export function TabStrip({
   const { active, tabNodes, shownTabs, grouping, open, pinTab, tabBehavior } = tabs
   const { action, closeTab, runner, specs } = actions
   const { runnerTab } = workspace.navigation
-  const selected = runnerTab === 'active'
+  const selected = runner.visible
   return (
     <div className="tabstrip" ref={tabStrip}>
       {runnerTab && (

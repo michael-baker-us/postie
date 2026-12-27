@@ -7,22 +7,28 @@ import type { CollectionView, SidebarMode } from './SidebarControls'
 
 export function useSidebar(pref: (key: string) => string, folders: Info[]) {
   const [editorSection, setEditorSection] = useLocal(pref('sidebarSection'), 'Collections')
-  // Keep the editor's sidebar independent of the temporary Runner and Specs tabs.
-  const [runnerTab, setRunnerTab] = useState<'active' | 'background'>()
-  const [specTab, setSpecTab] = useState<'active' | 'background'>()
-  const section = runnerTab === 'active' ? 'Runner' : specTab === 'active' ? 'Specs' : editorSection
+  // Restore only the active tool on reload. Closing it returns to the last editor section.
+  type Tool = 'Runner' | 'Specs'
+  const [activeTool, setActiveTool] = useLocal<Tool | null>(pref('activeSidebarTool'), null)
+  const [opened, setOpened] = useState(() => ({
+    Runner: activeTool === 'Runner',
+    Specs: activeTool === 'Specs',
+  }))
+  const section = activeTool ?? editorSection
   function setSection(next: string) {
     if (next === section) return
     setSidebarFilter('')
-    if (next === 'Runner') setRunnerTab('active')
-    else if (runnerTab) setRunnerTab('background')
-    if (next === 'Specs') setSpecTab('active')
-    else if (specTab) setSpecTab('background')
-    if (next !== 'Runner' && next !== 'Specs') setEditorSection(next)
+    if (next === 'Runner' || next === 'Specs') {
+      setOpened((old) => ({ ...old, [next]: true }))
+      setActiveTool(next)
+    } else {
+      setActiveTool(null)
+      setEditorSection(next)
+    }
   }
-  function closeRunner() {
-    if (section === 'Runner') setSidebarFilter('')
-    setRunnerTab(undefined)
+  function closeTool(tool: Tool) {
+    if (section === tool) setSection(editorSection)
+    setOpened((old) => ({ ...old, [tool]: false }))
   }
   const [sidebarFilter, setSidebarFilter] = useState('')
   const [statusFilters, setStatusFilters] = useLocal<TabStatus[]>(pref('collectionStatusFilters'), [])
@@ -72,13 +78,10 @@ export function useSidebar(pref: (key: string) => string, folders: Info[]) {
   }
   return {
     section,
-    specTab,
-    closeSpecs: () => {
-      if (section === 'Specs') setSidebarFilter('')
-      setSpecTab(undefined)
-    },
-    runnerTab,
-    closeRunner,
+    specTab: opened.Specs,
+    closeSpecs: () => closeTool('Specs'),
+    runnerTab: opened.Runner,
+    closeRunner: () => closeTool('Runner'),
     setSection,
     selectSection,
     sidebarFilter,

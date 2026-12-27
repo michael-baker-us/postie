@@ -7,7 +7,7 @@ import { useProfiles } from './useProfiles'
 type Target = { profile?: Profile; group?: Entry; start?: number; history?: boolean }
 
 export function useRunner({ ws, navigation, message }: WorkspaceState, close: () => void) {
-  const library = useProfiles(ws, !!navigation.runnerTab)
+  const library = useProfiles(ws, navigation.runnerTab)
   const saveButton = useRef<HTMLButtonElement>(null)
   const runButton = useRef<HTMLButtonElement>(null)
   const [running, setRunning] = useState(false)
@@ -55,7 +55,7 @@ export function useRunner({ ws, navigation, message }: WorkspaceState, close: ()
   }
   return {
     ...library,
-    visible: navigation.runnerTab === 'active',
+    visible: navigation.section === 'Runner',
     saveButton,
     runButton,
     running,

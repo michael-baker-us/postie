@@ -126,3 +126,28 @@ test('rail navigation closes the capture panel and keyboard actions target the r
   await expect(panel.getByText('Run complete')).toBeVisible()
   await expect(panel.locator('.runItem')).toHaveCount(2)
 })
+
+test('refresh restores the active rail tool and closing it returns to the previous editor section', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const rail = page.locator('nav')
+  await button(rail, 'History').click()
+  await button(rail, 'Runner').click()
+  await page.reload()
+  await expect(button(rail, 'Runner')).toHaveAttribute('aria-current', 'true')
+  await expect(runner(page)).toBeVisible()
+  await expect(button(page, 'New configuration')).toBeVisible()
+
+  await button(rail, 'Specs').click()
+  await button(page, 'Close runner').click()
+  await page.reload()
+  await expect(button(rail, 'Specs')).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByRole('region', { name: 'API specifications' })).toBeVisible()
+  await expect(runner(page)).toHaveCount(0)
+  await button(page, 'Close specs').click()
+  await expect(button(rail, 'History')).toHaveAttribute('aria-current', 'true')
+  await page.reload()
+  await expect(button(rail, 'History')).toHaveAttribute('aria-current', 'true')
+  await expect(button(page, 'API specs')).toHaveCount(0)
+})
