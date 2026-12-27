@@ -1,3 +1,4 @@
+import { tryPetstore } from './petstore'
 import { test, expect } from './test'
 import { choose } from './dropdown'
 const button = (scope, name) => scope.getByRole('button', { name, exact: true })
@@ -134,7 +135,7 @@ test('specs are read-only, open editable drafts, save requests and create indepe
   await expect(panel.locator('.specSource')).toContainText('# server documentation')
   await button(panel, 'Remove spec').click()
   await button(panel, 'Remove file').click()
-  await expect(button(panel, 'Import OpenAPI spec')).toBeVisible()
+  await expect(panel.getByRole('heading', { name: /Swagger Petstore/ })).toBeVisible()
   await button(page, 'Collections').click()
   await expect(page.getByLabel('Actions for Catalog API')).toBeVisible()
   expect(calls).toEqual([])
@@ -164,7 +165,7 @@ test('header import recognizes Swagger JSON and rejects invalid specs without fe
   await expect(page.getByText(/unresolved references/)).toBeVisible()
   await button(page, 'Remove spec').click()
   await button(page, 'Remove file').click()
-  await expect(button(page, 'Import OpenAPI spec')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Swagger Petstore/ })).toBeVisible()
   expect(external).toEqual([])
 })
 
@@ -201,5 +202,10 @@ test('generated collection variables and path parameters resolve when explicitly
   await button(page, 'API specs').click()
   await button(page, 'Remove spec').click()
   await button(page, 'Remove file').click()
-  await expect(button(page, 'Import OpenAPI spec')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Swagger Petstore/ })).toBeVisible()
+})
+
+test('default workspace includes the offline Swagger Petstore spec', async ({ page }) => {
+  await page.goto('/')
+  await tryPetstore(page)
 })

@@ -9,11 +9,14 @@ Keep the following files with the browser assets when redistributing a build. `n
 | File | Contents |
 | --- | --- |
 | `LICENSE.txt` | Postie’s MIT license and copyright notice |
+| `Swagger-Petstore-LICENSE.txt` | [Swagger Petstore](https://github.com/swagger-api/swagger-petstore), Apache License 2.0 |
 | `THIRD_PARTY_LICENSES.md` | Vite’s notices for bundled JavaScript, including React, CodeMirror, Lezer, Lucide, and csv-parse |
 | `Inter-OFL.txt` | Inter, copyright 2020 The Inter Project Authors, SIL Open Font License 1.1 |
 | `JetBrains-Mono-OFL.txt` | JetBrains Mono, copyright 2020 The JetBrains Mono Project Authors, SIL Open Font License 1.1 |
 
 The UI and its screenshots use Lucide icons. The [Lucide and Feather notices](docs/licenses/lucide.txt) accompany the screenshots and tour. Fontsource supplies the locally bundled fonts.
+
+The [Petstore sample](demo/petstore.openapi.yaml) adapts the [Swagger Petstore 1.0.27 definition](https://petstore3.swagger.io/api/v3/openapi.yaml) for Postie’s local simulator. It changes the server, description and example parameter values. The [Apache 2.0 license](docs/licenses/swagger-petstore.txt) accompanies the sample.
 
 ## Server and CLI
 

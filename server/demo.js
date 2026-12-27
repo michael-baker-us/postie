@@ -1,3 +1,5 @@
+import { petstore } from './petstore.js'
+
 // A small, stateless loopback API for trying the editor and runner offline.
 const products = [
   {
@@ -36,6 +38,7 @@ const resources = {
 
 export function demo(url, method, body) {
   const [, , resource, id] = url.pathname.split('/')
+  if (resource === 'petstore') return petstore(url, method, body)
   const items = Object.hasOwn(resources, resource) && resources[resource]
   const item = items && items.find((x) => x.id === Number(id))
   if (!items || (id && !item)) return [404, { error: 'Not found' }]

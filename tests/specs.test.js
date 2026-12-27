@@ -72,8 +72,8 @@ test('workspace spec files preserve the original, isolate changes and cannot ove
   const second = specs({ action: 'import', source: JSON.stringify(parseSpec(source)) })
   assert.ok(second.file.endsWith('.json'))
   assert.notEqual(specs({ action: 'import', source }).file, first.file)
-  assert.equal(specs({ action: 'list' }).length, 3)
-  assert.equal(specs({ action: 'search' })[0].operations.length, 2)
+  assert.equal(specs({ action: 'list' }).filter((s) => s.title === 'Product catalog').length, 3)
+  assert.equal(specs({ action: 'search' }).find((s) => s.file === first.file).operations.length, 2)
   assert.deepEqual(spaces.open(spaces.create('Other')).specs({ action: 'list' }), [])
   assert.equal(load().revision, current.revision)
   save(current)
@@ -183,4 +183,32 @@ test('local pointer escaping, cycles, schema variants and offline reference warn
     'a: &ref [*ref]',
   ])
     assert.throws(() => parseSpec(invalid))
+})
+
+test('Petstore is seeded once, generates 19 local operations and stays removed after restart', (t) => {
+  const root = tempDirectory(t)
+  const { specs } = workspaces(root).open()
+  const file = 'petstore.openapi.yaml'
+  const { doc, source } = specs({ action: 'read', file })
+  const { servers, operations, unresolved } = inspect(doc)
+  assert.deepEqual(unresolved, [])
+  assert.equal(operations.length, 19)
+  const collection = makeCollection(doc, operations, servers[0])
+  assert.deepEqual(
+    collection.item.map((folder) => folder.name),
+    ['pet', 'store', 'user'],
+  )
+  for (const folder of collection.item)
+    for (const item of folder.item) {
+      assert.match(item.request.url, /^\{\{postieOrigin\}\}\/demo\/petstore\//)
+    }
+  assert.deepEqual(
+    workspaces(root)
+      .open()
+      .specs({ action: 'list' })
+      .map((s) => s.file),
+    [file],
+  )
+  specs({ action: 'delete', source, file })
+  assert.deepEqual(workspaces(root).open().specs({ action: 'list' }), [])
 })

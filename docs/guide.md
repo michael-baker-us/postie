@@ -158,6 +158,8 @@ Set **Request details** and **Response details** before running. The [run summar
 
 ## OpenAPI specs
 
+Try **Specs → Swagger Petstore** in the default local workspace or the browser demo. Expand **GET /pet/{petId}**, choose **Open request**, then click **Send** in the editor. The sample points to Postie’s stateless simulator. It works offline, and adding or deleting pets leaves the sample data unchanged.
+
 Choose **Specs → Import spec** to drop a file or paste JSON or YAML. Postie reads HTTP paths from OpenAPI 3.0–3.2 and Swagger 2.0. Use one file up to 5 MB. Bundle external references first. Postie resolves local references and flags missing ones without fetching linked files.
 
 ![Postie showing a product creation endpoint, required headers, a request example and response codes.](images/spec-viewer.png)

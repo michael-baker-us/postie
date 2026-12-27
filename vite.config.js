@@ -40,6 +40,7 @@ export default {
       generateBundle() {
         const files = {
           'LICENSE.txt': 'LICENSE',
+          'Swagger-Petstore-LICENSE.txt': 'docs/licenses/swagger-petstore.txt',
           'Inter-OFL.txt': 'node_modules/@fontsource-variable/inter/LICENSE',
           'JetBrains-Mono-OFL.txt': 'node_modules/@fontsource-variable/jetbrains-mono/LICENSE',
         }

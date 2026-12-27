@@ -1,3 +1,4 @@
+import petstore from './petstore.openapi.yaml?raw'
 import { parseSpec, specInfo } from '../server/openapi.js'
 
 const store = new Map([
@@ -58,6 +59,7 @@ components:
         price: {type: number, example: 12.5}
 `,
   ],
+  ['petstore.openapi.yaml', petstore],
 ])
 export function demoSpecs({ action, source, file }: { action: string; source: string; file: string }) {
   if (action === 'list' || action === 'search')

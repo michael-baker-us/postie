@@ -1,3 +1,4 @@
+import { tryPetstore } from '../e2e/petstore'
 import { expect, test } from '../e2e/test'
 import { choose } from '../e2e/dropdown'
 
@@ -265,4 +266,14 @@ test('Specs demo reviews sample operations and prepares a request without a netw
   await expect(page.locator('.response .cm-content')).toContainText('Wireless Headphones')
   await expect(page.locator('.response .cm-content')).not.toContainText('Mechanical Keyboard')
   expect(unexpected).toEqual([])
+})
+
+test('Petstore runs in the Pages demo without contacting another server', async ({ page, baseURL }) => {
+  const requests = []
+  page.on('request', (r) => {
+    if (!r.url().startsWith(baseURL) || r.method() !== 'GET') requests.push(r.url())
+  })
+  await page.goto('./')
+  await tryPetstore(page)
+  expect(requests).toEqual([])
 })

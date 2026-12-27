@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createHash, randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { encode, decode } from './yaml.js'
@@ -153,6 +154,21 @@ export function storage(root, { readOnly = false, seedSamples = true } = {}) {
   }
   if (!fs.existsSync(resolve('.gitignore')))
     fs.writeFileSync(resolve('.gitignore'), 'environments/\n*.tmp\n', { flag: 'wx' })
+  // The checkout already contains its sample collections. Seed the separate spec
+  // library once, leaving existing libraries and deleted samples alone.
+  const checkout = fileURLToPath(new URL('../workspace', import.meta.url))
+  if (
+    seedSamples &&
+    (seed || root === checkout) &&
+    !fs.lstatSync(resolve('specs'), { throwIfNoEntry: false })
+  ) {
+    fs.mkdirSync(resolve('specs'), { mode: 0o700 })
+    fs.copyFileSync(
+      new URL('../demo/petstore.openapi.yaml', import.meta.url),
+      resolve('specs/petstore.openapi.yaml'),
+      fs.constants.COPYFILE_EXCL,
+    )
+  }
   if (seedSamples && (seed || createEnv)) {
     const { data } = scan()
     if (seed) data.collections = samples

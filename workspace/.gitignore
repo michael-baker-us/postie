@@ -1,2 +1,3 @@
 environments/
 *.tmp
+/specs/petstore.openapi.yaml
