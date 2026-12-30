@@ -170,12 +170,14 @@ footer .localStatus {
 }
 .footerButton button.active,
 .tabGrouping button.auto,
+.tabSharing button[aria-pressed='true'],
 .sidebarControls button[aria-pressed='true'] {
   color: var(--blue);
   background: color-mix(in srgb, var(--blue) 11%, transparent);
 }
 .footerButton button.active:hover,
 .tabGrouping button.auto:hover,
+.tabSharing button[aria-pressed='true']:hover,
 .sidebarControls button[aria-pressed='true']:hover {
   background: color-mix(in srgb, var(--blue) 18%, transparent);
 }

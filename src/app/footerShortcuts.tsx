@@ -66,14 +66,14 @@ export function ShortcutKey({ action }: { action: FooterAction }) {
   return <kbd aria-hidden="true">{footerShortcuts[action].keys}</kbd>
 }
 
-export function runFooterShortcut(event: KeyboardEvent, footer: HTMLElement) {
+export function runFooterShortcut(event: KeyboardEvent, controls: HTMLElement) {
   if (event.ctrlKey && event.getModifierState('AltGraph')) return
   // Option can change the character produced by a number key on macOS.
   const binding = Object.values(footerShortcuts).find((shortcut) => shortcut.code === event.code)
   if (!binding) return
   // Use the actual button so unavailable controls and three-way actions
   // behave exactly as they do when clicked, without moving editor focus.
-  const button = footer.querySelector<HTMLButtonElement>(
+  const button = controls.querySelector<HTMLButtonElement>(
     'button[aria-keyshortcuts="' + binding.aria + '"]',
   )
   if (!button || button.disabled) return

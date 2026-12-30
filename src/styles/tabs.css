@@ -189,6 +189,43 @@ aside .previewName {
   border-radius: 50%;
   background: var(--orange);
 }
+.tabControls,
+.tabControls > div {
+  display: flex;
+  position: relative;
+  flex: none;
+  gap: 2px;
+}
+.tabControls {
+  margin-right: 6px;
+}
+.tabControls .splitTip {
+  top: calc(100% + 9px);
+  bottom: auto;
+  right: 0;
+  left: auto;
+  transform: none;
+  text-align: left;
+  width: max-content;
+  max-width: 260px;
+}
+.tabControls .splitTip::after {
+  top: -5px;
+  bottom: auto;
+  left: calc(100% - 14px);
+  transform: translateX(-50%) rotate(225deg);
+}
+.tabControls > button {
+  display: none;
+}
+@container workspace (width < 790px) {
+  .tabControls:has(> button) > div {
+    display: none;
+  }
+  .tabControls > button {
+    display: inline-flex;
+  }
+}
 .environment {
   border-left: 1px solid var(--line);
   height: 100%;

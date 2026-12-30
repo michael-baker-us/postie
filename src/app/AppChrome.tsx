@@ -129,31 +129,12 @@ export function Footer({
   settings: AppSettings
   popup: Popup
 }) {
-  const {
-    sidebarMode,
-    setSidebarMode,
-    sidebar,
-    section,
-    collectionView,
-    filteringCollections,
-    changeCollectionView,
-  } = navigation
-  const collectionsVisible = sidebar && section === 'Collections'
-  const { grouping, changeGrouping, tabBehavior } = tabs
+  const { sidebarMode, setSidebarMode } = navigation
   const { consoleOpen, showConsole, layout, manual, toggleLayout, appSize, setAppSize } = settings
   return (
     <footer ref={footer}>
       <SidebarButton mode={sidebarMode} change={setSidebarMode} />
-      <SidebarControls
-        tabs={sidebar ? tabBehavior : undefined}
-        shareTabs={navigation.shareTabs}
-        toggleSharedTabs={navigation.toggleSharedTabs}
-        grouping={tabs.showCollections ? grouping : undefined}
-        changeGrouping={changeGrouping}
-        view={collectionsVisible ? collectionView : undefined}
-        filtered={filteringCollections}
-        change={changeCollectionView}
-      />
+      <SidebarControls navigation={navigation} tabs={tabs} />
       <div className="vr" />
       <FooterButton
         shortcut="console"

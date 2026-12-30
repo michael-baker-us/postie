@@ -91,7 +91,7 @@ test('footer hints and the live split ratio stay above the guide', async ({ page
     ).toBe(true)
   }
 
-  await page.locator('.tabGrouping button').hover()
+  await page.locator('footer .tabGrouping button').hover()
   await checkTip('#sidebar-tip')
   await card.getByText('Next').click()
   await card.getByText('Next').click()

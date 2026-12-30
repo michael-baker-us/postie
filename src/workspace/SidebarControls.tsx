@@ -20,7 +20,7 @@ import {
   useFooterTooltip,
   type FooterAction,
 } from '../app/footerShortcuts'
-import type { TabGrouping } from '../tabs/tabGroups'
+import type { WorkspaceState } from './useWorkspace'
 import type { Trigger } from '../ui/Popover'
 
 export type TabBehavior = {
@@ -160,43 +160,39 @@ export const groupViews = {
     Icon: Folder,
   },
 } as const
-type Hint = 'sharing' | 'preview' | 'view' | 'grouping'
+type ControlProps = Pick<WorkspaceState, 'navigation' | 'tabs'>
+type Location = 'footer' | 'strip' | 'menu'
 
-export function SidebarControls({
-  tabs,
-  shareTabs,
-  toggleSharedTabs,
-  grouping,
-  changeGrouping,
-  view,
-  filtered,
-  change,
-}: {
-  tabs?: TabBehavior
-  shareTabs: boolean
-  toggleSharedTabs: () => void
-  grouping?: TabGrouping
-  changeGrouping: (mode: TabGrouping) => void
-  view?: CollectionView
-  filtered: boolean
-  change: (view: CollectionView) => void
-}) {
+function useControlHints(location: Location, id: string) {
   const { hint, show, triggers } = useFooterTooltip()
-  const groups = grouping && groupViews[grouping]
-  const { name, action, next, Icon } = collectionViews[view ?? 'manual']
-  const label = filtered ? 'Clear filter and ' + action.toLowerCase() : action
-  function hints(control: Hint, activate: () => void) {
+  function hints(control: 'sharing' | 'preview' | 'view' | 'grouping', activate: () => void) {
     return {
-      'data-footer': control,
+      'data-footer': location === 'footer' ? control : undefined,
       'aria-keyshortcuts': footerShortcuts[control].aria,
-      'aria-describedby': hint === control ? 'sidebar-tip' : undefined,
-      ...triggers(control),
+      'aria-describedby': hint === control ? id : undefined,
+      ...(location === 'menu' ? {} : triggers(control)),
       onClick(event: MouseEvent) {
-        if (event.isTrusted) show(control)
+        if (location !== 'menu' && event.isTrusted) show(control)
         activate()
       },
     }
   }
+  return { hint, hints }
+}
+
+export function SidebarControls({ navigation, tabs }: ControlProps) {
+  const {
+    sidebar,
+    section,
+    collectionView,
+    filteringCollections: filtered,
+    changeCollectionView: change,
+  } = navigation
+  const view = sidebar && section === 'Collections' ? collectionView : undefined
+  const behavior = sidebar ? tabs.tabBehavior : undefined
+  const { hint, hints } = useControlHints('footer', 'sidebar-view-tip')
+  const { name, action, next, Icon } = collectionViews[view ?? 'manual']
+  const label = filtered ? 'Clear filter and ' + action.toLowerCase() : action
   return (
     <div className="sidebarControls" role="group" aria-label="Sidebar settings">
       {view && (
@@ -205,7 +201,7 @@ export function SidebarControls({
             <Icon size={16} />
           </button>
           {hint === 'view' && (
-            <div className="splitTip" id="sidebar-tip" role="tooltip">
+            <div className="splitTip" id="sidebar-view-tip" role="tooltip">
               <strong>{filtered ? 'Filtered results' : name}</strong>
               <ShortcutKey action="view" />
               <div aria-hidden="true">{label}</div>
@@ -213,21 +209,21 @@ export function SidebarControls({
           )}
         </div>
       )}
-      {tabs && (
+      {behavior && (
         <div className="previewToggle">
           <button
             aria-label="Keep tabs open"
-            aria-pressed={tabs.keepTabsOpen}
-            {...hints('preview', tabs.toggle)}
+            aria-pressed={behavior.keepTabsOpen}
+            {...hints('preview', behavior.toggle)}
           >
             <AppWindow size={16} />
           </button>
           {hint === 'preview' && (
-            <div className="splitTip" id="sidebar-tip" role="tooltip">
-              <strong>Keep tabs open · {tabs.keepTabsOpen ? 'On' : 'Off'}</strong>
+            <div className="splitTip" id="sidebar-view-tip" role="tooltip">
+              <strong>Keep tabs open · {behavior.keepTabsOpen ? 'On' : 'Off'}</strong>
               <ShortcutKey action="preview" />
               <div>
-                {tabs.keepTabsOpen
+                {behavior.keepTabsOpen
                   ? 'Each item opens in its own tab. Turn this off to reuse one preview per section.'
                   : 'Each section reuses one preview tab. Turn this on to keep every tab open.'}
               </div>
@@ -235,44 +231,73 @@ export function SidebarControls({
           )}
         </div>
       )}
-      <div className="tabSharing">
+      <TabControls location="footer" navigation={navigation} tabs={tabs} />
+    </div>
+  )
+}
+
+export function TabControls({ navigation, tabs, location }: ControlProps & { location: Location }) {
+  const { shareTabs, toggleSharedTabs } = navigation
+  const { grouping, showCollections, changeGrouping } = tabs
+  const id = location === 'footer' ? 'sidebar-tip' : 'tab-controls-tip'
+  const { hint, hints } = useControlHints(location, id)
+  const groups = groupViews[grouping]
+  const controls = [
+    {
+      key: 'sharing' as const,
+      label: footerShortcuts.sharing.label,
+      name: 'Shared tabs · ' + (shareTabs ? 'On' : 'Off'),
+      detail: shareTabs
+        ? 'All sections use one tab bar. Turn off to show only the current section’s tabs.'
+        : 'Each section has its own tabs. Turn on to keep every tab visible as you browse.',
+      Icon: shareTabs ? Link2 : Unlink2,
+      activate: toggleSharedTabs,
+      active: shareTabs,
+    },
+    {
+      key: 'grouping' as const,
+      label: groups.action,
+      name: groups.name,
+      detail: groups.action,
+      Icon: groups.Icon,
+      activate: () => changeGrouping(groups.next),
+      active: grouping !== 'custom',
+    },
+  ]
+  // The strip is right-aligned. Keep sharing against the environment picker
+  // when the optional grouping button appears or disappears.
+  if (location === 'strip') controls.reverse()
+  return controls.map(({ key, label, name, detail, Icon, activate, active }) => {
+    const sharing = key === 'sharing'
+    if (!sharing && !showCollections) return null
+    return (
+      <div key={key} className={sharing ? 'tabSharing' : 'tabGrouping'}>
         <button
-          aria-label="Share tabs across rail sections"
-          aria-pressed={shareTabs}
-          {...hints('sharing', toggleSharedTabs)}
+          aria-label={label}
+          aria-pressed={sharing ? active : undefined}
+          aria-description={location === 'menu' && !sharing ? name : undefined}
+          className={!sharing && active ? 'auto' : undefined}
+          {...hints(key, activate)}
         >
-          {shareTabs ? <Link2 size={16} /> : <Unlink2 size={16} />}
+          <Icon size={16} />
+          {location === 'menu' && (
+            <>
+              <span>
+                {name}
+                {!sharing && <small>{detail}</small>}
+              </span>
+              <ShortcutKey action={key} />
+            </>
+          )}
         </button>
-        {hint === 'sharing' && (
-          <div className="splitTip" id="sidebar-tip" role="tooltip">
-            <strong>Shared tabs · {shareTabs ? 'On' : 'Off'}</strong>
-            <ShortcutKey action="sharing" />
-            <div>
-              {shareTabs
-                ? 'All sections use one tab bar. Turn off to show only the current section’s tabs.'
-                : 'Each section has its own tabs. Turn on to keep every tab visible as you browse.'}
-            </div>
+        {hint === key && (
+          <div className="splitTip" id={id} role="tooltip">
+            <strong>{name}</strong>
+            <ShortcutKey action={key} />
+            <div aria-hidden={!sharing}>{detail}</div>
           </div>
         )}
       </div>
-      {groups && (
-        <div className="tabGrouping">
-          <button
-            aria-label={groups.action}
-            className={grouping !== 'custom' ? 'auto' : undefined}
-            {...hints('grouping', () => changeGrouping(groups.next))}
-          >
-            <groups.Icon size={16} />
-          </button>
-          {hint === 'grouping' && (
-            <div className="splitTip" id="sidebar-tip" role="tooltip">
-              <strong>{groups.name}</strong>
-              <ShortcutKey action="grouping" />
-              <div aria-hidden="true">{groups.action}</div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  )
+    )
+  })
 }

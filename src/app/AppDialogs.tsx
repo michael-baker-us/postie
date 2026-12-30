@@ -7,7 +7,7 @@ import { Modal } from '../ui/Modal'
 import { EntryForm } from '../workspace/EntryForm'
 import { Exporter } from '../workspace/Exporter'
 import { Importer } from '../workspace/Importer'
-import { KeepTabsOption } from '../workspace/SidebarControls'
+import { KeepTabsOption, TabControls } from '../workspace/SidebarControls'
 import type { WorkspaceState } from '../workspace/useWorkspace'
 import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
 import { WorkspacePicker } from '../workspace/WorkspacePicker'
@@ -39,6 +39,7 @@ const labels: Record<string, string> = {
   workspace: 'Local workspaces',
   local: 'Local workspaces',
   env: 'Select environment',
+  tabSettings: 'Tab settings',
   peek: 'Environment variables',
   close: 'Unsaved changes',
 }
@@ -118,6 +119,12 @@ function DialogContent({
       </div>
     )
   switch (dialog) {
+    case 'tabSettings':
+      return (
+        <div className="choices">
+          <TabControls location="menu" navigation={navigation} tabs={workspace.tabs} />
+        </div>
+      )
     case 'specImport':
     case 'import':
       return (

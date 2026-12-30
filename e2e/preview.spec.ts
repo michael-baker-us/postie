@@ -81,8 +81,9 @@ test('collapsing the sidebar hides Keep tabs open and preserves both tab prefere
 }) => {
   await page.goto('/')
   await toggle(page).click()
-  await page.getByRole('button', { name: 'Group tabs by collection' }).click()
-  const grouping = page.getByRole('button', { name: 'Group tabs by folder' })
+  const footer = page.locator('footer')
+  await footer.getByRole('button', { name: 'Group tabs by collection' }).click()
+  const grouping = footer.getByRole('button', { name: 'Group tabs by folder' })
   await page.getByRole('button', { name: 'Collapse sidebar' }).click()
   await expect(toggle(page)).toBeHidden()
   await expect(grouping).toBeVisible()

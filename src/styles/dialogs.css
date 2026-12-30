@@ -112,6 +112,26 @@
 .popover-env {
   width: 255px;
 }
+.popover-tabSettings {
+  width: 280px;
+}
+.popover-tabSettings .choices {
+  display: grid;
+  gap: 3px;
+}
+.popover-tabSettings span {
+  text-align: left;
+  white-space: normal;
+  flex: 1;
+}
+.popover-tabSettings small {
+  display: block;
+  color: var(--mid);
+  font-weight: 400;
+}
+.popover-tabSettings kbd {
+  font-size: 11px;
+}
 .popover .choices {
   padding: 5px;
   max-height: 390px;

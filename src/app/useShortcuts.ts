@@ -43,6 +43,11 @@ export function useShortcuts(
         input?.select()
         return
       }
+      if (dialog === 'tabSettings' && e.altKey) {
+        const menu = document.getElementById('popup-tabSettings')
+        if (menu) runFooterShortcut(e, menu)
+        return
+      }
       if (dialog) return
       if (e.altKey) {
         if (footer.current) runFooterShortcut(e, footer.current)

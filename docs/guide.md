@@ -72,6 +72,10 @@ To try a request with the local example API, follow these steps.
 
 Choose **New → Environment**, name it and open it from **Environments**. Add a variable named `pageSize` with value `2`, leave its checkbox enabled and save. Select the environment beside the tab strip. In **Params**, set `limit` to `{{pageSize}}`. Use the eye next to the environment picker to check which values are active.
 
+![The workspace environment picker open above a Runner configuration.](images/help/workspace-environment.png)
+
+The workspace environment picker stays in the tab bar across all sections, whether **Shared tabs** is on or off. New Runner configurations start with the active environment. Changing it leaves existing Runner configurations unchanged.
+
 For a value shared by one collection, open that collection and select **Variables**. An active environment value overrides a collection value with the same key. Choose the **secret** type to mask the value on screen. **Show secrets** reveals it. Environment files are still plaintext.
 
 ## Parameters and headers
@@ -586,7 +590,11 @@ The leftmost footer button cycles through the full sidebar, the navigation rail 
 
 By default, each section has its own tabs. The badge counts all open tabs, including previews, pins and tabs inside collapsed groups. Switching sections brings back the last active tab. Search finds tabs across sections and takes you to the right one.
 
-Turn on **Share tabs across rail sections** in **Settings** or the footer to use one tab bar. Browsing the rail keeps the current tab visible until you open something else. Turn it off to return to the selected section’s tabs. Switching modes keeps your drafts, pins and open tabs. Postie remembers this preference across local workspaces. Each workspace still has its own tabs.
+![Shared tabs and collection grouping active beside the environment selector.](images/help/tab-controls.png)
+
+Use the link button beside the environment picker to turn on **Share tabs across rail sections**. The button turns blue when sharing is on. In a narrow workspace, open **Tab settings** to access sharing and grouping together. Both controls are also available in the footer.
+
+With sharing on, browsing the rail keeps the current tab visible until you open something else. Turn sharing off to return to the selected section’s tabs. Switching modes keeps your drafts, pins and open tabs. You can also change sharing in **Settings**. Postie remembers this preference across local workspaces. Each workspace still has its own tabs.
 
 **Runner** and **Specs** support the same drag, group, pin and close actions as **Collections**. Click the open-tab or pin icon beside a saved configuration or spec to jump to its tab, even in a collapsed group.
 
@@ -606,7 +614,7 @@ Postie remembers the selected request tab across requests and reloads in this br
 
 ![Name a tab group and choose its color.](images/help/group-editor.png)
 
-Use the grouping button beside **Keep tabs open** in the footer to cycle from **Custom** (the default) to **By collection**, **By folder**, and back to **Custom**. The tooltip shows the current mode and the next action. Postie remembers your choice locally.
+Use the grouping button beside **Shared tabs** in the tab bar or footer to cycle from **Custom** (the default) to **By collection**, **By folder**, and back to **Custom**. Grouping is available in Collections and when sharing tabs across sections. The tooltip shows the current mode and the next action. Postie remembers your choice locally.
 
 Each time you switch to **By collection** or **By folder**, the groups start collapsed. Click a group label to expand it, or open a request from the sidebar to reveal its group. Reloading keeps the groups you expanded in the current mode.
 

@@ -1,6 +1,7 @@
-import { ChevronDown, Eye, Layers, Plus } from 'lucide-react'
+import { ChevronDown, Eye, Layers, Plus, SlidersHorizontal } from 'lucide-react'
 import { mod } from '../ui/ControlTooltip'
 import type { Popup } from '../ui/Popover'
+import { TabControls } from '../workspace/SidebarControls'
 import type { WorkspaceState } from '../workspace/useWorkspace'
 import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
 import { OpenTabs } from './OpenTabs'
@@ -18,7 +19,7 @@ export function TabStrip({
 }) {
   const { ws, drafts, environment, tabs, newTab, removeTabs } = workspace
   const { active, tabNodes, shownTabs, grouping, open, pinTab, tabBehavior } = tabs
-  const { action, closeTab, runner, specs } = actions
+  const { action, closeTab, runner } = actions
   const { showCollections } = tabs
   const { shareTabs, section } = workspace.navigation
   // With no active tab, the controls follow the section being browsed.
@@ -67,18 +68,24 @@ export function TabStrip({
         )
       )}
       <div className="spacer" />
-      {!runner.visible && !specs.visible && (active || (rail !== 'Runner' && rail !== 'Specs')) && (
-        <div className="environment">
-          <button {...popup('env')}>
-            <Layers size={16} />
-            <span>{environment?.name || 'No environment'}</span>
-            <ChevronDown size={14} />
+      <div className="tabControls" role="group" aria-label="Tab controls">
+        <TabControls location="strip" navigation={workspace.navigation} tabs={tabs} />
+        {showCollections && (
+          <button data-tip="" aria-label="Tab settings" {...popup('tabSettings')}>
+            <SlidersHorizontal size={16} />
           </button>
-          <button data-tip="" aria-label="Environment quick look" {...popup('peek')}>
-            <Eye size={17} />
-          </button>
-        </div>
-      )}
+        )}
+      </div>
+      <div className="environment">
+        <button {...popup('env')}>
+          <Layers size={16} />
+          <span>{environment?.name || 'No environment'}</span>
+          <ChevronDown size={14} />
+        </button>
+        <button data-tip="" aria-label="Environment quick look" {...popup('peek')}>
+          <Eye size={17} />
+        </button>
+      </div>
     </div>
   )
 }
