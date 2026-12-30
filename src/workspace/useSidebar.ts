@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { EditorRail } from '../tabs/railTabs'
 import { isDemo } from '../api'
 import type { Entry, Info } from '../model'
@@ -6,7 +6,32 @@ import { read, useLocal, useStoredState } from '../preferences'
 import type { TabStatus } from './CollectionFilters'
 import type { CollectionView, SidebarMode } from './SidebarControls'
 
-export const sidebarWidth = { min: 200, max: 420, initial: 264 }
+export const sidebarWidth = { min: 200, initial: 264 }
+const editorMinimum = 360
+
+export function sidebarScale() {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
+}
+
+function useSidebarLimit() {
+  const rail = useRef<HTMLElement>(null)
+  const [maxWidth, setMaxWidth] = useState(window.innerWidth)
+  useLayoutEffect(() => {
+    const nav = rail.current!
+    const layout = nav.parentElement!
+    function measure() {
+      // Computed width includes the space the rail will need even while it's hidden.
+      const available = layout.clientWidth - parseFloat(getComputedStyle(nav).width)
+      setMaxWidth(Math.max(sidebarWidth.min, Math.floor(available / sidebarScale()) - editorMinimum))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(layout)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [])
+  return { rail, maxWidth }
+}
 
 export function useSidebar(pref: (key: string) => string, folders: Info[], close: () => void) {
   const [editorSection, setEditorSection] = useLocal<Exclude<EditorRail, Tool>>(
@@ -67,15 +92,19 @@ export function useSidebar(pref: (key: string) => string, folders: Info[], close
     setCollectionView('manual')
     expand((old) => [...new Set([...old, ...path.map((n) => n.id)])])
   }
-  const [sidebarMode, setSidebarMode] = useStoredState<SidebarMode>('sidebar', () => {
+  const [savedMode, setSidebarMode] = useStoredState<SidebarMode>('sidebar', () => {
     if (isDemo && window.innerWidth < 700) return 'hidden'
     const saved = read<SidebarMode | boolean>('sidebar', 'full')
     // The previous collapsed setting left the navigation rail visible.
     if (saved === false || saved === 'rail') return 'rail'
     return saved === 'hidden' ? 'hidden' : 'full'
   })
-  const sidebar = sidebarMode === 'full'
+  const { rail, maxWidth } = useSidebarLimit()
   const [width, setWidth] = useLocal('width', sidebarWidth.initial)
+  // Preview the drag without replacing the last open width when the sidebar snaps shut.
+  const [previewWidth, setPreviewWidth] = useState<number>()
+  const sidebarMode: SidebarMode = previewWidth == null ? savedMode : previewWidth ? 'full' : 'rail'
+  const sidebar = sidebarMode === 'full'
 
   function selectSection(s: EditorRail) {
     setSection(s, true)
@@ -105,8 +134,12 @@ export function useSidebar(pref: (key: string) => string, folders: Info[], close
     sidebarMode,
     setSidebarMode,
     sidebar,
-    width,
+    rail,
+    maxWidth,
+    // A narrower window should never overwrite the user's preferred width.
+    width: Math.min(previewWidth || width, maxWidth),
     setWidth,
+    setPreviewWidth,
   }
 }
 export type SidebarState = ReturnType<typeof useSidebar>

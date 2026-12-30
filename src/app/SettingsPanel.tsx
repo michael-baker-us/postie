@@ -128,7 +128,7 @@ export function SettingsPanel({
           label="Sidebar width"
           value={navigation.width}
           min={sidebarWidth.min}
-          max={sidebarWidth.max}
+          max={navigation.maxWidth}
           change={navigation.setWidth}
           reset={() => navigation.setWidth(sidebarWidth.initial)}
         />

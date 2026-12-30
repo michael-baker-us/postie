@@ -556,6 +556,10 @@ Turn on **Keep tabs open** to keep all current previews and give each item you o
 
 ### Collections and sidebar
 
+Drag the sidebar’s right edge to resize it. You can give the sidebar most of the window while keeping room for the editor. If you shrink the window, Postie restores your preferred sidebar width when space allows.
+
+Keep dragging left past the sidebar’s minimum width to collapse it to the navigation rail. Drag the rail’s right edge to open the sidebar at a new width, or click a section to restore the previous width.
+
 In **Collections**, a blue tab icon marks each collection, folder, or request with an open tab. Pinned tabs show a pin, and preview names appear in italics. Click the icon to jump to that tab, even inside a collapsed tab group. Clicking a folder's name still expands or collapses its branch.
 
 Drag a request, folder, or collection onto a folder or collection to move it inside. Pause to expand a closed branch. Drop at the blue line along a row’s edge to reorder. Hold near the top or bottom of the tree to scroll. Press Escape to cancel. Moves save immediately and keep open tabs and unsaved edits intact.

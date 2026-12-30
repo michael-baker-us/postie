@@ -17,7 +17,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Action, Entry, RecordLine } from '../model'
 import { TabIndicator, tabStatus } from '../tabs/TabIndicator'
 import type { TabState } from '../tabs/tabGroups'
@@ -30,7 +30,55 @@ import type { Trigger } from '../ui/Popover'
 import { CollectionFilters, filterTree, tabStatuses, type TabStatus } from './CollectionFilters'
 import { useTreeDrag, type TreeDrop } from './treeDrag'
 import { TreeMenu, type TreeMenuTarget } from './TreeMenu'
-import { sidebarWidth, type SidebarState } from './useSidebar'
+import { sidebarScale, sidebarWidth, type SidebarState } from './useSidebar'
+
+function SidebarHandle({ navigation }: { navigation: SidebarState }) {
+  const drag = useRef<{ pointer: number; start: number; width: number; scale: number } | null>(null)
+  function resize(e: PointerEvent<HTMLDivElement>) {
+    const current = drag.current
+    if (current?.pointer !== e.pointerId) return
+    const delta = (e.clientX - current.start) / current.scale
+    const width = current.width + delta
+    // Allow some travel past the minimum, but only a short pull to reopen from the rail.
+    const snap = current.width ? sidebarWidth.min - 40 : 32
+    const next = width < snap ? 0 : Math.max(sidebarWidth.min, Math.min(navigation.maxWidth, width))
+    if (e.type === 'pointermove') {
+      navigation.setPreviewWidth(Math.abs(delta) < 3 ? undefined : next)
+      return
+    }
+    drag.current = null
+    navigation.setPreviewWidth(undefined)
+    if (e.type !== 'pointerup' || Math.abs(delta) < 3) return
+    navigation.setSidebarMode(next ? 'full' : 'rail')
+    if (next) navigation.setWidth(next)
+  }
+  return (
+    <div
+      className="sideHandle"
+      data-tip={
+        navigation.sidebar
+          ? 'Drag to resize or collapse the sidebar'
+          : 'Drag right to expand the sidebar'
+      }
+      onPointerDown={(e) => {
+        if (e.button !== 0 || drag.current) return
+        const panel = e.currentTarget.parentElement!.querySelector('aside')!
+        const scale = sidebarScale()
+        drag.current = {
+          pointer: e.pointerId,
+          start: e.clientX,
+          width: panel.getBoundingClientRect().width / scale,
+          scale,
+        }
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={resize}
+      onPointerUp={resize}
+      onPointerCancel={resize}
+      onLostPointerCapture={resize}
+    />
+  )
+}
 
 export function Sidebar({
   navigation,
@@ -79,11 +127,9 @@ export function Sidebar({
     setSidebarFilter: setFilter,
     statusFilters,
     setStatusFilters,
-    sidebar,
-    setWidth,
+    sidebarMode,
   } = navigation
   const foldersOnly = section === 'Collections' && navigation.collectionView === 'folders'
-  const sidebarOffset = useRef(0)
   const [menu, setMenu] = useState<TreeMenuTarget>()
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filterButton = useRef<HTMLButtonElement>(null)
@@ -218,7 +264,7 @@ export function Sidebar({
   }
   return (
     <>
-      <nav>
+      <nav ref={navigation.rail}>
         {(
           [
             { name: 'Collections', Icon: Box },
@@ -419,28 +465,7 @@ export function Sidebar({
           roots={roots}
         />
       )}
-      {sidebar && (
-        <div
-          className="sideHandle"
-          data-tip="Drag to resize the sidebar"
-          onPointerDown={(e) => {
-            const panel = e.currentTarget.parentElement!.querySelector('aside')!
-            sidebarOffset.current = e.clientX - panel.getBoundingClientRect().width
-            e.currentTarget.setPointerCapture(e.pointerId)
-          }}
-          onPointerMove={(e) => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-              const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16
-              setWidth(
-                Math.max(
-                  sidebarWidth.min,
-                  Math.min(sidebarWidth.max, (e.clientX - sidebarOffset.current) / scale),
-                ),
-              )
-            }
-          }}
-        />
-      )}
+      {sidebarMode !== 'hidden' && <SidebarHandle navigation={navigation} />}
     </>
   )
 }

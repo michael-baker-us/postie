@@ -58,7 +58,7 @@ nav button.current svg {
   stroke-width: 1.95;
 }
 aside {
-  width: clamp(200px, var(--side), 28vw);
+  width: var(--side);
   padding: 0 0 6px;
 }
 .layout[data-sidebar='rail'] > aside,

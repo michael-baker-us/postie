@@ -29,6 +29,86 @@ test('compact navigation fits at narrow widths and resizing the sidebar follows 
   }
 })
 
+test('the sidebar can fill available space and restores its preferred width on a larger screen', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const panel = page.locator('aside')
+  const handle = page.locator('.sideHandle')
+  const width = async () => (await visibleBox(panel)).width
+  async function dragTo(size: number) {
+    const box = await visibleBox(handle)
+    const left = (await visibleBox(panel)).x
+    await page.mouse.move(box.x + box.width / 2, box.y + 50)
+    await page.mouse.down()
+    await page.mouse.move(left + size, box.y + 50, { steps: 4 })
+    await page.mouse.up()
+  }
+  await dragTo(850)
+  await expect.poll(width).toBe(850)
+  await page.reload()
+  await expect.poll(width).toBe(850)
+  await page.setViewportSize({ width: 900, height: 720 })
+  await expect.poll(width).toBe(900 - 64 - 360)
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect.poll(width).toBe(850)
+  await dragTo(1300)
+  await expect.poll(width).toBe(1440 - 68 - 360)
+  await page.setViewportSize({ width: 900, height: 720 })
+  await expect.poll(width).toBe(900 - 64 - 360)
+  await dragTo(370)
+  await expect.poll(width).toBe(370)
+})
+
+test('dragging the sidebar closed keeps the rail and remembers the previous width', async ({ page }) => {
+  await page.goto('/')
+  const handle = page.locator('.sideHandle')
+  const panel = page.locator('aside')
+  const rail = page.locator('nav')
+  const section = rail.getByText('Environments')
+  await section.click()
+  async function startDrag() {
+    const box = await visibleBox(handle)
+    await page.mouse.move(box.x + box.width / 2, box.y + 50)
+    await page.mouse.down()
+  }
+  const { x, y } = await visibleBox(panel)
+  const move = (width: number) => page.mouse.move(x + width, y + 50, { steps: 6 })
+  await startDrag()
+  await move(310)
+  await page.mouse.up()
+  const saved = await visibleBox(panel)
+  await startDrag()
+  await move(185)
+  await expect(panel).toHaveCSS('width', '200px')
+  await move(100)
+  await expect(panel).toBeHidden()
+  await expect(rail).toBeVisible()
+  await move(250)
+  await expect(panel).toBeVisible()
+  await move(50)
+  await page.mouse.up()
+  await expect(page.getByLabel('Hide navigation rail')).toBeVisible()
+  await page.reload()
+  await expect(handle).toBeVisible()
+  await expect(panel).toBeHidden()
+  await section.click()
+  expect((await visibleBox(panel)).width).toBeCloseTo(saved.width, 0)
+  await section.click()
+  await startDrag()
+  await move(280)
+  await page.mouse.up()
+  expect((await visibleBox(panel)).width).toBeCloseTo(280, 0)
+  await expect(panel.locator('.sideTitle strong')).toHaveText('Environments')
+  await startDrag()
+  await move(0)
+  await expect(panel).toBeHidden()
+  await handle.dispatchEvent('pointercancel', { pointerId: 1 })
+  await page.mouse.up()
+  expect((await visibleBox(panel)).width).toBeCloseTo(280, 0)
+})
+
 test('one orientation button mirrors the current layout and explains the next action', async ({
   page,
 }) => {
