@@ -48,8 +48,6 @@ export function TabStrip({
   const tabSettings = popup('tabSettings')
   const menuOpen = tabSettings['aria-expanded']
   const { shareTabs, section } = workspace.navigation
-  // With no active tab, the controls follow the section being browsed.
-  const rail = active ? tabs.rail : section
   return (
     <div className="tabstrip" ref={tabStrip}>
       <OpenTabs
@@ -62,7 +60,7 @@ export function TabStrip({
         runningId={runner.runningId}
         open={open}
         close={closeTab}
-        key={(shareTabs ? 'shared' : rail) + grouping}
+        key={(shareTabs ? 'shared' : section) + grouping}
         state={shownTabs}
         auto={tabs.auto}
         pin={pinTab}
@@ -73,11 +71,12 @@ export function TabStrip({
           if (runner.guard(ids)) removeTabs(ids)
         }}
       />
-      {rail === 'Runner' ? (
+      {/* Shared tabs can keep a different editor active while browsing Runner or Specs. */}
+      {section === 'Runner' ? (
         <button data-tip="" aria-label="New runner tab" onClick={() => runner.open({})}>
           <Plus size={18} />
         </button>
-      ) : rail === 'Specs' ? (
+      ) : section === 'Specs' ? (
         <button data-tip="" aria-label="Import another spec" onClick={() => action('specImport')}>
           <Plus size={18} />
         </button>

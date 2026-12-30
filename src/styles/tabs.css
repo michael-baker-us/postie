@@ -3,14 +3,8 @@ main {
   min-width: 0;
   container: workspace / inline-size;
 }
-.layout {
-  --tab-strip-height: 43px;
-}
 .tabstrip {
   position: relative;
-  height: var(--tab-strip-height);
-  border-bottom: 1px solid var(--line);
-  flex: none;
   gap: 5px;
 }
 .tabRows {

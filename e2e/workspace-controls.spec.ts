@@ -1,4 +1,60 @@
+import { visibleBox } from './bounds'
 import { test, expect } from './test'
+
+test('sidebar titles and actions line up with the workspace tabs at every app size', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const sidebar = page.locator('.sideTitle')
+  const strip = page.locator('.tabstrip')
+  const size = page.locator('footer').getByRole('button', { name: /App size/ })
+  for (const section of ['Collections', 'Runner', 'Environments']) {
+    if (section !== 'Collections') await page.locator('nav').getByText(section).click()
+    const bar = await visibleBox(strip)
+    const title = await visibleBox(sidebar)
+    expect(title.y).toBe(bar.y)
+    expect(title.height).toBe(bar.height)
+    const icon = await visibleBox(strip.locator('.environment svg').first())
+    for (const item of await sidebar.locator('strong, button svg').all()) {
+      const box = await visibleBox(item)
+      expect(Math.abs(box.y + box.height / 2 - (icon.y + icon.height / 2))).toBeLessThan(0.1)
+    }
+    await size.click()
+  }
+})
+
+test('sidebar creation buttons identify their item and the tab bar opens new tabs', async ({ page }) => {
+  await page.goto('/')
+  const sidebar = page.locator('.sideTitle')
+  const strip = page.locator('.tabstrip')
+  const tip = page.getByRole('tooltip')
+  async function clickCreate(name: string, icon: string) {
+    const add = sidebar.getByRole('button', { name })
+    await expect(add.locator('svg.lucide-' + icon)).toBeVisible()
+    await add.hover()
+    await expect(tip).toHaveText(name)
+    await add.click()
+  }
+  await clickCreate('New collection', 'package-plus')
+  await expect(page.getByRole('dialog', { name: 'New collection' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await strip.getByLabel('New request').click()
+  await expect(strip.locator('.filetab.current')).toContainText('Untitled Request')
+  await page.locator('nav').getByText('Environments').click()
+  await clickCreate('New environment', 'layers-plus')
+  await expect(page.getByRole('dialog', { name: 'New environment' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.locator('nav').getByText('Runner').click()
+  await expect(strip.locator('.filetab')).toHaveCount(0)
+  await clickCreate('New configuration', 'play-plus')
+  await expect(strip.locator('.filetab.current')).toContainText('New configuration')
+  await expect(page.getByRole('combobox', { name: 'Collection', exact: true })).toHaveText(
+    'Select a collection',
+  )
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0)
+  await strip.getByLabel('New runner tab').click()
+  await expect(strip.locator('.filetab.current')).toContainText('New configuration 2')
+})
 
 test('the rail starts with Collections and the footer controls the sidebar', async ({ page }) => {
   await page.goto('/')

@@ -3,16 +3,18 @@ import {
   Check,
   ChevronRight,
   Clock3,
+  createLucideIcon,
   FileCode2,
   RefreshCw,
   Upload,
   Folder,
   FolderOpen,
   Layers,
+  LayersPlus,
   ListFilter,
   MoreHorizontal,
+  PackagePlus,
   Play,
-  Plus,
   Search,
   Trash2,
   X,
@@ -32,6 +34,15 @@ import { useTreeDrag, type TreeDrop } from './treeDrag'
 import { TreeMenu, type TreeMenuTarget } from './TreeMenu'
 import { CollectionViewButton } from './SidebarControls'
 import { sidebarScale, sidebarWidth, type SidebarState } from './useSidebar'
+
+const PlayPlus = createLucideIcon({
+  name: 'play-plus',
+  size: 24,
+  node: [
+    ['path', { d: 'M4 5a2 2 0 0 1 3-1.73l10 6a2 2 0 0 1 0 3.46l-10 6A2 2 0 0 1 4 17Z', key: 'play' }],
+    ['path', { d: 'M16 17h6M19 14v6', key: 'plus' }],
+  ],
+})
 
 function SidebarHandle({ navigation }: { navigation: SidebarState }) {
   const drag = useRef<{
@@ -328,7 +339,12 @@ export function Sidebar({
           <strong>{inRunner ? 'Configurations' : section}</strong>
           <div className="spacer" />
           {collections && <CollectionViewButton navigation={navigation} />}
-          {inSpecs ? (
+          {inRunner && (
+            <button data-tip="" aria-label="New configuration" onClick={() => runner.open({})}>
+              <PlayPlus size={18} />
+            </button>
+          )}
+          {inSpecs && (
             <>
               <button data-tip="" aria-label="Refresh specs" onClick={specs.reload}>
                 <RefreshCw size={15} />
@@ -337,22 +353,20 @@ export function Sidebar({
                 <Upload size={16} />
               </button>
             </>
-          ) : inRunner ? (
-            <button data-tip="" aria-label="New configuration" onClick={() => runner.open({})}>
-              <Plus size={18} />
-            </button>
-          ) : section === 'History' ? (
+          )}
+          {section === 'History' && (
             <button data-tip="" aria-label="Clear history" onClick={() => action('clear')}>
               <Trash2 />
             </button>
-          ) : (
+          )}
+          {(collections || section === 'Environments') && (
             <>
               <button
                 data-tip=""
                 aria-label={collections ? 'New collection' : 'New environment'}
                 onClick={() => action(collections ? 'collection' : 'environment')}
               >
-                <Plus size={18} />
+                {collections ? <PackagePlus size={18} /> : <LayersPlus size={18} />}
               </button>
               <button data-tip="" aria-label="More actions" {...more}>
                 <MoreHorizontal size={18} />
@@ -450,7 +464,7 @@ export function Sidebar({
             section !== 'History' &&
             (filtering ? !results?.visible.size : !roots.length) && (
               <p>
-                {filtering ? 'No matches' : 'Use + to get started.'}
+                {filtering ? 'No matches' : collections ? 'No collections yet.' : 'No environments yet.'}
                 {active && (
                   <button
                     className="blue"

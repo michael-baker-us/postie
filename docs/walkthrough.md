@@ -38,7 +38,7 @@ Click **Send**, then **Save**. You should see the keyboard and one passing test.
 
 ## 3. Run both requests twice
 
-Select **Runner** on the left rail, choose **Storefront API → Products**, and leave only the two GET requests checked, with **Get all products** first. Select **Development** and set **Iterations** to `2`.
+Select **Runner** on the left rail and click **+** in the tab bar. Choose **Storefront API → Products** and leave only the two GET requests checked, with **Get all products** first. Select **Development** and set **Iterations** to `2`.
 
 To follow the screenshot, click **Save configuration**, name it `Product lookup`, and enable **Record history** and **Download HTML report after run**. Both options are off by default. For a one-off check, skip this step.
 

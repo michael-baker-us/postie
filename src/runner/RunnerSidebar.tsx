@@ -34,7 +34,7 @@ export function RunnerSidebar({
       <div className="runnerEmpty">
         <ListChecks size={24} />
         <strong>No saved configurations</strong>
-        <span>Use + to start a configuration, then save it to reuse it here.</span>
+        <span>Choose New configuration above, then save your setup to reuse it here.</span>
       </div>
     )
 

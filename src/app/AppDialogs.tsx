@@ -1,4 +1,14 @@
-import { ArrowDownToLine, Box, Check, ChevronsDownUp, Folder, Globe, Layers, Plus } from 'lucide-react'
+import {
+  ArrowDownToLine,
+  Box,
+  Check,
+  ChevronsDownUp,
+  Folder,
+  Globe,
+  Layers,
+  Play,
+  Plus,
+} from 'lucide-react'
 import { CodeSnippet } from '../editor/CodeSnippet'
 import { SplitControls } from '../editor/SplitControls'
 import { isDemo } from '../api'
@@ -168,6 +178,12 @@ function DialogContent({
             <Layers />
             Environment
           </button>
+          {dialog === 'new' && (
+            <button onClick={() => actions.runner.open({})}>
+              <Play />
+              Runner
+            </button>
+          )}
           {dialog === 'more' && (
             <button onClick={() => action('import')}>
               <ArrowDownToLine />

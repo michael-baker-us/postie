@@ -159,9 +159,16 @@ header kbd {
   font-weight: 550;
 }
 .layout {
+  --tab-strip-height: 43px;
   flex: 1;
   min-height: 0;
   align-items: stretch;
+}
+.sideTitle,
+.tabstrip {
+  height: var(--tab-strip-height);
+  border-bottom: 1px solid var(--line);
+  flex: none;
 }
 nav,
 aside,

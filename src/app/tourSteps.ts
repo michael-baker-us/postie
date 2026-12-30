@@ -245,7 +245,7 @@ export function tourSteps(
       target: 'nav [data-section="Runner"]',
       fallback: 'header .runner',
       title: 'Run a collection',
-      text: 'Each saved configuration opens in its own tab. Use + to prepare another run while the first runs. Drag requests into run order without changing Collections. Record history to compare runs.',
+      text: 'Each saved configuration opens in its own tab. Use + in the tab bar to prepare another run while the first runs. Drag requests into run order without changing Collections. Record history to compare runs.',
     },
     ...workspaceSteps(workspace, edit),
     ...footerSteps(workspace),

@@ -78,8 +78,7 @@ aside {
   background: color-mix(in srgb, var(--blue) 40%, transparent);
 }
 .sideTitle {
-  height: 49px;
-  padding: 3px 9px 0 16px;
+  padding: 0 9px 0 16px;
   gap: 1px;
 }
 .sideTitle strong {
@@ -115,7 +114,7 @@ aside {
   position: relative;
   display: flex;
   gap: 6px;
-  margin: 0 13px 11px;
+  margin: 6px 13px 11px;
 }
 .filter {
   flex: 1;

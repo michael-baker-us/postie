@@ -151,6 +151,7 @@ test('New only offers creation while workspace actions stay in their own menus',
     'Collection',
     'Folder',
     'Environment',
+    'Runner',
   ])
   await create.getByText('HTTP request').click()
   await expect(page.getByLabel('Request URL')).toHaveValue('')
@@ -167,4 +168,31 @@ test('New only offers creation while workspace actions stay in their own menus',
   await page.getByLabel('More actions').click()
   await expect(actions.getByText('Import')).toBeVisible()
   await expect(actions.getByText('Collapse all')).toHaveCount(0)
+})
+
+test('New → Runner opens a fresh configuration each time without starting a run', async ({ page }) => {
+  await page.goto('/')
+  const menu = page.getByRole('dialog', { name: 'Create new' })
+  const runs: string[] = []
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/run')) runs.push(request.url())
+  })
+  async function newRunner() {
+    await page.locator('header').getByRole('button', { name: 'New', exact: true }).click()
+    await menu.getByRole('button', { name: 'Runner', exact: true }).click()
+    await expect(menu).toBeHidden()
+    await expect(page.getByRole('combobox', { name: 'Collection', exact: true })).toHaveText(
+      'Select a collection',
+    )
+  }
+  await newRunner()
+  await choose(page.getByLabel('Collection', { exact: true }), 'Storefront API')
+  await newRunner()
+  const tabs = page.locator('.filetab[data-tool="Runner"]')
+  await expect(tabs.locator('span')).toHaveText(['New configuration', 'New configuration 2'])
+  await tabs.first().click()
+  await expect(page.getByRole('combobox', { name: 'Collection', exact: true })).toHaveText(
+    'Storefront API',
+  )
+  expect(runs).toEqual([])
 })

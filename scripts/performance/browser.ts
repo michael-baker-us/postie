@@ -106,7 +106,7 @@ export async function browserChecks(
     await button('Undo').click()
     assert.equal(await url.inputValue(), original)
     await button('Runner').click()
-    await button('New configuration').click()
+    await button('New runner tab').click()
     const collection = page.getByRole('combobox', { name: 'Collection', exact: true })
     await collection.click()
     await step('runnerSetup', async () => {

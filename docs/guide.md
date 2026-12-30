@@ -58,7 +58,7 @@ Each browser tab remembers its active workspace. Switching preserves open reques
 
 To start from scratch, choose **New → HTTP request** or use the plus in the tab bar. Pick the method, enter a URL and choose **Send**. Click **Save** to choose a name and parent collection or folder. Use the arrow beside Save for **Save as…** to make a separate copy.
 
-![The New menu creates requests, collections, folders and environments.](images/help/new.png)
+![The New menu creates requests, collections, folders, environments and Runner configurations.](images/help/new.png)
 
 To try a request with the local example API, follow these steps.
 
@@ -116,7 +116,9 @@ Use **Scripts → Console** or the terminal icon in the footer to inspect reques
 
 ## Collection runner
 
-Select **Runner** on the left rail to browse saved configurations. Click to preview a saved configuration or double-click to keep its tab open. Click **+** to set up another run. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
+Choose **New → Runner** from any section to open a blank configuration. Choose a collection and optionally a folder. You can also choose **Run** from a collection or folder menu to start with that selection.
+
+Select **Runner** on the left rail to browse saved configurations. Click to preview a saved configuration or double-click to keep its tab open. To open another blank setup, click the play icon with a plus beside **Configurations** or click **+** in the tab bar.
 
 Each tab keeps its own setup, attached data, results and history view while you switch tabs. You can edit requests or prepare the next run while one runs in the background. Postie runs one configuration at a time per workspace and keeps the running tab open until the run finishes or you stop it.
 
@@ -128,7 +130,7 @@ Each tab keeps its own setup, attached data, results and history view while you 
 
 1. Open **Runner**. Choose a collection, optional folder, and environment. Select the requests and set the order, iterations, delay, stop behavior, and summary options.
 2. Click **Save configuration**, enter a name such as `Product lookup`, and click **Save**. To save a setup after a run, first click **Configure run**.
-3. Next time, select the saved name in the **Configurations** sidebar. Filter by configuration, collection or folder name. The chart icon beside each name opens its run history. Use **+** to start a new configuration.
+3. Next time, select the saved name in the **Configurations** sidebar. Filter by configuration, collection or folder name. The chart icon beside each name opens its run history. Use **+** in the tab bar to start a new configuration.
 
 When the sidebar is collapsed, switch configurations using the dropdown above the setup. An orange dot marks unsaved edits to a saved configuration. Save before closing the tab, switching workspaces or reloading. Attached data and unrecorded results stay in memory.
 
@@ -529,7 +531,9 @@ Select the environment name to switch environments. The eye button beside it ope
 
 ![The Collections tree control, split controls and Console shortcut in Scripts.](images/help/workspace-actions.png)
 
-Use the leftmost footer button to collapse or reopen the sidebar. In **Collections**, the tree icon beside **+** cycles through tree views. Above a request, the two buttons between **Save** and **Generate code** control pane orientation and size. In a narrow workspace, open **Pane layout** for both actions.
+The sidebar uses a box with a plus for **New collection**, layers with a plus for **New environment**, and a play icon with a plus for **New configuration**. The **+** in the tab bar opens a new request in Collections, opens a blank configuration in Runner, or imports a spec in Specs. With shared tabs on, it follows the section you’re browsing.
+
+Use the leftmost footer button to collapse or reopen the sidebar. In **Collections**, the tree icon beside **New collection** cycles through tree views. Above a request, the two buttons between **Save** and **Generate code** control pane orientation and size. In a narrow workspace, open **Pane layout** for both actions.
 
 ### Footer controls
 
@@ -586,7 +590,7 @@ A solid orange dot in the sidebar marks unsaved changes to that item. A hollow o
 
 Click **Filter by tab status** beside the Collections search field to narrow the tree to **Open**, **Pinned**, **Unsaved**, **Grouped**, or **Preview** items. Select multiple filters to match all of them. For example, **Pinned** and **Unsaved** together show pinned items with edits. You can also search by name or URL. Press Escape to close the panel and use the × on each tag to remove a filter. Clearing the filters restores the previous tree view.
 
-With **Collections** visible, use the tree view button beside **+** in the sidebar or beside **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
+With **Collections** visible, use the tree view button beside **New collection** in the sidebar or beside **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
 
 The **App size** button at the far right cycles through Medium (100%), Large (110%), and Small (90%). Use **Cmd+Option+0** or **Ctrl+Alt+0** to cycle without moving focus. Postie remembers your choice on this device.
 
