@@ -29,7 +29,6 @@
 .response {
   flex: 1;
   border-top: 1px solid var(--edge);
-  position: relative;
   overflow: hidden;
 }
 .responseHeader {
@@ -103,11 +102,6 @@
   .vertical .responseContent > :is(.code, iframe) {
     order: 2;
   }
-}
-.collapse {
-  position: absolute;
-  right: 12px;
-  top: 8px;
 }
 .metrics {
   gap: 13px;

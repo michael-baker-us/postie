@@ -4,6 +4,33 @@ import { test, expect } from './test'
 
 for (const vertical of [false, true]) {
   const direction = vertical ? 'vertical' : 'horizontal'
+  test(direction + ' request caret collapses and restores the edited pane', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('.filetab').getByText('Create product').click()
+    if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+    const divider = page.getByRole('separator', { name: 'Resize request and response' })
+    await divider.press(vertical ? 'ArrowLeft' : 'ArrowUp')
+    const size = await divider.getAttribute('aria-valuenow')
+    const request = page.locator('.request')
+    const tabs = request.locator('.reqTabs')
+    await tabs.getByText('Body').click()
+    const body = request.locator('.cm-content')
+    await body.fill('{"name":"Draft"}')
+    const caret = request.getByRole('button', { name: 'Collapse request' })
+    const row = await visibleBox(tabs)
+    const button = await visibleBox(caret)
+    expect(button.x).toBeGreaterThanOrEqual(row.x + row.width)
+    expect(button.y + button.height).toBeLessThanOrEqual(row.y + row.height)
+    await caret.click()
+    await expect(tabs).toBeHidden()
+    await expect(divider).toHaveAttribute('aria-valuenow', '0')
+    await expect(page.getByLabel('Collapse response')).toBeVisible()
+    await page.getByLabel('Expand request').click()
+    await expect(divider).toHaveAttribute('aria-valuenow', size!)
+    await expect(tabs.locator('.active')).toHaveText('Body')
+    await expect(body).toHaveText('{"name":"Draft"}')
+  })
+
   test(
     direction + ' split uses the release point even without a final pointer move',
     async ({ page }) => {

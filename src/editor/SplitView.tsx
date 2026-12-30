@@ -182,9 +182,21 @@ export function SplitView({
     if (next) change(next)
     else if (current.strip) change({ size })
   }
-  function strip(pane: Pane) {
-    if (hidden !== pane) return null
+  function paneControl(pane: Pane) {
     const isRequest = pane === 'request'
+    if (hidden !== pane) {
+      const Collapse = isRequest ? ChevronUp : ChevronDown
+      return (
+        <button
+          className="collapse"
+          data-tip=""
+          aria-label={'Collapse ' + pane}
+          onClick={() => change({ size, hidden: pane })}
+        >
+          <Collapse />
+        </button>
+      )
+    }
     const Arrow = vertical
       ? isRequest
         ? ChevronRight
@@ -226,7 +238,7 @@ export function SplitView({
     >
       <div ref={request} className={'request' + (hidden === 'request' ? ' minimized' : '')}>
         {children}
-        {strip('request')}
+        {paneControl('request')}
       </div>
       <div
         className="handle"
@@ -265,18 +277,7 @@ export function SplitView({
         }}
       >
         <div className="responseContent">{response}</div>
-        {hidden === 'response' ? (
-          strip('response')
-        ) : (
-          <button
-            className="collapse"
-            data-tip=""
-            aria-label="Collapse response"
-            onClick={() => change({ size, hidden: 'response' })}
-          >
-            <ChevronDown />
-          </button>
-        )}
+        {paneControl('response')}
       </div>
     </div>
   )

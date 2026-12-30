@@ -8,6 +8,7 @@
 
 .request,
 .response {
+  position: relative;
   min-width: 0;
   container-type: inline-size;
 }
@@ -100,8 +101,24 @@
 .dragging iframe {
   pointer-events: none;
 }
+.collapse {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+}
 .vertical .collapse {
   transform: rotate(-90deg);
+}
+.request:not(.full) .reqTabs {
+  margin-right: calc(46px - var(--gap));
+}
+/* Extend the tab divider under the fixed caret as the tabs scroll. */
+.request:not(.minimized)::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--tab-height) - 1px) var(--gap) auto;
+  border-top: 1px solid var(--line);
+  pointer-events: none;
 }
 .vertical .reqTabs {
   padding-top: 0;
