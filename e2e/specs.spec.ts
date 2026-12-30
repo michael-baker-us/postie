@@ -147,7 +147,7 @@ test('header import recognizes Swagger JSON and rejects invalid specs without fe
   page,
 }) => {
   await button(page.locator('header'), 'Import').click()
-  const input = page.getByPlaceholder('Or paste JSON here')
+  const input = page.getByLabel('Import source')
   await input.fill('{"openapi":"3.1.0"}')
   await button(page, 'Import JSON').click()
   await expect(page.getByRole('alert')).toContainText('info.title')

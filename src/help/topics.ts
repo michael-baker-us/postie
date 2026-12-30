@@ -80,7 +80,7 @@ const aliases: Record<string, string> = {
   'get-started': 'Install the Postie CLI',
   'choose-what-to-run': 'List, validate, send and run',
   'read-a-run': 'Read terminal results',
-  'bring-your-own-api': 'Import collections and environments',
+  'bring-your-own-api': 'Import cURL, collections and environments',
   'openapi-specs': 'OpenAPI specs and Swagger',
   'ci-and-reports': 'CI, thresholds and reports',
   'run-history': 'Run history and trends',

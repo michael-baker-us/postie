@@ -250,7 +250,17 @@ Postie uses schema defaults or sample values when examples are missing. Check pa
 
 ## Bring your own API
 
-![Import JSON by selecting files or pasting a document.](images/help/import.png)
+![Import a multiline cURL command as an unsaved request.](images/help/import.png)
+
+Paste a command into **Import** and choose **Import cURL**, or paste it directly into the **Request URL** field. Postie opens an unsaved request for review. Pasting into a fresh, empty request uses that tab. Existing requests and edits stay in their own tabs.
+
+```sh
+curl -X 'GET' \
+  'https://petstore3.swagger.io/api/v3/pet/findByStatus?status=available' \
+  -H 'accept: application/json'
+```
+
+Check **Params** for `status=available` and **Headers** for `accept: application/json`. You can also import inline data, JSON, text form fields and basic auth. Postie parses one command at a time without running a shell or reading referenced files. Review credentials before you **Save** or **Send**.
 
 Use **Import** to drop or select Postman v2.0 or v2.1 collection JSON files and environment exports. Postie reads the JSON contents, so older exports work without renaming. You can also paste one JSON document. Check the active environment at the top right. Review imported scripts, credentials, and target URLs before sending requests. Use the sidebar menu on any collection or folder to open its scripts and inherited authorization settings.
 

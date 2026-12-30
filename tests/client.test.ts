@@ -535,3 +535,106 @@ test('collection diffs mask credentials, format scripts and never display finger
   assert.equal(added.before, '')
   assert.equal(added.after, text.after)
 })
+
+test('cURL accepts quoted headers, escaped data, repeated keys and explicit methods', async () => {
+  const { parseCurl } = await load('editor/curl.ts')
+  const source = String.raw`curl --location -sS --compressed --request=patch \
+    --url="https://api.example.com/products?q=one&q=two#top" \
+    -H'Content-Type: application/problem+json; charset=UTF-8' --header "X-Test: a:b" \
+    -H 'X-Test: two' --user 'user:p:a' -b 'a=b; c=d' -A 'Postie Test' \
+    --data-raw "{\"path\":\"a\\\\b\"}"`
+  const entry = parseCurl(source.replaceAll('\n', '\r\n'))
+  assert.equal(entry.name, 'products')
+  assert.equal(entry.request.method, 'PATCH')
+  assert.deepEqual(entry.params, [
+    { key: 'q', value: 'one' },
+    { key: 'q', value: 'two' },
+  ])
+  assert.deepEqual(entry.request.header, [
+    { key: 'Content-Type', value: 'application/problem+json; charset=UTF-8' },
+    { key: 'X-Test', value: 'a:b' },
+    { key: 'X-Test', value: 'two' },
+    { key: 'Cookie', value: 'a=b; c=d' },
+    { key: 'User-Agent', value: 'Postie Test' },
+  ])
+  assert.equal(entry.request.auth.basic[1].value, 'p:a')
+  assert.equal(entry.request.body.options.raw.language, 'json')
+  assert.equal(entry.request.body.raw, JSON.stringify({ path: 'a\\b' }))
+})
+
+test('cURL imports Postie snippets without expanding variables or interpreting quoted text', async () => {
+  const { parseCurl } = await load('editor/curl.ts')
+  const { curlCommand } = await load('editor/contentType.ts')
+  const raw = "O'Neil\n$HOME $(whoami) ; | &&"
+  const request = { method: 'GET', url: '{{host}}', header: [], body: { mode: 'raw', raw } }
+  const entry = parseCurl(
+    curlCommand({
+      request,
+      protocolProfileBehavior: {
+        disableBodyPruning: true,
+        disabledSystemHeaders: { 'content-type': true },
+      },
+    }),
+  )
+  assert.equal(entry.request.url, '{{host}}')
+  assert.equal(entry.request.body.raw, raw)
+  assert.equal(entry.protocolProfileBehavior.disableBodyPruning, true)
+  assert.equal(entry.protocolProfileBehavior.disabledSystemHeaders['content-type'], true)
+  for (const mode of ['formdata', 'urlencoded']) {
+    const fields = [{ key: 'name', value: "@O'Neil=a b", type: 'text' }]
+    const body = { mode, [mode]: fields }
+    const imported = parseCurl(curlCommand({ request: { ...request, method: 'POST', body } }))
+    assert.deepEqual(imported.request.body, body)
+  }
+})
+
+test('cURL infers methods and keeps GET data in the query', async () => {
+  const { parseCurl } = await load('editor/curl.ts')
+  const read = (flags: string) => parseCurl('curl https://api.example.com/ ' + flags).request
+  assert.equal(read('-I').method, 'HEAD')
+  assert.equal(read('-d a=b -dc=d').body.raw, 'a=b&c=d')
+  assert.equal(read('-d a=b').header[0].value, 'application/x-www-form-urlencoded')
+  assert.equal(read('--data-raw @literal').body.raw, '@literal')
+  assert.equal(read('--json "{}"').header[0].value, 'application/json')
+  assert.equal(read('--json "{}"').method, 'POST')
+  assert.deepEqual(read('--json "{}" -H "accept: */*"').header, [{ key: 'accept', value: '*/*' }])
+  assert.equal(read(String.raw`-d "a\nb"`).body.raw, 'a\\nb')
+  assert.equal(parseCurl('curl https://user:pass@a.test/?token=private').name, 'a.test')
+  assert.equal(
+    read('-XPUT -H "Content-Type: application/xml" -d "<a/>"').body.options.raw.language,
+    'xml',
+  )
+  assert.equal(read('-G -d q=test').url, 'https://api.example.com/?q=test')
+  const search = parseCurl("curl -G 'https://a.test/?page=1#top' --data-urlencode 'q=a & b'")
+  assert.equal(search.request.url, 'https://a.test/?page=1&q=a%20%26%20b#top')
+  assert.equal(search.request.method, 'GET')
+  assert.equal(search.request.body, undefined)
+})
+
+test('cURL rejects incomplete, ambiguous and file-based requests', async () => {
+  const { isCurl, parseCurl } = await load('editor/curl.ts')
+  assert.ok(!isCurl('curling'))
+  assert.ok(isCurl('  curl.exe https://example.test'))
+  assert.throws(() => parseCurl('https://a.test'), /cURL/)
+  assert.throws(() => parseCurl('curl -X POST'), /URL/)
+  for (const flags of [
+    '\\',
+    '"unclosed',
+    '-X',
+    '-X "POST GET"',
+    '-H bad',
+    '-H @file',
+    '-b cookies.txt',
+    '-F missing',
+    '-F image=@file',
+    '--data @file',
+    '--form a=b -d x',
+    '-d x --data-urlencode a=b',
+    '--get -F a=b',
+    '--config file',
+    'https://b.test',
+    '| sh',
+    '$(whoami)',
+  ])
+    assert.throws(() => parseCurl('curl https://a.test ' + flags), /cURL/, flags)
+})

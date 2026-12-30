@@ -1,9 +1,10 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { isDemo } from '../api'
-import type { Entry } from '../model'
+import { newRequest, type Entry } from '../model'
 import { CaptureForm } from '../capture/Capture'
 import { useCapture } from '../capture/useCapture'
 import { Editor } from '../editor/Editor'
+import { parseCurl } from '../editor/curl'
 import { Response } from '../editor/Response'
 import { useRequests } from '../editor/useRequests'
 import { VariableProvider } from '../editor/Variables'
@@ -103,6 +104,18 @@ export function App(props: AppProps) {
     changes.record({ label: 'edit ' + entry.name, edit: active })
     keepOpen(active)
     updateDraft(next, workspace.savedEntry)
+  }
+
+  function pasteCurl(text: string) {
+    try {
+      const request = parseCurl(text)
+      // Reuse a fresh scratch tab without overwriting existing requests or edits.
+      if (entry && !workspace.savedEntry && sameEntry(entry, { ...newRequest(), id: entry.id }))
+        edit({ ...request, id: entry.id })
+      else action('scratch', request)
+    } catch (e) {
+      message(e instanceof Error ? e.message : String(e))
+    }
   }
 
   function switchWorkspace(next: AppProps['initial'], destination?: AppProps['destination']) {
@@ -224,6 +237,7 @@ export function App(props: AppProps) {
                   layout={layout}
                   entry={entry}
                   savedParams={info?.node.params}
+                  pasteCurl={pasteCurl}
                   parents={parents}
                   open={open}
                   save={save}

@@ -125,7 +125,7 @@ test('scratch request history, save as, console, search and clear', async ({ pag
 })
 test('import accepts keyboard access, invalid JSON recovery, and dropped files', async ({ page: p }) => {
   await p.getByText('Import collection', { exact: true }).click()
-  const paste = p.getByPlaceholder('Or paste JSON here')
+  const paste = p.getByLabel('Import source')
   await paste.fill('{')
   await button(dialog(p), 'Import JSON').click()
   await expect(dialog(p).locator('.error')).toBeVisible()

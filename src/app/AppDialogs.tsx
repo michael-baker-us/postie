@@ -121,7 +121,12 @@ function DialogContent({
     case 'specImport':
     case 'import':
       return (
-        <Importer spec={dialog === 'specImport'} addSpec={actions.specs.add} importFiles={importFiles} />
+        <Importer
+          spec={dialog === 'specImport'}
+          addSpec={actions.specs.add}
+          importFiles={importFiles}
+          openRequest={(request) => action('scratch', request)}
+        />
       )
     case 'new':
     case 'more':

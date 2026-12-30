@@ -81,8 +81,12 @@
   padding: 22px;
   overflow: auto;
 }
-.form > textarea {
-  min-height: 95px;
+.modal:has(.importer) {
+  width: min(620px, 92vw);
+}
+.importer > textarea {
+  min-height: 120px;
+  font: 12px/1.6 var(--font-code);
   resize: vertical;
 }
 .form code {

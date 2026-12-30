@@ -13,6 +13,10 @@ export function isContentType(header: Row) {
   return header.key.trim().toLowerCase() === 'content-type'
 }
 
+export function prunesBody(method: string) {
+  return ['get', 'copy', 'head', 'purge', 'unlock'].includes(method.toLowerCase())
+}
+
 // Preview the runtime's implicit header. It must stay out of the user's header list,
 // especially for multipart bodies whose boundary is chosen by the runtime.
 export function contentType(entry: Entry) {
@@ -36,10 +40,8 @@ export function contentType(entry: Entry) {
         break
     }
   }
-  const method = entry.request?.method.toLowerCase() || ''
-  const pruned =
-    ['get', 'copy', 'head', 'purge', 'unlock'].includes(method) &&
-    !entry.protocolProfileBehavior?.disableBodyPruning
+  const method = entry.request?.method || ''
+  const pruned = prunesBody(method) && !entry.protocolProfileBehavior?.disableBodyPruning
   const empty =
     body?.mode === 'raw'
       ? !body.raw

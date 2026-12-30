@@ -15,6 +15,7 @@ import { methods, parseUrl, type Entry, type Row } from '../model'
 import { mod } from '../ui/ControlTooltip'
 import { Dropdown } from '../ui/Dropdown'
 import type { Trigger } from '../ui/Popover'
+import { isCurl } from './curl'
 import type { EditProps, UpdateRequest } from './editorTypes'
 import { VariableInput } from './VariableInput'
 
@@ -27,6 +28,7 @@ export type BarProps = EditProps & {
   code: Trigger
   runner: () => void
   open: (id: string) => void
+  pasteCurl: (text: string) => void
 }
 export function RequestBar({
   entry,
@@ -39,6 +41,7 @@ export function RequestBar({
   code,
   runner,
   open,
+  pasteCurl,
   params,
   update,
 }: BarProps & { params: Row[]; update: UpdateRequest }) {
@@ -144,7 +147,13 @@ export function RequestBar({
               <VariableInput
                 url
                 aria-label="Request URL"
-                placeholder="Enter URL or paste text"
+                placeholder="Enter URL or paste cURL"
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData('text/plain')
+                  if (!isCurl(text)) return
+                  e.preventDefault()
+                  pasteCurl(text)
+                }}
                 value={req.url}
                 spellCheck={false}
                 autoFocus={!req.url}
