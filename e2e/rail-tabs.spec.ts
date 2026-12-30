@@ -243,6 +243,33 @@ test('narrow workspaces put tab controls in a keyboard-accessible settings menu'
   await expect(strip.getByRole('button', { name: 'Restore custom tab groups' })).toBeVisible()
 })
 
+test('compact tab settings stay open when sharing switches to an empty section', async ({ page }) => {
+  await page.setViewportSize({ width: 850, height: 740 })
+  await page.goto('/')
+  await sharing(page).click()
+  await section(page, 'Environments').click()
+  const strip = page.locator('.tabstrip')
+  const settings = strip.getByRole('button', { name: 'Tab settings' })
+  await settings.click()
+  const menu = page.getByRole('dialog', { name: 'Tab settings' })
+  const share = menu.getByRole('button', { name: sharingLabel })
+  await share.click()
+  await expect(strip.locator('.filetab')).toHaveCount(0)
+  await expect(settings).toHaveAttribute('aria-expanded', 'true')
+  await expect(share).toHaveAttribute('aria-pressed', 'false')
+  await expect(share).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(strip.locator('.filetab')).toHaveCount(3)
+  await page.keyboard.press('ArrowDown')
+  await expect(menu.getByRole('button', { name: 'Group tabs by collection' })).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+Alt+KeyT')
+  await expect(strip.locator('.filetab')).toHaveCount(0)
+  await expect(share).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(strip.getByRole('button', { name: sharingLabel })).toBeFocused()
+})
+
 test('settings and footer switch the same preference without losing pins, drafts or selection', async ({
   page,
 }) => {

@@ -6,6 +6,17 @@ import type { WorkspaceState } from '../workspace/useWorkspace'
 import type { WorkspaceActions } from '../workspace/useWorkspaceActions'
 import { OpenTabs } from './OpenTabs'
 
+// Escape restores focus to the menu trigger. If the direct sharing button
+// replaces that trigger on close, move focus there once it becomes visible.
+function tabSettingsRef(button: HTMLButtonElement | null) {
+  if (!button) return
+  return () => {
+    if (document.activeElement !== button) return
+    const share = button.parentElement?.querySelector<HTMLButtonElement>('.tabSharing button')
+    queueMicrotask(() => share?.focus({ preventScroll: true }))
+  }
+}
+
 export function TabStrip({
   tabStrip,
   actions,
@@ -21,6 +32,7 @@ export function TabStrip({
   const { active, tabNodes, shownTabs, grouping, open, pinTab, tabBehavior } = tabs
   const { action, closeTab, runner } = actions
   const { showCollections } = tabs
+  const tabSettings = popup('tabSettings')
   const { shareTabs, section } = workspace.navigation
   // With no active tab, the controls follow the section being browsed.
   const rail = active ? tabs.rail : section
@@ -70,8 +82,9 @@ export function TabStrip({
       <div className="spacer" />
       <div className="tabControls" role="group" aria-label="Tab controls">
         <TabControls location="strip" navigation={workspace.navigation} tabs={tabs} />
-        {showCollections && (
-          <button data-tip="" aria-label="Tab settings" {...popup('tabSettings')}>
+        {/* Keep the popover anchored if turning off sharing removes the grouping option. */}
+        {(showCollections || tabSettings['aria-expanded']) && (
+          <button ref={tabSettingsRef} data-tip="" aria-label="Tab settings" {...tabSettings}>
             <SlidersHorizontal size={16} />
           </button>
         )}

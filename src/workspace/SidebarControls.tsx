@@ -171,7 +171,10 @@ function useControlHints(location: Location, id: string) {
       'aria-keyshortcuts': footerShortcuts[control].aria,
       'aria-describedby': hint === control ? id : undefined,
       ...(location === 'menu' ? {} : triggers(control)),
-      onClick(event: MouseEvent) {
+      onClick(event: MouseEvent<HTMLButtonElement>) {
+        // A shortcut can remove the focused grouping option when sharing turns off.
+        if (location === 'menu' && control === 'sharing')
+          event.currentTarget.focus({ preventScroll: true })
         if (location !== 'menu' && event.isTrusted) show(control)
         activate()
       },

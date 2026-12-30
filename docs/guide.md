@@ -592,7 +592,7 @@ By default, each section has its own tabs. The badge counts all open tabs, inclu
 
 ![Shared tabs and collection grouping active beside the environment selector.](images/help/tab-controls.png)
 
-Use the link button beside the environment picker to turn on **Share tabs across rail sections**. The button turns blue when sharing is on. In a narrow workspace, open **Tab settings** to access sharing and grouping together. Both controls are also available in the footer.
+Use the link button beside the environment picker to turn on **Share tabs across rail sections**. The button turns blue when sharing is on. In a narrow workspace, open **Tab settings** to access sharing and grouping together. The menu stays open if you turn off sharing in a section with no tabs, so you can turn it back on. Press Escape or click outside to close the menu. Both controls are also available in the footer.
 
 With sharing on, browsing the rail keeps the current tab visible until you open something else. Turn sharing off to return to the selected section’s tabs. Switching modes keeps your drafts, pins and open tabs. You can also change sharing in **Settings**. Postie remembers this preference across local workspaces. Each workspace still has its own tabs.
 
