@@ -25,7 +25,7 @@ import {
 } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
-import { ResponseSearch, responseSearch, type PanelState } from './ResponseSearch'
+import { BodySearch, bodySearch, type PanelState } from './BodySearch'
 import { missing, useVariablePicker } from './Variables'
 
 const colors = HighlightStyle.define([
@@ -68,7 +68,7 @@ export function Code({
 }: Props) {
   const picker = useVariablePicker()
   const [panel, setPanel] = useState<PanelState | null>(null)
-  const isResponse = search !== undefined
+  const isResponse = searchSubject === 'response'
   const tokens = useRef(new Compartment())
   const captureMark = useRef(new Compartment())
   function suggest(explicit = false) {
@@ -122,6 +122,12 @@ export function Code({
     const measure = () => {
       if (!panes.classList.contains('vertical') || !box.getClientRects().length) {
         panes.style.removeProperty(property)
+        // On short stacked panes, scroll the toolbar out of the way of the matches.
+        if (!isResponse && findPanel?.matches(':focus-within')) {
+          box.scrollIntoView({ block: 'nearest' })
+          const view = editor.current
+          if (view && !view.state.selection.main.empty) view.dispatch({ scrollIntoView: true })
+        }
         return
       }
       const controls = box.getBoundingClientRect().top - panes.getBoundingClientRect().top
@@ -143,7 +149,13 @@ export function Code({
       doc: value,
       extensions: [
         lineNumbers(),
-        isResponse ? [responseSearch(setPanel), EditorState.allowMultipleSelections.of(true)] : [],
+        searchSubject
+          ? [
+              bodySearch(setPanel),
+              EditorState.allowMultipleSelections.of(true),
+              keymap.of([{ key: 'Ctrl-f', run: openSearchPanel }]),
+            ]
+          : [],
         tokens.current.of([]),
         captureMark.current.of([]),
         codeFolding({
@@ -211,7 +223,7 @@ export function Code({
       editor.current = null
       view.destroy()
     }
-  }, [language, wrap, !!change, variables, autoFocus, isResponse, localHistory])
+  }, [language, wrap, !!change, variables, autoFocus, searchSubject, localHistory])
   useLayoutEffect(() => {
     if (!variables) return
     const matcher = new MatchDecorator({
@@ -320,7 +332,9 @@ export function Code({
         onMouseLeave={() => picker.hover(null)}
         onKeyDownCapture={variables ? (e) => picker.keydown(e, () => suggest(true)) : undefined}
       />
-      {panel && <ResponseSearch panel={panel} subject={searchSubject} capture={onLineMenu} />}
+      {panel && searchSubject && (
+        <BodySearch panel={panel} subject={searchSubject} capture={onLineMenu} />
+      )}
       {picker.menu}
     </>
   )

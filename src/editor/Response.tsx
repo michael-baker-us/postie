@@ -7,7 +7,6 @@ import {
   Download,
   HardDrive,
   Save,
-  Search,
   Send,
   WrapText,
 } from 'lucide-react'
@@ -18,8 +17,8 @@ import type { PickSource } from '../capture/Capture'
 import { displaySize, type Result } from '../model'
 import type { AppSettings } from '../app/useSettings'
 import { responseTabs, responseModes, responseFormats } from './editorTypes'
-import { mod } from '../ui/ControlTooltip'
 import { Dropdown } from '../ui/Dropdown'
+import { BodySearchButton } from './BodySearch'
 import { Code } from './Code'
 import { PaneTabs } from './SplitView'
 
@@ -249,6 +248,7 @@ export function Response({
               captureLine={capturing && prettyJson ? (captureLine ?? null) : undefined}
               onLineMenu={prettyJson ? (line) => capture({ line }) : undefined}
               search={search}
+              searchSubject="response"
               wrap={wrap}
               value={body}
               language={mode === 'Pretty' ? language.toLowerCase() : 'text'}
@@ -305,16 +305,7 @@ export function BodyTools({
       >
         {copied ? <Check /> : <Copy />}
       </button>
-      {!preview && (
-        <button
-          data-tip=""
-          aria-label={'Search ' + subject}
-          aria-keyshortcuts={mod + '+F'}
-          onClick={() => search()}
-        >
-          <Search />
-        </button>
-      )}
+      {!preview && <BodySearchButton subject={subject} onClick={search} />}
     </>
   )
 }

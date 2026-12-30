@@ -351,9 +351,13 @@ Each occurrence is evaluated at send time, including each runner iteration. To r
 
 ## Body formats and headers
 
-![A JSON payload in the raw body editor.](images/help/body.png)
+![Searching for price in a raw JSON request with the replacement field open.](images/help/body.png)
 
 Use **none** for a request without a payload. Choose **form-data** for multipart fields or **x-www-form-urlencoded** for URL-encoded pairs. For a JSON request, choose **raw**, select **JSON**, then paste your payload. Use **Beautify** to format valid JSON.
+
+To search a raw body, click the magnifying glass or press Ctrl+F (Cmd+F on Mac). Select text first to use it as your search. You can match case, search for whole words or use a regular expression. Press Enter or Shift+Enter to move between matches.
+
+Expand the arrow beside the search field to **Replace** the current match or **Replace all**. To edit multiple matches at once, choose **All** and type. Press Escape to close search and return to the body.
 
 Choose a raw format (JSON, text, CSV, JavaScript, XML, or HTML) or a form type in **Body**. Postie shows the corresponding media type in **Headers**. The runtime generates the header when sending a nonempty body, including a fresh boundary for multipart forms. **Body → raw → CSV** sends your CSV text with `Content-Type: text/csv`. With **none**, there is no generated header.
 

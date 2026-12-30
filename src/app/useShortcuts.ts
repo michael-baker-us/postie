@@ -49,6 +49,16 @@ export function useShortcuts(
         return
       }
       switch (e.key.toLowerCase()) {
+        case 'f': {
+          // The body tab or toolbar can still have focus when starting a search.
+          if (!(e.target instanceof Element)) return
+          const search = e.target
+            .closest(':is(.request, .response):not(.minimized)')
+            ?.querySelector<HTMLButtonElement>('.bodySearchButton')
+          if (!search) return
+          search.click()
+          break
+        }
         case 's':
           if (specs.visible) break
           if (runner.visible) runner.saveButton.current?.click()

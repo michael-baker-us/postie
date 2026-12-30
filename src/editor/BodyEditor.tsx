@@ -1,6 +1,8 @@
 import { AlignLeft } from 'lucide-react'
+import { useState } from 'react'
 import type { RequestBody } from '../model'
 import { Dropdown } from '../ui/Dropdown'
+import { BodySearchButton } from './BodySearch'
 import { Code } from './Code'
 import { formats } from './contentType'
 import type { UpdateRequest } from './editorTypes'
@@ -17,7 +19,9 @@ export function BodyEditor({
   update: UpdateRequest
   message: (text: string) => void
 }) {
+  const [search, setSearch] = useState(0)
   function selectBody(mode: string) {
+    setSearch(0)
     if (mode === 'none') {
       previousBody.current = body
       update({ body: undefined })
@@ -94,6 +98,7 @@ export function BodyEditor({
                 Beautify
               </button>
             )}
+            <BodySearchButton subject="request" onClick={() => setSearch((v) => v + 1)} />
           </div>
         )}
       </div>
@@ -102,6 +107,8 @@ export function BodyEditor({
       ) : mode === 'raw' ? (
         <Code
           variables
+          search={search}
+          searchSubject="request"
           language={language}
           value={body?.raw || ''}
           change={(raw) => update({ body: { ...body!, raw } })}

@@ -216,6 +216,13 @@ textarea:focus {
 .toolbar .payloadActions {
   margin-left: auto;
 }
+.modes .payloadActions {
+  flex-grow: 1;
+}
+.modes .bodySearchButton {
+  margin-left: auto;
+  color: var(--mid);
+}
 .payloadToolbar .select,
 .payloadActions > button {
   height: 28px;

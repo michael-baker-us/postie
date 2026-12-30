@@ -175,6 +175,7 @@ test('run summary shows the sent request, response, tests and headers by iterati
   await tab('Raw').click()
   await tab('Search request').click()
   await expect(inspector.getByLabel('Find in request')).toBeVisible()
+  await expect(inspector.getByLabel('Toggle replace')).toHaveCount(0)
   await inspector.getByRole('button', { name: /Request headers/ }).click()
   await expect(inspector.locator('.headerlist')).toContainText('Accept')
   await dialog.getByRole('button', { name: /Failed 0/i }).click()

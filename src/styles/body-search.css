@@ -1,9 +1,9 @@
-/* Response text search */
-:is(.response, .runInspector) .code .cm-panels-top {
+/* Request and response body search */
+:is(.bodyeditor, .response, .runInspector) .code .cm-panels-top {
   background: var(--bg);
   border: none;
 }
-.responseFind {
+.bodyFind {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -13,6 +13,7 @@
 }
 .findInput {
   flex: 1 1 240px;
+  min-width: 0;
   height: 38px;
   display: flex;
   align-items: center;
@@ -22,6 +23,26 @@
   padding: 0 5px 0 10px;
   border-radius: 6px;
   color: var(--muted);
+}
+.replaceRow {
+  display: flex;
+  flex-basis: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: inherit;
+  flex-wrap: wrap;
+}
+.replaceRow .findInput {
+  flex-basis: 130px;
+}
+/* Let the request pane scroll past its toolbar when space is tight.
+   Only the search controls and a few lines contribute to the minimum. */
+.bodyeditor > .code:has(.bodyFind) {
+  min-height: min-content;
+}
+.bodyeditor .cm-editor:has(.bodyFind) .cm-scroller {
+  contain: size;
+  min-height: 48px;
 }
 .findInput:focus-within {
   border-color: var(--blue);
@@ -46,24 +67,42 @@
   font-variant-numeric: tabular-nums;
   color: var(--mid);
 }
-:is(.response, .runInspector) .code .cm-searchMatch {
+:is(.bodyeditor, .response, .runInspector) .code .cm-searchMatch {
   background: color-mix(in srgb, #f8bf23 34%, transparent);
   border-radius: 2px;
 }
-:is(.response, .runInspector) .code .cm-searchMatch-selected {
+:is(.bodyeditor, .response, .runInspector) .code .cm-searchMatch-selected {
   outline: 1px solid var(--accent);
   background: color-mix(in srgb, var(--orange) 26%, transparent);
 }
 @container (width < 560px) {
-  .responseFind {
+  .bodyFind {
     padding: 2px 10px 6px;
     gap: 2px;
   }
-  .findInput {
+  .bodyFind > .findInput {
     flex-basis: 100%;
   }
   .findCount {
     margin-right: auto;
     font-size: 12px;
+  }
+}
+@container (width < 310px) {
+  .replaceRow .findInput {
+    flex-basis: 100%;
+  }
+}
+@container (width < 270px) {
+  .bodyFind > .findInput {
+    height: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0;
+    padding: 2px 4px;
+  }
+  .bodyFind > .findInput input {
+    flex-basis: calc(100% - 38px);
+    height: 28px;
   }
 }
