@@ -135,7 +135,9 @@ export function ControlTooltip() {
     const below = rect.top < height + 17
     box.dataset.side = below ? 'bottom' : 'top'
     box.style.left = left + 'px'
-    box.style.top = (below ? rect.bottom + 9 : rect.top - height - 9) + 'px'
+    // A full-height divider may have no room for the hint above or below it.
+    const top = below ? rect.bottom + 9 : rect.top - height - 9
+    box.style.top = Math.min(top, innerHeight - height - 8) + 'px'
     box.style.setProperty('--arrow', Math.max(12, Math.min(center - left, width - 12)) + 'px')
   })
 

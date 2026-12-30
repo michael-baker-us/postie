@@ -33,22 +33,33 @@ import { TreeMenu, type TreeMenuTarget } from './TreeMenu'
 import { sidebarScale, sidebarWidth, type SidebarState } from './useSidebar'
 
 function SidebarHandle({ navigation }: { navigation: SidebarState }) {
-  const drag = useRef<{ pointer: number; start: number; width: number; scale: number } | null>(null)
+  const drag = useRef<{
+    pointer: number
+    start: number
+    width: number
+    scale: number
+    moved: boolean
+  } | null>(null)
+  const clicks = useRef(0)
   function resize(e: PointerEvent<HTMLDivElement>) {
     const current = drag.current
     if (current?.pointer !== e.pointerId) return
     const delta = (e.clientX - current.start) / current.scale
+    const moved = Math.abs(delta) >= 3
+    current.moved ||= moved
     const width = current.width + delta
     // Allow some travel past the minimum, but only a short pull to reopen from the rail.
     const snap = current.width ? sidebarWidth.min - 40 : 32
     const next = width < snap ? 0 : Math.max(sidebarWidth.min, Math.min(navigation.maxWidth, width))
     if (e.type === 'pointermove') {
-      navigation.setPreviewWidth(Math.abs(delta) < 3 ? undefined : next)
+      navigation.setPreviewWidth(moved ? next : undefined)
       return
     }
     drag.current = null
     navigation.setPreviewWidth(undefined)
-    if (e.type !== 'pointerup' || Math.abs(delta) < 3) return
+    // A browser can fire dblclick after a drag that began on the second click.
+    clicks.current = e.type === 'pointerup' && !current.moved ? clicks.current + 1 : 0
+    if (e.type !== 'pointerup' || !moved) return
     navigation.setSidebarMode(next ? 'full' : 'rail')
     if (next) navigation.setWidth(next)
   }
@@ -57,9 +68,14 @@ function SidebarHandle({ navigation }: { navigation: SidebarState }) {
       className="sideHandle"
       data-tip={
         navigation.sidebar
-          ? 'Drag to resize or collapse the sidebar'
-          : 'Drag right to expand the sidebar'
+          ? 'Drag to resize or collapse. Double-click to reset.'
+          : 'Drag right to expand. Double-click to reset.'
       }
+      onDoubleClick={() => {
+        if (clicks.current < 2) return
+        navigation.setWidth(sidebarWidth.initial)
+        navigation.setSidebarMode('full')
+      }}
       onPointerDown={(e) => {
         if (e.button !== 0 || drag.current) return
         const panel = e.currentTarget.parentElement!.querySelector('aside')!
@@ -69,6 +85,7 @@ function SidebarHandle({ navigation }: { navigation: SidebarState }) {
           start: e.clientX,
           width: panel.getBoundingClientRect().width / scale,
           scale,
+          moved: false,
         }
         e.currentTarget.setPointerCapture(e.pointerId)
       }}
