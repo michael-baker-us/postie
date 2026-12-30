@@ -149,7 +149,7 @@ test('filtering reveals requests temporarily and the view control fits the narro
     path: 'test-results/collection-narrow.png',
     clip: { x: 0, y: 0, width: 365, height: 670 },
   })
-  await expect(page.locator('.sideTitle .collectionView')).toHaveCount(0)
+  await expect(page.locator('.sideTitle .collectionView')).toBeVisible()
   expect(await page.locator('footer').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
   const tip = await visibleBox(page.getByRole('tooltip'))
   expect(tip.y + tip.height).toBeLessThan((await visibleBox(button)).y)

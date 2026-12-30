@@ -123,6 +123,7 @@ export function SearchBox({ actions, workspace, results, sessions, settings, sel
   const local = useMemo(
     () => ({
       drafts,
+      unsaved: tabs.unsaved,
       tabs: tabs.allTabs,
       tools: tabs.tools,
       historyEntries: tabs.historyEntries,

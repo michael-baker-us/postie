@@ -59,7 +59,7 @@ test('raw request search highlights matches, navigates and replaces in the edito
   await replacement.fill('bag')
   await page.setViewportSize({ width: 800, height: 730 })
   await expect(editor.locator('.cm-searchMatch-selected')).toBeInViewport()
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   await replacement.press('Enter')
   await expect(editor).toHaveText('["Pouch", "pouch", "pouches", "bag"]')
@@ -167,7 +167,7 @@ test('payload numbers and text align in both stacked and side-by-side editors', 
     await checkStacked()
   }
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   const divider = page.getByRole('separator', { name: 'Resize request and response' })
   const host = await visibleBox(page.locator('.panes'))
   const handle = await visibleBox(divider)
@@ -206,7 +206,7 @@ test('payload numbers and text align in both stacked and side-by-side editors', 
   await expect(page.locator('.bodyeditor .code')).toHaveCSS('padding-top', '0px')
   await page.getByLabel('Expand response').click()
   await check()
-  await page.getByRole('button', { name: 'Switch to stacked view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to stacked view' }).click()
   await checkStacked()
   // Only one editor needs a four-digit line number gutter.
   await page.locator('.bodyeditor .cm-content').click()
@@ -245,7 +245,7 @@ test('body modes match the response selector, support arrow keys and fit narrow 
   await expect(raw).toBeChecked()
   await expect(request.locator('.bodyeditor .cm-content')).toContainText('Travel Pouch')
   await page.getByLabel('Toggle theme').click()
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   await page.mouse.move(10, 10)
   expect(await appearance(modes.locator('.chosen'))).toEqual(await appearance(response))
   for (const width of [1440, 1090, 900]) {

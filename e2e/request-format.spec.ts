@@ -37,7 +37,7 @@ test('header columns stay aligned while resizing the request pane', async ({ pag
     .locator('.request')
     .getByRole('button', { name: /Headers/ })
     .click()
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   const table = page.locator('.request .gridtable')
   await expect(table.locator('.generated')).toContainText('Content-Type')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
@@ -70,7 +70,7 @@ test('header columns stay aligned while resizing the request pane', async ({ pag
 test('Headers follows the body format and preserves manual Content-Type overrides', async ({ page }) => {
   await page.goto('/')
   await page.locator('.filetab').getByText('Create product').click()
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   const request = page.locator('.request')
   const body = () => request.getByRole('button', { name: 'Body', exact: true }).click()
   const headers = () => request.getByRole('button', { name: /Headers/ }).click()

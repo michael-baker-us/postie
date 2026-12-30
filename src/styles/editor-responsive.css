@@ -56,6 +56,9 @@
     width: auto;
     padding: 5px 8px;
   }
+  .scriptConsole span {
+    display: none;
+  }
   .headerlist b {
     width: 35%;
   }

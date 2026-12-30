@@ -168,6 +168,27 @@ footer .localStatus {
   width: max-content;
   white-space: nowrap;
 }
+:is(.tabControls, .crumbbar, .sideTitle) .splitTip {
+  top: calc(100% + 9px);
+  bottom: auto;
+  right: 0;
+  left: auto;
+  transform: none;
+  text-align: left;
+  width: max-content;
+  max-width: 260px;
+}
+:is(.tabControls, .crumbbar, .sideTitle) .splitTip::after {
+  top: -5px;
+  bottom: auto;
+  left: calc(100% - 14px);
+  transform: translateX(-50%) rotate(225deg);
+}
+.crumbbar .splitToggle .splitTip {
+  width: 222px;
+}
+.scriptConsole[aria-expanded='true'],
+.popover-tabSettings button[aria-pressed='true'],
 .footerButton button.active,
 .tabGrouping button.auto,
 .tabSharing button[aria-pressed='true'],
@@ -175,6 +196,8 @@ footer .localStatus {
   color: var(--blue);
   background: color-mix(in srgb, var(--blue) 11%, transparent);
 }
+.scriptConsole[aria-expanded='true']:hover,
+.popover-tabSettings button[aria-pressed='true']:hover,
 .footerButton button.active:hover,
 .tabGrouping button.auto:hover,
 .tabSharing button[aria-pressed='true']:hover,

@@ -64,7 +64,7 @@ To try a request with the local example API, follow these steps.
 
 1. Open **Storefront API → Products → Get all products** with **Development** selected. The unmodified starter example displays a live response from a built-in loopback endpoint on first load. Workspace scripts only run when you send a request or start a run.
 2. Change the limit in **Params** and press **Send**. Inspect the response under **Body**, **Headers**, and **Test Results**. The sample API handles writes without retaining changes.
-3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click the terminal icon in the footer to view console logs. Save with Cmd+S or Ctrl+S.
+3. Choose **Scripts** to edit JavaScript before sending or after receiving the response. Click **Console** below **Add snippet** or the terminal icon in the footer to view logs. Save with Cmd+S or Ctrl+S.
 
 ## Environments and variables
 
@@ -110,7 +110,7 @@ Inspect **Cookies** for Set-Cookie values, **Headers** for the complete header l
 
 Open **History** on the rail to revisit a sent request. Click an entry to edit a separate copy. Use **Save as…** to keep it in a collection. **Clear history** removes the list. Reloading clears this session’s history.
 
-Use the terminal icon in the footer to inspect requests and `console.log` output. Clear the console to isolate the next send. Resize it by dragging its top edge.
+Use **Scripts → Console** or the terminal icon in the footer to inspect requests and `console.log` output. Clear the console to isolate the next send. Resize it by dragging its top edge.
 
 ![The console records a request with its status and duration.](images/help/console.png)
 
@@ -527,6 +527,10 @@ The rail on the left switches between **Collections**, **Environments**, **Runne
 
 Select the environment name to switch environments. The eye button beside it opens a quick look at the active variables with secrets masked. Click the same button again or click outside to dismiss the panel.
 
+![The Collections tree control, split controls and Console shortcut in Scripts.](images/help/workspace-actions.png)
+
+Use the leftmost footer button to collapse or reopen the sidebar. In **Collections**, the tree icon beside **+** cycles through tree views. Above a request, the two buttons between **Save** and **Generate code** control pane orientation and size. In a narrow workspace, open **Pane layout** for both actions.
+
 ### Footer controls
 
 ![Navigation controls on the left, layout and display controls on the right.](images/help/footer.png)
@@ -582,7 +586,7 @@ A solid orange dot in the sidebar marks unsaved changes to that item. A hollow o
 
 Click **Filter by tab status** beside the Collections search field to narrow the tree to **Open**, **Pinned**, **Unsaved**, **Grouped**, or **Preview** items. Select multiple filters to match all of them. For example, **Pinned** and **Unsaved** together show pinned items with edits. You can also search by name or URL. Press Escape to close the panel and use the × on each tag to remove a filter. Clearing the filters restores the previous tree view.
 
-With **Collections** visible, use the tree view button immediately to the right of **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
+With **Collections** visible, use the tree view button beside **+** in the sidebar or beside **Collapse sidebar** in the footer to cycle through **Collections only**, **Collections and folders**, and **Custom view**. The folders view shows every level of folders and hides requests. Custom view restores the branches you last opened or closed. Changing a branch by hand sets a new custom view. Postie remembers both the current view and your custom branches across reloads.
 
 The **App size** button at the far right cycles through Medium (100%), Large (110%), and Small (90%). Use **Cmd+Option+0** or **Ctrl+Alt+0** to cycle without moving focus. Postie remembers your choice on this device.
 
@@ -590,9 +594,17 @@ The leftmost footer button cycles through the full sidebar, the navigation rail 
 
 By default, each section has its own tabs. The badge counts all open tabs, including previews, pins and tabs inside collapsed groups. Switching sections brings back the last active tab. Search finds tabs across sections and takes you to the right one.
 
+![Two new requests. Only the second tab has an unsaved dot because its URL has changed.](images/help/scratch-requests.png)
+
+A new blank request closes without a prompt. Once you edit the URL, method, or another field, a dot appears on the tab and Postie asks before discarding your changes. Undoing all edits clears the dot.
+
 ![Shared tabs and collection grouping active beside the environment selector.](images/help/tab-controls.png)
 
-Use the link button beside the environment picker to turn on **Share tabs across rail sections**. The button turns blue when sharing is on. In a narrow workspace, open **Tab settings** to access sharing and grouping together. The menu stays open if you turn off sharing in a section with no tabs, so you can turn it back on. Press Escape or click outside to close the menu. Both controls are also available in the footer.
+Use the link button beside the environment picker to turn on **Share tabs across rail sections**. The button turns blue when sharing is on.
+
+![Five tabs fit beside the compact Tab settings menu and environment picker.](images/help/crowded-tabs.png)
+
+When the workspace is narrow or open tabs fill the bar, the sharing and grouping buttons combine into **Tab settings** to make room. The menu also includes **Keep tabs open**. It stays open if you change groups or switch to a section with no tabs. Press Escape or click outside to close it. The separate buttons return when there’s enough room.
 
 With sharing on, browsing the rail keeps the current tab visible until you open something else. Turn sharing off to return to the selected section’s tabs. Switching modes keeps your drafts, pins and open tabs. You can also change sharing in **Settings**. Postie remembers this preference across local workspaces. Each workspace still has its own tabs.
 
@@ -640,11 +652,11 @@ Right-click any tab or group label and choose **Close unpinned tabs** to keep yo
 
 ![The live split indicator as the divider moves.](images/help/vertical-drag.png)
 
-Click the outlined split icon in the footer to switch between stacked and side-by-side views. The icon shows the current layout, and the tooltip names the view you can switch to. Click the caret at the right of either pane’s tabs or drag the divider to an edge to collapse the pane into a labeled **Request** or **Response** strip. Drag the strip back out to resize, or click it to restore the previous size. Switching layouts keeps the same request and response percentages, including any collapsed pane. Postie remembers the layout across requests and reloads in this browser.
+Click the outlined split icon in the request header or footer to switch between stacked and side-by-side views. The icon shows the current layout, and the tooltip names the view you can switch to. Click the caret at the right of either pane’s tabs or drag the divider to an edge to collapse the pane into a labeled **Request** or **Response** strip. Drag the strip back out to resize, or click it to restore the previous size. Switching layouts keeps the same request and response percentages, including any collapsed pane. Postie remembers the layout across requests and reloads in this browser.
 
-The filled icon beside it alternates between **Split evenly (50/50)** and your last manual split, including **100/0** and **0/100**. Restoring a collapsed split brings back the labeled strip. Click the strip to reopen the pane at its previous size. Its icon mirrors the current panes. A tooltip above the button shows the request and response percentages as you drag. Hover over the button or focus it with the keyboard to see the current split and the next action. After a click, the tooltip briefly shows the new percentages. Double-click the divider to restore the default size. With the divider focused, use the arrow keys to resize, Home or End to collapse a pane, and Enter to reset.
+The filled icon beside it alternates between **Split evenly (50/50)** and your last manual split, including **100/0** and **0/100**. Restoring a collapsed split brings back the labeled strip. Click the strip to reopen the pane at its previous size. Its icon mirrors the current panes. A tooltip above the footer button shows the request and response percentages as you drag. Hover over the button or focus it with the keyboard to see the current split and the next action. After a click, the tooltip briefly shows the new percentages. Double-click the divider to restore the default size. With the divider focused, use the arrow keys to resize, Home or End to collapse a pane, and Enter to reset.
 
-Drag the top edge of **Postie Console** to resize it. Drag down until **Release to close** appears, then release. The terminal button in the footer reopens the console at your last height. Double-click the divider to restore the default height. With the divider focused, use the up and down arrows to resize, End to maximize, Home to close, and Enter to reset.
+Drag the top edge of **Postie Console** to resize it. Drag down until **Release to close** appears, then release. Use the terminal button in **Scripts** or the footer to reopen the console at its last height. Double-click the divider to restore the default height. With the divider focused, use the up and down arrows to resize, End to maximize, Home to close, and Enter to reset.
 
 ## Undo and redo
 

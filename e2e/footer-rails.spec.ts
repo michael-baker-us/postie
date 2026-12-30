@@ -78,7 +78,7 @@ test('split controls follow the editor across tools, non-request tabs and the em
   page,
 }) => {
   await page.goto('/')
-  const layout = page.getByRole('group', { name: 'Request and response layout' })
+  const layout = page.locator('footer').getByRole('group', { name: 'Request and response layout' })
   const request = page.locator('.filetab').filter({ hasText: 'Get all products' })
   async function noSplit() {
     await expect(layout).toHaveCount(0)

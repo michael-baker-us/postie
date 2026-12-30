@@ -27,7 +27,11 @@ function keycap(keys: string) {
   if (keys === 'ArrowDown') return '↓'
   const primary = keys.split(' ')[0]
   return mac
-    ? primary.replace('Meta+Shift+', '⇧⌘').replace('Meta+', '⌘').replace('Shift+', '⇧')
+    ? primary
+        .replace('Meta+Shift+', '⇧⌘')
+        .replace('Meta+', '⌘')
+        .replace('Alt+', '⌥')
+        .replace('Shift+', '⇧')
     : primary.replace('Control+', 'Ctrl+')
 }
 

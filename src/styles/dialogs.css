@@ -112,25 +112,31 @@
 .popover-env {
   width: 255px;
 }
-.popover-tabSettings {
+:is(.popover-tabSettings, .popover-paneLayout) {
   width: 280px;
 }
-.popover-tabSettings .choices {
+:is(.popover-tabSettings, .popover-paneLayout) .choices {
   display: grid;
   gap: 3px;
 }
-.popover-tabSettings span {
+:is(.popover-tabSettings, .popover-paneLayout) span {
   text-align: left;
   white-space: normal;
   flex: 1;
 }
-.popover-tabSettings small {
+:is(.popover-tabSettings, .popover-paneLayout) small {
   display: block;
   color: var(--mid);
   font-weight: 400;
 }
-.popover-tabSettings kbd {
+:is(.popover-tabSettings, .popover-paneLayout) kbd {
   font-size: 11px;
+}
+.popover-tabSettings kbd {
+  margin-left: auto;
+}
+.popover-paneLayout {
+  width: 300px;
 }
 .popover .choices {
   padding: 5px;

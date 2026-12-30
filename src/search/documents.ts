@@ -8,7 +8,10 @@ import { tabIds, type TabState } from '../tabs/tabGroups'
 import type { Document, Field, Library } from './query'
 
 export type LocalData = Partial<
-  Pick<Session, 'drafts' | 'history' | 'results' | 'variables' | 'tabs' | 'tools' | 'historyEntries'>
+  Pick<
+    Session,
+    'drafts' | 'unsaved' | 'history' | 'results' | 'variables' | 'tabs' | 'tools' | 'historyEntries'
+  >
 >
 export type SavedRun = {
   profile: Profile
@@ -88,7 +91,7 @@ export function workspaceDocuments(ws: Workspace, local: LocalData): Library {
     const path = names.join(' / ')
     const owner = [...names, n.name].join(' / ')
     const labels = [...(flags.get(id) ?? [])]
-    if (draft) labels.push('unsaved')
+    if (draft && (local.unsaved?.has(id) ?? true)) labels.push('unsaved')
     const destination = { kind: 'entry' as const, id }
     const source = draft
       ? 'Drafts'

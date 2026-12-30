@@ -4,11 +4,14 @@
 }
 .crumbs {
   gap: 7px;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
 }
 .crumbs strong {
   cursor: text;
+  flex-shrink: 0;
+  max-width: 100%;
 }
 .crumbs input {
   border: 1px solid var(--blue);
@@ -28,11 +31,47 @@
   background: transparent;
   text-decoration: underline;
 }
+.crumbs button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumbs:has(button) strong {
+  max-width: min(100%, max(55%, 104px));
+}
 .crumbs svg {
   color: var(--sub);
 }
 .crumbbar .vr {
   margin: 0 1px;
+}
+.paneLayoutMenu,
+.parentIcon {
+  display: none;
+}
+@container workspace (width < 440px) {
+  .crumbbar:has(.crumbs button) > .lucide-globe,
+  .crumbs button span {
+    display: none;
+  }
+  .crumbs .parentIcon {
+    display: block;
+    color: var(--mid);
+  }
+}
+@container workspace (width < 600px) {
+  .crumbbar .layoutButtons {
+    display: none;
+  }
+  .paneLayoutMenu {
+    display: inline-flex;
+  }
+  .crumbbar {
+    gap: 5px;
+  }
+  .crumbs,
+  .crumbs button {
+    gap: 3px;
+  }
 }
 .split {
   position: relative;

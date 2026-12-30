@@ -7,6 +7,7 @@ const placement = {
   search: 'center',
   env: 'right',
   tabSettings: 'right',
+  paneLayout: 'right',
   peek: 'right',
   workspace: 'left',
   local: 'right',
@@ -51,7 +52,7 @@ export function Popover({
   const ref = useRef<HTMLElement>(null)
   const dismiss = useRef(close)
   dismiss.current = close
-  const choices = name === 'new' || name === 'more' || name === 'env' || name === 'tabSettings'
+  const choices = ['new', 'more', 'env', 'tabSettings', 'paneLayout'].includes(name)
   useLayoutEffect(() => {
     const panel = ref.current!
     const button =

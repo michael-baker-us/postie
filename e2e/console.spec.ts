@@ -77,7 +77,7 @@ test('console follows the pointer, remembers custom height after closing, and re
 
 test('console respects window bounds and leaves the vertical editor split intact', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   const split = page.getByRole('separator', { name: 'Resize request and response' })
   await split.press('ArrowRight')
   const ratio = (await split.getAttribute('aria-valuenow'))!

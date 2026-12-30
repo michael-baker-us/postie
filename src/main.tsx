@@ -30,8 +30,7 @@ function WorkspaceHost({ initial }: { initial: Workspace }) {
     sessions.current.delete(workspace.workspaceId)
     if (session && session.ws.revision !== workspace.revision) {
       // Keep the original revision with dirty drafts so a save cannot overwrite external edits.
-      if (Object.keys(session.drafts).length)
-        workspace = { ...session.ws, workspaceName: workspace.workspaceName }
+      if (session.unsaved.size) workspace = { ...session.ws, workspaceName: workspace.workspaceName }
       else session = undefined
     }
     setCurrent({ workspace, session, destination })
@@ -44,9 +43,7 @@ function WorkspaceHost({ initial }: { initial: Workspace }) {
       sessions={sessions.current}
       destination={current.destination}
       switchTo={switchTo}
-      inactiveDrafts={[...sessions.current.values()].some(
-        (session) => Object.keys(session.drafts).length > 0,
-      )}
+      inactiveDrafts={[...sessions.current.values()].some((session) => session.unsaved.size > 0)}
     />
   )
 }

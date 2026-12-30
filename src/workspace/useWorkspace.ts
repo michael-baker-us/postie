@@ -114,7 +114,7 @@ export function useWorkspace(
     session?.stacks,
   )
   function removeTabs(list: string[], deleting = false) {
-    if (!deleting && list.some((id) => drafts[id]))
+    if (!deleting && list.some((id) => tabs.unsaved.has(id)))
       changes.record({ label: 'discard changes', discarded: list })
     const keep = (id: string) => !list.includes(id)
     const pinned = filterTabs(tabState.pinned, keep)
@@ -147,14 +147,14 @@ export function useWorkspace(
     setWs(updated)
   }
   useEffect(() => {
-    if (!inactiveDrafts && !Object.keys(drafts).length) return
+    if (!inactiveDrafts && !tabs.unsaved.size) return
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault()
       e.returnValue = true
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [drafts, inactiveDrafts])
+  }, [tabs.unsaved.size, inactiveDrafts])
   useEffect(() => {
     document.title = [entry?.name, workspaceName, 'Postie'].filter(Boolean).join(' • ')
   }, [entry?.name, workspaceName])

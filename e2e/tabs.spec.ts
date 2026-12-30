@@ -1,6 +1,38 @@
 import { visibleBox } from './bounds'
+import { choose } from './dropdown'
 import { test, expect } from './test'
 import { products, create, orders, rightClick, tab, groupTab } from './tabs'
+
+test('new requests only show the unsaved dot and close prompt while edited', async ({ page }) => {
+  await page.goto('/')
+  const scratch = tab(page, 'Untitled Request')
+  const dot = scratch.locator('.dirty')
+  const close = page.getByLabel('Close Untitled Request')
+  const dialog = page.getByRole('dialog')
+  const url = page.getByLabel('Request URL')
+  await page.getByLabel('New request', { exact: true }).click()
+  await expect(scratch).toBeVisible()
+  await expect(dot).toHaveCount(0)
+  await close.click()
+  await expect(scratch).toHaveCount(0)
+  await expect(dialog).toHaveCount(0)
+
+  await page.keyboard.press('ControlOrMeta+n')
+  await expect(url).toHaveValue('')
+  await url.fill('https://example.test/items')
+  await expect(dot).toBeVisible()
+  await close.click()
+  await expect(dialog).toContainText('Discard changes to Untitled Request')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(url).toHaveValue('https://example.test/items')
+  await url.clear()
+  await expect(dot).toHaveCount(0)
+  await choose(page.getByLabel('HTTP method'), 'POST')
+  await expect(dot).toBeVisible()
+  await scratch.click({ button: 'middle' })
+  await dialog.getByRole('button', { name: 'Discard' }).click()
+  await expect(scratch).toHaveCount(0)
+})
 
 test('dragging open tabs in either direction preserves selection, response and local order', async ({
   page,
@@ -77,7 +109,46 @@ test('dragging near the edge scrolls an overflowing tab strip', async ({ page })
   await page.mouse.up()
   await expect(tabs.last()).toContainText(products)
   await expect(row.locator('.current')).toContainText('Untitled Request')
-  await expect(row.locator('.dirty')).toHaveCount(3)
+  await expect(row.locator('.dirty')).toHaveCount(0)
+})
+
+test('a crowded tab strip makes room before scrolling and restores the buttons when tabs fit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 850 })
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  const strip = page.locator('.tabstrip')
+  const row = strip.locator('.openTabs')
+  const settings = strip.getByRole('button', { name: 'Tab settings' })
+  const share = strip.getByRole('button', { name: 'Share tabs across rail sections' })
+  const overflow = () => row.evaluate((el) => el.scrollWidth - el.clientWidth)
+  await expect(share).toBeVisible()
+  for (let i = 0; i < 3; i++) await strip.getByLabel('New request', { exact: true }).click()
+  await expect(settings).toBeVisible()
+  await expect(share).toBeHidden()
+  await expect.poll(overflow).toBeGreaterThan(0)
+  await expect(row.locator('.current')).toBeInViewport({ ratio: 1 })
+  // At this width the tabs fit with one button, but two would force scrolling.
+  const snug = 1440 + (await overflow()) + 8
+  await page.setViewportSize({ width: snug, height: 850 })
+  await expect.poll(overflow).toBe(0)
+  await expect(settings).toBeVisible()
+  await page.setViewportSize({ width: snug + 50, height: 850 })
+  await expect(share).toBeVisible()
+  await page.setViewportSize({ width: snug, height: 850 })
+  await settings.click()
+  const menu = page.getByRole('dialog', { name: 'Tab settings' })
+  await menu.getByLabel('Group tabs by collection').click()
+  await expect(menu.getByLabel('Group tabs by folder')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(share).toBeFocused()
+  await strip.getByLabel('Group tabs by folder').click()
+  await strip.getByLabel('Restore custom tab groups').click()
+  await expect(settings).toBeVisible()
+  await tab(page, create).click({ button: 'middle' })
+  await expect(share).toBeVisible()
+  await expect(settings).toBeHidden()
 })
 
 test('requests share the active editor tab but keep separate bodies and drafts', async ({ page }) => {
@@ -175,6 +246,7 @@ test('Close all tabs includes unsaved requests in collapsed groups and cancels w
   await page.getByLabel('Value 2', { exact: true }).fill('17')
   const group = await groupTab(page, products, 'Catalog')
   await group.click()
+  await page.getByLabel('New request', { exact: true }).click()
   await page.getByLabel('New request', { exact: true }).click()
   const url = page.getByLabel('Request URL')
   await url.fill('http://localhost/unsaved')

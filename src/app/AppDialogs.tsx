@@ -1,5 +1,6 @@
 import { ArrowDownToLine, Box, Check, ChevronsDownUp, Folder, Globe, Layers, Plus } from 'lucide-react'
 import { CodeSnippet } from '../editor/CodeSnippet'
+import { SplitControls } from '../editor/SplitControls'
 import { isDemo } from '../api'
 import type { Requests } from '../editor/useRequests'
 import { cmd } from '../ui/ControlTooltip'
@@ -40,6 +41,7 @@ const labels: Record<string, string> = {
   local: 'Local workspaces',
   env: 'Select environment',
   tabSettings: 'Tab settings',
+  paneLayout: 'Pane layout',
   peek: 'Environment variables',
   close: 'Unsaved changes',
 }
@@ -119,10 +121,20 @@ function DialogContent({
       </div>
     )
   switch (dialog) {
+    case 'paneLayout':
+      return (
+        <SplitControls
+          location="menu"
+          layout={settings.layout}
+          manual={settings.manual}
+          toggleLayout={settings.toggleLayout}
+        />
+      )
     case 'tabSettings':
       return (
         <div className="choices">
           <TabControls location="menu" navigation={navigation} tabs={workspace.tabs} />
+          <KeepTabsOption mode={tabBehavior} shortcut />
         </div>
       )
     case 'specImport':

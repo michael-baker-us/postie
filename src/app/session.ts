@@ -8,6 +8,7 @@ import type { ChangeStacks } from '../workspace/changeHistory'
 export type Session = {
   ws: Workspace
   drafts: Record<string, Entry>
+  unsaved: ReadonlySet<string>
   tabs: TabState
   tools: ToolTabs
   active: string

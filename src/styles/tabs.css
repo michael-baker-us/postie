@@ -197,33 +197,25 @@ aside .previewName {
   gap: 2px;
 }
 .tabControls {
-  margin-right: 6px;
+  /* Give the tabs their natural width first, reserving one button. The
+     children can then switch layouts without changing the measured space. */
+  container: tab-controls / inline-size;
+  flex: 1 0 28px;
+  justify-content: flex-end;
+  margin-inline: 5px 6px;
 }
-.tabControls .splitTip {
-  top: calc(100% + 9px);
-  bottom: auto;
-  right: 0;
-  left: auto;
-  transform: none;
-  text-align: left;
-  width: max-content;
-  max-width: 260px;
-}
-.tabControls .splitTip::after {
-  top: -5px;
-  bottom: auto;
-  left: calc(100% - 14px);
-  transform: translateX(-50%) rotate(225deg);
-}
-.tabControls > button {
+.tabControls:has(> button) > div {
   display: none;
 }
-@container workspace (width < 790px) {
-  .tabControls:has(> button) > div {
-    display: none;
-  }
-  .tabControls > button {
-    display: inline-flex;
+@container workspace (width >= 790px) {
+  /* Two 28px buttons and their 2px gap. */
+  @container tab-controls (width >= 58px) {
+    .tabstrip:not([data-keep-tab-menu]) .tabControls > div {
+      display: flex;
+    }
+    .tabstrip:not([data-keep-tab-menu]) .tabControls > button {
+      display: none;
+    }
   }
 }
 .environment {

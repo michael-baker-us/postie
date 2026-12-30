@@ -27,6 +27,7 @@ test('Import reads a multiline cURL request into an unsent draft', async ({ page
   await expect(dialog).toHaveCount(0)
   await expect(page.getByLabel('HTTP method')).toHaveText('GET')
   await expect(page.getByLabel('Request URL')).toHaveValue(petstore)
+  await expect(page.locator('.filetab.current .dirty')).toBeVisible()
   const request = page.locator('.request')
   const key = request.getByLabel('Key 1', { exact: true })
   const value = request.getByLabel('Value 1', { exact: true })

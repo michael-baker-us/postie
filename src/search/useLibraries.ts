@@ -121,8 +121,7 @@ export function useLibraries(
             const saved: Workspace = await api('load', { workspaceId: id, search: true })
             const session = sessions.get(id)
             const same = session?.ws.revision === saved.revision
-            const retained =
-              session && (same || Object.keys(session.drafts).length) ? session : undefined
+            const retained = session && (same || session.unsaved.size) ? session : undefined
             const space = retained ? { ...retained.ws, workspaceName: name } : saved
             add(workspaceDocuments(space, browserData(space, retained)))
             if (active) await Promise.all([profiles(space), specs(space)])

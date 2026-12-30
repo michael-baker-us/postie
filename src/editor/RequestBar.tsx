@@ -8,6 +8,7 @@ import {
   Globe,
   Layers,
   Play,
+  PanelsTopLeft,
   Save,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -16,6 +17,8 @@ import { mod } from '../ui/ControlTooltip'
 import { Dropdown } from '../ui/Dropdown'
 import type { Trigger } from '../ui/Popover'
 import { isCurl } from './curl'
+import { SplitControls } from './SplitControls'
+import type { AppSettings } from '../app/useSettings'
 import type { EditProps, UpdateRequest } from './editorTypes'
 import { VariableInput } from './VariableInput'
 
@@ -26,6 +29,7 @@ export type BarProps = EditProps & {
   send: (download?: boolean) => void
   busy: boolean
   code: Trigger
+  layoutMenu: Trigger
   runner: () => void
   open: (id: string) => void
   pasteCurl: (text: string) => void
@@ -39,12 +43,18 @@ export function RequestBar({
   send,
   busy,
   code,
+  layoutMenu,
+  split,
   runner,
   open,
   pasteCurl,
   params,
   update,
-}: BarProps & { params: Row[]; update: UpdateRequest }) {
+}: BarProps & {
+  params: Row[]
+  update: UpdateRequest
+  split: Pick<AppSettings, 'layout' | 'manual' | 'toggleLayout'>
+}) {
   const req = entry.request
   const [renaming, setRenaming] = useState(false)
   const [menu, setMenu] = useState('')
@@ -61,9 +71,14 @@ export function RequestBar({
           <Box />
         )}
         <div className="crumbs">
-          {parents.map((n) => (
-            <button key={n.id} onClick={() => open(n.id)}>
-              {n.name}
+          {parents.map((n, index) => (
+            <button key={n.id} aria-label={n.name} data-tip="" onClick={() => open(n.id)}>
+              {index ? (
+                <Folder className="parentIcon" size={14} />
+              ) : (
+                <Box className="parentIcon" size={14} />
+              )}
+              <span>{n.name}</span>
               <ChevronRight size={13} />
             </button>
           ))}
@@ -93,7 +108,6 @@ export function RequestBar({
             </strong>
           )}
         </div>
-        <span className="spacer" />
         <div className="split">
           <button data-tip="Save" aria-keyshortcuts={mod + '+S'} onClick={() => save(false)}>
             <Save />
@@ -120,6 +134,15 @@ export function RequestBar({
         {req ? (
           <>
             <div className="vr" />
+            <SplitControls
+              layout={split.layout}
+              manual={split.manual}
+              toggleLayout={split.toggleLayout}
+              location="header"
+            />
+            <button className="paneLayoutMenu" data-tip="" aria-label="Pane layout" {...layoutMenu}>
+              <PanelsTopLeft size={16} />
+            </button>
             <button data-tip="" aria-label="Generate code" {...code}>
               <CodeXml size={19} />
             </button>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { isDemo } from '../api'
-import { newRequest, type Entry } from '../model'
+import type { Entry } from '../model'
 import { CaptureForm } from '../capture/Capture'
 import { useCapture } from '../capture/useCapture'
 import { Editor } from '../editor/Editor'
@@ -49,16 +49,8 @@ export function App(props: AppProps) {
   }
 
   const settings = useSettings()
-  const {
-    theme,
-    appSize,
-    autocomplete,
-    layout,
-    consoleOpen,
-    showConsole,
-    consoleHeight,
-    setConsoleHeight,
-  } = settings
+  const { theme, appSize, autocomplete, consoleOpen, showConsole, consoleHeight, setConsoleHeight } =
+    settings
   const workspace = useWorkspace(props, close, message)
   const {
     ws,
@@ -110,7 +102,7 @@ export function App(props: AppProps) {
     try {
       const request = parseCurl(text)
       // Reuse a fresh scratch tab without overwriting existing requests or edits.
-      if (entry && !workspace.savedEntry && sameEntry(entry, { ...newRequest(), id: entry.id }))
+      if (entry && !workspace.savedEntry && !tabs.unsaved.has(entry.id))
         edit({ ...request, id: entry.id })
       else action('scratch', request)
     } catch (e) {
@@ -124,6 +116,7 @@ export function App(props: AppProps) {
       {
         ws,
         drafts,
+        unsaved: tabs.unsaved,
         tabs: tabs.tabState,
         tools: tabs.tools,
         active: tabs.activeCollection,
@@ -201,7 +194,7 @@ export function App(props: AppProps) {
           specs={specs}
           current={active}
           tabs={shownTabs}
-          unsaved={new Set(Object.keys(drafts))}
+          unsaved={tabs.unsaved}
           roots={section === 'Environments' ? ws.environments : ws.collections}
           open={openFromSidebar}
           openHistory={tabs.openHistory}
@@ -234,7 +227,8 @@ export function App(props: AppProps) {
                   key={active}
                   searchTarget={search.target}
                   requestView={requestView}
-                  layout={layout}
+                  controls={settings}
+                  layoutMenu={popup('paneLayout')}
                   entry={entry}
                   savedParams={info?.node.params}
                   pasteCurl={pasteCurl}

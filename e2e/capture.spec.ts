@@ -237,7 +237,7 @@ test('capture docks beside the response and keeps filters on narrow layouts', as
   await expect(dialog.getByLabel('Filter by type')).toHaveText('Numbers')
   await dialog.getByLabel('Close capture panel').click()
   await expect(response.getByText('200 OK')).toBeVisible()
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   await response.getByLabel('Search response').click()
   await response.getByLabel('Find in response').fill('id')
   await expect(response.getByRole('search')).toContainText('1 of 5')
@@ -292,7 +292,7 @@ test('capture follows another JSON line and restores the side-by-side response o
   page,
 }) => {
   await page.goto('/')
-  await page.getByLabel('Switch to side-by-side view').click()
+  await page.locator('footer').getByLabel('Switch to side-by-side view').click()
   const response = page.locator('.response')
   const open = response.getByRole('button', { name: 'Capture value' })
   const scroller = response.locator('.cm-scroller')

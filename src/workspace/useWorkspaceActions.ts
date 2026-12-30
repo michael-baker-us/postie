@@ -50,7 +50,7 @@ export function useWorkspaceActions(
   const [initialParent, setInitialParent] = useState('')
   function closeTab(node: Entry) {
     if (!runner.guard([node.id])) return
-    if (drafts[node.id] || runner.views[node.id]?.dirty) action('close', node)
+    if (workspace.tabs.unsaved.has(node.id) || runner.views[node.id]?.dirty) action('close', node)
     else removeTabs([node.id])
   }
   const action: Action = (kind, node) => {

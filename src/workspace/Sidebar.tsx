@@ -30,6 +30,7 @@ import type { Trigger } from '../ui/Popover'
 import { CollectionFilters, filterTree, tabStatuses, type TabStatus } from './CollectionFilters'
 import { useTreeDrag, type TreeDrop } from './treeDrag'
 import { TreeMenu, type TreeMenuTarget } from './TreeMenu'
+import { CollectionViewButton } from './SidebarControls'
 import { sidebarScale, sidebarWidth, type SidebarState } from './useSidebar'
 
 function SidebarHandle({ navigation }: { navigation: SidebarState }) {
@@ -326,6 +327,7 @@ export function Sidebar({
         <div className="sideTitle">
           <strong>{inRunner ? 'Configurations' : section}</strong>
           <div className="spacer" />
+          {collections && <CollectionViewButton navigation={navigation} />}
           {inSpecs ? (
             <>
               <button data-tip="" aria-label="Refresh specs" onClick={specs.reload}>

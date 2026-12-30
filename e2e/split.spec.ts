@@ -7,7 +7,8 @@ for (const vertical of [false, true]) {
   test(direction + ' request caret collapses and restores the edited pane', async ({ page }) => {
     await page.goto('/')
     await page.locator('.filetab').getByText('Create product').click()
-    if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+    if (vertical)
+      await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
     const divider = page.getByRole('separator', { name: 'Resize request and response' })
     await divider.press(vertical ? 'ArrowLeft' : 'ArrowUp')
     const size = await divider.getAttribute('aria-valuenow')
@@ -36,7 +37,8 @@ for (const vertical of [false, true]) {
     async ({ page }) => {
       await page.goto('/')
       await expect(page.getByText('200 OK')).toBeVisible()
-      if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+      if (vertical)
+        await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
       const divider = page.getByRole('separator', { name: 'Resize request and response' })
       const panes = await visibleBox(page.locator('.panes'))
       const handle = await visibleBox(divider)
@@ -67,7 +69,8 @@ for (const vertical of [false, true]) {
   test(direction + ' split keeps a drag that starts on the second click', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText('200 OK')).toBeVisible()
-    if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+    if (vertical)
+      await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
     const divider = page.getByRole('separator', { name: 'Resize request and response' })
     await divider.click()
     const box = await visibleBox(divider)
@@ -87,10 +90,11 @@ for (const vertical of [false, true]) {
   test(direction + ' split button tracks the divider before release', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText('200 OK')).toBeVisible()
-    if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+    if (vertical)
+      await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
     const panes = await visibleBox(page.locator('.panes'))
     const handle = await visibleBox(page.getByRole('separator'))
-    const toggle = page.locator('.layoutButtons button').last()
+    const toggle = page.locator('footer .layoutButtons button').last()
     const tip = page.getByRole('tooltip')
     const iconWidth = async () => Number(await toggle.locator('rect').first().getAttribute('width'))
     const saved = () => page.evaluate(() => localStorage.getItem('postie.split'))
@@ -142,12 +146,13 @@ for (const vertical of [false, true]) {
   test(direction + ' split collapses both ways and restores from a labeled strip', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByText('200 OK')).toBeVisible()
-    if (vertical) await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+    if (vertical)
+      await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
     const host = page.locator('.panes')
     const divider = page.getByRole('separator', { name: 'Resize request and response' })
     const request = page.locator('.request')
     const response = page.locator('.response')
-    const even = page.getByRole('button', { name: 'Split evenly (50/50)' })
+    const even = page.locator('footer').getByRole('button', { name: 'Split evenly (50/50)' })
     const dimension = vertical ? 'width' : 'height'
     const extent = async (locator: Locator) => (await visibleBox(locator))[dimension]
     const rect = await visibleBox(host)
@@ -156,7 +161,7 @@ for (const vertical of [false, true]) {
       await expect(strip).toBeHidden()
       await expect(divider).toHaveAttribute('aria-valuenow', '50')
       const name = 'Restore custom split (' + percent + '/' + (100 - percent) + ')'
-      const toggle = page.locator('.splitToggle button')
+      const toggle = page.locator('footer .splitToggle button')
       await expect(toggle).toHaveAccessibleName(name)
       await toggle.click()
       await expect(strip).toBeVisible()
@@ -215,7 +220,7 @@ for (const vertical of [false, true]) {
     expect(await extent(request)).toBeCloseTo(await extent(response), 0)
     await page.reload()
     await page.locator('.filetab').getByText('Create product').click()
-    await page.getByRole('button', { name: 'Restore custom split (100/0)' }).click()
+    await page.locator('footer').getByRole('button', { name: 'Restore custom split (100/0)' }).click()
     await expect(responseStrip).toBeVisible()
     await responseStrip.click()
     expect(await extent(request)).toBeCloseTo(resized, 0)
@@ -223,7 +228,10 @@ for (const vertical of [false, true]) {
     const adjusted = await extent(request)
     expect(adjusted).toBeLessThan(resized)
     await even.click()
-    await page.getByRole('button', { name: /^Restore custom split/ }).click()
+    await page
+      .locator('footer')
+      .getByRole('button', { name: /^Restore custom split/ })
+      .click()
     expect(await extent(request)).toBeCloseTo(adjusted, 0)
     await expect(divider).toHaveAttribute('aria-orientation', direction)
   })
@@ -234,10 +242,10 @@ test('a collapsed split can be restored from 50/50 across layouts with no prior 
 }) => {
   await page.goto('/')
   const divider = page.getByRole('separator')
-  const toggle = page.locator('.splitToggle button')
+  const toggle = page.locator('footer .splitToggle button')
   await divider.press('End')
   await toggle.click()
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   await expect(toggle).toHaveAccessibleName('Restore custom split (100/0)')
   await toggle.click()
   await expect(page.getByLabel('Expand response')).toBeVisible()
@@ -257,8 +265,8 @@ test('switching layouts keeps the live ratio, collapsed pane and last custom spl
   await page.goto('/')
   await expect(page.getByText('200 OK')).toBeVisible()
   const divider = page.getByRole('separator', { name: 'Resize request and response' })
-  const horizontal = page.getByRole('button', { name: 'Switch to stacked view' })
-  const vertical = page.getByRole('button', { name: 'Switch to side-by-side view' })
+  const horizontal = page.locator('footer').getByRole('button', { name: 'Switch to stacked view' })
+  const vertical = page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' })
   const ratio = async () => {
     const dimension =
       (await divider.getAttribute('aria-orientation')) === 'vertical' ? 'width' : 'height'
@@ -276,11 +284,14 @@ test('switching layouts keeps the live ratio, collapsed pane and last custom spl
   expect(custom).toBeGreaterThan(initial)
   await horizontal.click()
   expect(await ratio()).toBeCloseTo(custom, 2)
-  await page.getByRole('button', { name: 'Split evenly (50/50)' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Split evenly (50/50)' }).click()
   await vertical.click()
   expect(await ratio()).toBeCloseTo(50, 2)
   await page.reload()
-  await page.getByRole('button', { name: /^Restore custom split/ }).click()
+  await page
+    .locator('footer')
+    .getByRole('button', { name: /^Restore custom split/ })
+    .click()
   expect(await ratio()).toBeCloseTo(custom, 2)
 
   await divider.press('Home')
@@ -318,6 +329,6 @@ test('the active legacy split carries over when switching in Settings', async ({
   await page.keyboard.press('Escape')
   await expect(divider).toHaveAttribute('aria-orientation', 'horizontal')
   await expect(divider).toHaveAttribute('aria-valuenow', '50')
-  await page.getByRole('button', { name: 'Restore custom split (63/37)' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Restore custom split (63/37)' }).click()
   await expect(divider).toHaveAttribute('aria-valuenow', '63')
 })

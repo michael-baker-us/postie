@@ -1,5 +1,6 @@
 import { useRef } from 'react'
-import { BookmarkPlus, Pencil, Trash2 } from 'lucide-react'
+import { BookmarkPlus, Pencil, SquareTerminal, Trash2 } from 'lucide-react'
+import { footerShortcuts } from '../app/footerShortcuts'
 import { describeConditions, sourceName } from '../capture/captureFields'
 import type { Capture } from '../model'
 import { SnippetPicker } from './snippets/SnippetPicker'
@@ -12,10 +13,14 @@ export function Scripts({
   entry,
   change,
   capture,
+  consoleOpen,
+  toggleConsole,
   kind,
   setKind,
 }: EditProps & {
   capture?: (rule?: Capture) => void
+  consoleOpen: boolean
+  toggleConsole: () => void
   kind: ScriptKind
   setKind: (kind: ScriptKind) => void
 }) {
@@ -44,6 +49,17 @@ export function Scripts({
           </button>
         ))}
         <SnippetPicker key={kind} kind={kind} add={(script) => append.current!(script)} />
+        <button
+          className="scriptConsole"
+          data-tip={consoleOpen ? 'Hide console' : 'Show console'}
+          aria-label="Console"
+          aria-expanded={consoleOpen}
+          aria-keyshortcuts={footerShortcuts.console.aria}
+          onClick={toggleConsole}
+        >
+          <SquareTerminal size={16} />
+          <span>Console</span>
+        </button>
       </div>
       <div className="scriptContent">
         {kind === 'test' && entry.request && (

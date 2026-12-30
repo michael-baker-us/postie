@@ -102,10 +102,19 @@ export function SidebarButton({
   )
 }
 
-export function KeepTabsOption({ mode, dismiss }: { mode: TabBehavior; dismiss?: () => void }) {
+export function KeepTabsOption({
+  mode,
+  dismiss,
+  shortcut,
+}: {
+  mode: TabBehavior
+  dismiss?: () => void
+  shortcut?: boolean
+}) {
   return (
     <button
       aria-pressed={mode.keepTabsOpen}
+      aria-keyshortcuts={shortcut ? footerShortcuts.preview.aria : undefined}
       onClick={() => {
         mode.toggle()
         dismiss?.()
@@ -113,7 +122,11 @@ export function KeepTabsOption({ mode, dismiss }: { mode: TabBehavior; dismiss?:
     >
       <AppWindow size={16} />
       Keep tabs open
-      {mode.keepTabsOpen && <Check size={14} className="blue" aria-hidden="true" />}
+      {shortcut ? (
+        <ShortcutKey action="preview" />
+      ) : (
+        mode.keepTabsOpen && <Check size={14} className="blue" aria-hidden="true" />
+      )}
     </button>
   )
 }
@@ -183,35 +196,41 @@ function useControlHints(location: Location, id: string) {
   return { hint, hints }
 }
 
-export function SidebarControls({ navigation, tabs }: ControlProps) {
-  const {
-    sidebar,
-    section,
-    collectionView,
-    filteringCollections: filtered,
-    changeCollectionView: change,
-  } = navigation
-  const view = sidebar && section === 'Collections' ? collectionView : undefined
-  const behavior = sidebar ? tabs.tabBehavior : undefined
-  const { hint, hints } = useControlHints('footer', 'sidebar-view-tip')
-  const { name, action, next, Icon } = collectionViews[view ?? 'manual']
+export function CollectionViewButton({
+  navigation,
+  footer = false,
+}: {
+  navigation: ControlProps['navigation']
+  footer?: boolean
+}) {
+  const { collectionView, filteringCollections: filtered, changeCollectionView } = navigation
+  const id = footer ? 'footer-tree-tip' : 'sidebar-tree-tip'
+  const { hint, hints } = useControlHints(footer ? 'footer' : 'strip', id)
+  const { name, action, next, Icon } = collectionViews[collectionView]
   const label = filtered ? 'Clear filter and ' + action.toLowerCase() : action
   return (
-    <div className="sidebarControls" role="group" aria-label="Sidebar settings">
-      {view && (
-        <div className="collectionView">
-          <button aria-label={label} {...hints('view', () => change(next))}>
-            <Icon size={16} />
-          </button>
-          {hint === 'view' && (
-            <div className="splitTip" id="sidebar-view-tip" role="tooltip">
-              <strong>{filtered ? 'Filtered results' : name}</strong>
-              <ShortcutKey action="view" />
-              <div aria-hidden="true">{label}</div>
-            </div>
-          )}
+    <div className="collectionView">
+      <button aria-label={label} {...hints('view', () => changeCollectionView(next))}>
+        <Icon size={16} />
+      </button>
+      {hint === 'view' && (
+        <div className="splitTip" id={id} role="tooltip">
+          <strong>{filtered ? 'Filtered results' : name}</strong>
+          <ShortcutKey action="view" />
+          <div aria-hidden="true">{label}</div>
         </div>
       )}
+    </div>
+  )
+}
+
+export function SidebarControls({ navigation, tabs }: ControlProps) {
+  const { sidebar, section } = navigation
+  const behavior = sidebar ? tabs.tabBehavior : undefined
+  const { hint, hints } = useControlHints('footer', 'sidebar-view-tip')
+  return (
+    <div className="sidebarControls" role="group" aria-label="Sidebar settings">
+      {sidebar && section === 'Collections' && <CollectionViewButton navigation={navigation} footer />}
       {behavior && (
         <div className="previewToggle">
           <button

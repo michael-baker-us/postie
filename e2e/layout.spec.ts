@@ -138,7 +138,7 @@ test('one orientation button mirrors the current layout and explains the next ac
   page,
 }) => {
   await page.goto('/')
-  const group = page.getByRole('group', { name: 'Request and response layout' })
+  const group = page.locator('footer').getByRole('group', { name: 'Request and response layout' })
   const buttons = group.getByRole('button')
   const orientation = buttons.first()
   const tip = group.getByRole('tooltip')
@@ -176,7 +176,7 @@ test('layout switches, resizes, collapses, and persists across reloads', async (
   const divider = page.getByRole('separator', { name: 'Resize request and response' })
   await expect(divider).toHaveAttribute('aria-orientation', 'horizontal')
   expect((await visibleBox(req)).y).toBeLessThan((await visibleBox(res)).y)
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   await expect(divider).toHaveAttribute('aria-orientation', 'vertical')
   expect((await visibleBox(req)).x).toBeLessThan((await visibleBox(res)).x)
   expect((await visibleBox(req)).y).toEqual((await visibleBox(res)).y)
@@ -200,7 +200,7 @@ test('layout switches, resizes, collapses, and persists across reloads', async (
   const tabs = page.locator('.reqTabs')
   expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
   await page.screenshot({ path: 'test-results/side-small.png' })
-  await page.getByRole('button', { name: 'Switch to stacked view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to stacked view' }).click()
   await expect(divider).toHaveAttribute('aria-orientation', 'horizontal')
   const h = (await visibleBox(req)).height
   await divider.press('ArrowDown')
@@ -212,7 +212,7 @@ test('side-by-side tabs stay level when response details wrap and either pane ge
 }) => {
   await page.goto('/')
   await expect(page.getByText('200 OK')).toBeVisible()
-  await page.getByRole('button', { name: 'Switch to side-by-side view' }).click()
+  await page.locator('footer').getByRole('button', { name: 'Switch to side-by-side view' }).click()
   const request = page.locator('.reqTabs')
   const response = page.locator('.responsebar')
   const metrics = page.locator('.metrics')

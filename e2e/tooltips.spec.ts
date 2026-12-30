@@ -77,7 +77,7 @@ test('hover hints wait half a second and cancel when leaving or pressing Escape'
   await page.goto('/')
   const settings = page.locator('header').getByLabel('Settings')
   const sidebar = page.locator('footer').getByLabel('Collapse sidebar')
-  const split = page.locator('.splitToggle')
+  const split = page.locator('footer .splitToggle')
   const tip = page.getByRole('tooltip')
   await expect(settings).toBeVisible()
   await page.clock.pauseAt(start + 60000)

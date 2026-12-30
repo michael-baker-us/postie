@@ -43,8 +43,8 @@ export function useShortcuts(
         input?.select()
         return
       }
-      if (dialog === 'tabSettings' && e.altKey) {
-        const menu = document.getElementById('popup-tabSettings')
+      if ((dialog === 'tabSettings' || dialog === 'paneLayout') && e.altKey) {
+        const menu = document.getElementById('popup-' + dialog)
         if (menu) runFooterShortcut(e, menu)
         return
       }

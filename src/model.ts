@@ -124,8 +124,8 @@ export function selected(node: Entry, ids: Set<string> | null, drafts: Record<st
       .filter((child) => !ids || (child.item ? child.item.length : ids.has(child.id))),
   }
 }
-export const newRequest = (name = 'Untitled Request'): Entry => ({
-  id: crypto.randomUUID(),
+export const newRequest = (name = 'Untitled Request', id: string = crypto.randomUUID()): Entry => ({
+  id,
   name,
   request: { method: 'GET', url: '', header: [] },
 })

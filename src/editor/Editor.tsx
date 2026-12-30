@@ -3,6 +3,7 @@ import type { Destination } from '../search/query'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { parseUrl, urlWithParams, type Capture } from '../model'
 import type { Trigger } from '../ui/Popover'
+import type { AppSettings } from '../app/useSettings'
 import { Authorization } from './Authorization'
 import { BodyEditor } from './BodyEditor'
 import { contentType } from './contentType'
@@ -10,7 +11,7 @@ import { requestTabs, type RequestView, type UpdateRequest } from './editorTypes
 import { RequestBar, type BarProps } from './RequestBar'
 import { Rows } from './Rows'
 import { Scripts } from './Scripts'
-import { PaneTabs, SplitView, type Layout } from './SplitView'
+import { PaneTabs, SplitView } from './SplitView'
 
 export function Editor({
   searchTarget,
@@ -18,7 +19,7 @@ export function Editor({
   settings,
   children,
   requestView,
-  layout,
+  controls,
   capture,
   ...bar
 }: BarProps & {
@@ -28,8 +29,9 @@ export function Editor({
   children?: ReactNode
   requestView: readonly [RequestView, (view: RequestView) => void]
   capture?: (rule?: Capture) => void
-  layout: Layout
+  controls: Pick<AppSettings, 'layout' | 'manual' | 'toggleLayout' | 'consoleOpen' | 'showConsole'>
 }) {
+  const { layout, consoleOpen, showConsole } = controls
   const { entry, change, parents, open } = bar
   const req = entry.request
   const localView = useState<RequestView>({
@@ -67,7 +69,7 @@ export function Editor({
   const auth = req ? req.auth : entry.auth
   return (
     <div className="editor">
-      <RequestBar {...bar} params={params} update={update} />
+      <RequestBar {...bar} params={params} update={update} split={controls} />
       <SplitView layout={layout} response={req ? children : undefined}>
         <PaneTabs request>
           {tabs.map((name) => (
@@ -162,6 +164,8 @@ export function Editor({
           {tab === 'Scripts' && (
             <Scripts
               entry={entry}
+              consoleOpen={consoleOpen}
+              toggleConsole={() => showConsole(!consoleOpen)}
               change={change}
               capture={capture}
               kind={view.script}

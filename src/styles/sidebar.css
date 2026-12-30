@@ -85,6 +85,10 @@ aside {
 .sideTitle strong {
   font-size: 14px;
 }
+.sideTitle .collectionView {
+  position: relative;
+  display: flex;
+}
 .sideTitle button {
   padding: 5px;
 }

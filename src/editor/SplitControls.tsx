@@ -24,18 +24,25 @@ export function SplitControls({
   layout,
   manual,
   toggleLayout,
+  location = 'footer',
 }: {
   layout: Layout
   manual?: ManualSplit
   toggleLayout: () => void
+  location?: 'footer' | 'header' | 'menu'
 }) {
   const { direction, change } = layout
+  const footer = location === 'footer'
+  const menu = location === 'menu'
+  const orientationId = footer ? 'split-orientation' : 'header-orientation'
+  const ratioId = footer ? 'split-ratio' : 'header-ratio'
   const [{ drag }, setPreview] = useState<SplitPreview>({})
-  useImperativeHandle(layout.preview, () => setPreview, [])
+  // Only the footer displays the live preview while the divider is moving.
+  useImperativeHandle(footer ? layout.preview : null, () => setPreview, [])
   const { hint, triggers } = useFooterTooltip()
   const [clicked, setClicked] = useState<Control>()
   const timer = useRef<number | undefined>(undefined)
-  const tip = drag ? 'ratio' : (hint ?? clicked)
+  const tip = menu ? undefined : drag ? 'ratio' : (hint ?? clicked)
   const showTip = !!tip
   useEffect(() => {
     if (!showTip) return
@@ -64,43 +71,49 @@ export function SplitControls({
   }
   return (
     <div
-      className="layoutButtons"
+      className={menu ? 'choices' : 'layoutButtons'}
       role="group"
       aria-label="Request and response layout"
       onBlur={() => setClicked(undefined)}
     >
-      <div className="orientationToggle" {...triggers('orientation')}>
+      <div className="orientationToggle" {...(!menu && triggers('orientation'))}>
         <button
           aria-label={orientationLabel}
-          data-footer="orientation"
+          data-footer={footer ? 'orientation' : undefined}
           aria-keyshortcuts={footerShortcuts.orientation.aria}
-          aria-describedby={tip === 'orientation' ? 'split-orientation' : undefined}
+          aria-describedby={tip === 'orientation' ? orientationId : undefined}
           onClick={() => {
             toggleLayout()
-            feedback('orientation')
+            if (!menu) feedback('orientation')
           }}
         >
           {vertical ? <Columns2 size={16} /> : <Rows2 size={16} />}
+          {menu && (
+            <>
+              <span>{orientationLabel}</span>
+              <ShortcutKey action="orientation" />
+            </>
+          )}
         </button>
         {tip === 'orientation' && (
-          <div role="tooltip" id="split-orientation" className="splitTip">
+          <div role="tooltip" id={orientationId} className="splitTip">
             <strong>{vertical ? 'Vertical split' : 'Horizontal split'}</strong>
             <ShortcutKey action="orientation" />
             <div aria-hidden="true">{orientationLabel}</div>
           </div>
         )}
       </div>
-      <div className="splitToggle" {...triggers('ratio')}>
+      <div className="splitToggle" {...(!menu && triggers('ratio'))}>
         <button
           className={drag ? 'resizing' : undefined}
           aria-label={label}
-          data-footer="ratio"
+          data-footer={footer ? 'ratio' : undefined}
           aria-keyshortcuts={footerShortcuts.ratio.aria}
-          aria-describedby={tip === 'ratio' ? 'split-ratio' : undefined}
+          aria-describedby={tip === 'ratio' ? ratioId : undefined}
           disabled={disabled}
           onClick={() => {
             change(next)
-            feedback('ratio')
+            if (!menu) feedback('ratio')
           }}
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
@@ -109,9 +122,20 @@ export function SplitControls({
               <rect x={3 + width} y="2" width={12 - width} height="12" rx="1.25" />
             </g>
           </svg>
+          {menu && (
+            <>
+              <span>
+                {label}
+                <small>
+                  Request {rounded}% · Response {100 - rounded}%
+                </small>
+              </span>
+              <ShortcutKey action="ratio" />
+            </>
+          )}
         </button>
         {tip === 'ratio' && (
-          <div role="tooltip" id="split-ratio" className="splitTip">
+          <div role="tooltip" id={ratioId} className="splitTip">
             <div className="splitRatio">
               <span>
                 Request <strong>{rounded}%</strong>

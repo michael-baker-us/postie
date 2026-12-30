@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Session } from '../app/session'
-import type { Entry, Info } from '../model'
+import { newRequest, type Entry, type Info } from '../model'
 import { read, useLocal, useStoredState } from '../preferences'
+import { sameEntry } from '../workspace/drafts'
 import type { TabBehavior } from '../workspace/SidebarControls'
 import { useToolTabs, type ToolTab } from './toolTabs'
 import { combineTabs, openIds, railTabs, type EditorRail } from './railTabs'
@@ -39,6 +40,15 @@ export function useTabs(
     session?.historyEntries ?? {},
   )
   const byId = useMemo(() => new Map(items.map((item) => [item.node.id, item])), [items])
+  // A scratch tab lives in drafts even before it has edits. Saved and history
+  // entries already drop their draft when they match their own original.
+  const unsaved = useMemo(() => {
+    const ids = new Set<string>()
+    for (const [id, draft] of Object.entries(drafts)) {
+      if (byId.has(id) || historyEntries[id] || !sameEntry(draft, newRequest(undefined, id))) ids.add(id)
+    }
+    return ids
+  }, [byId, drafts, historyEntries])
   const owner = useCallback(
     (id: string): EditorRail => {
       if (Object.hasOwn(tools, id)) return tools[id].kind
@@ -233,6 +243,7 @@ export function useTabs(
   }
   return {
     ids,
+    unsaved,
     counts,
     rail,
     tools,
