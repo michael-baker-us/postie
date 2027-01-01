@@ -81,7 +81,7 @@
     "istanbul-lib-report": "^3.0.1",
     "istanbul-reports": "^3.2.0",
     "prettier": "^3.10.3",
-    "typescript": "5.9",
+    "typescript": "7.1",
     "vite": "^7.3.8"
   },
   "overrides": {
