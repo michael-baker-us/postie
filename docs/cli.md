@@ -12,7 +12,20 @@ npx --offline postie validate
 npx --offline postie --help
 ```
 
-To install a standalone command, run `npm pack` in the checkout and install the resulting archive with `npm install --global ./postie-0.1.0.tgz`. Use the filename printed by npm. For a project-local install, use `npm install --save-dev ./postie-0.1.0.tgz` and run `npx postie` in that project. The archive includes the app, CLI, and request worker. Your local workspace stays out of the package.
+For a standalone installation, run `npm pack` in the checkout. Extract the resulting archive in an empty directory and restore the supplied lockfile before installing. Substitute the filename printed by npm. This example uses a POSIX shell.
+
+```sh
+mkdir postie-local
+tar -xzf postie-0.1.0.tgz -C postie-local
+cd postie-local/package
+cp build/package-lock.json .
+npm ci --omit=dev
+npx --offline postie --version
+```
+
+The archive includes the app, CLI and request worker. Your workspace stays on your machine. Use `npx --offline postie` in place of `postie` in the examples below, or create a `postie` symlink to the extracted `build/postie.js` in a directory on your PATH. Set `POSTIE_HOME` to a private directory outside the installation.
+
+**Installing the tarball globally or as a dependency can select older vulnerable transitive packages.** npm ignores overrides from dependencies. Prefer the locked installation above and read the [security notes](../SECURITY.md#dependency-review).
 
 After installation, check the version and browse the commands. Example output is abbreviated throughout this guide.
 

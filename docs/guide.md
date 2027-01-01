@@ -343,7 +343,7 @@ Type `{{` in the URL, a parameter, a header, or a request body. Keep typing to f
 
 The prompt marks environment, collection, and global entries with E, C, and G. A warning marks overridden definitions. Hover over a completed reference to see its scope and value. Secret values stay masked until you click the eye or hold Cmd or Ctrl. Red references are empty or unknown to the editor. Runner data and script-created values may only be available at execution time.
 
-Postie supports the collection SDK’s [dynamic variables](https://learning.postman.com/docs/tests-and-scripts/variables-list/). `{{$uuid}}` is a Postie alias for `{{$guid}}`. For example, a JSON body can use the following placeholders.
+Postie supports the collection SDK’s [dynamic variables](https://learning.postman.com/docs/tests-and-scripts/write-scripts/variables-list/). `{{$uuid}}` is a Postie alias for `{{$guid}}`. For example, a JSON body can use the following placeholders.
 
 ```json
 {
@@ -695,7 +695,7 @@ workspace/
     <configuration-id>.history.yaml
 ```
 
-Postie saves one YAML file per request. [Scripts](../workspace/collections/storefront-api/products/get-all-products.request.yaml) and [multiline bodies](../workspace/collections/storefront-api/products/create-product.request.yaml) stay readable in diffs. Quote strings like `"007"`, `"true"`, and `"{{baseUrl}}/products"` when editing by hand. Postie leaves unchanged files alone. Saving edits rewrites the affected files, so keep lasting notes in description fields.
+Postie saves one YAML file per request. [Scripts](https://github.com/michael-baker-us/postie/blob/main/workspace/collections/storefront-api/products/get-all-products.request.yaml) and [multiline bodies](https://github.com/michael-baker-us/postie/blob/main/workspace/collections/storefront-api/products/create-product.request.yaml) stay readable in diffs. Quote strings like `"007"`, `"true"`, and `"{{baseUrl}}/products"` when editing by hand. Postie leaves unchanged files alone. Saving edits rewrites the affected files, so keep lasting notes in description fields.
 
 **Upgrading a JSON workspace?** Start Postie once before using the CLI. Postie checks that each converted file reads back with the same data, writes the YAML files, then removes the old workspace JSON files. If both versions exist and disagree, reconcile them and restart. Commit the YAML additions and JSON deletions together. Postman v2 imports and Newman exports still use JSON.
 
@@ -722,7 +722,7 @@ Postie
 
 This version focuses on HTTP requests, text response viewing and file downloads. It does not include native desktop packaging, file uploads from request scripts, OAuth login flows, gRPC, WebSockets, or cloud integrations. Imported configurations outside the editable auth types use the runtime where supported. Scripts have a 5-second timeout by default. The CLI can override it with `--timeout-script`.
 
-Only execute collections you trust. In the app and native CLI, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The Newman CLI uses its own runtime, file access settings and timeouts. Use trusted iteration data and review the [known dependency advisories](../SECURITY.md#dependency-review) before using sensitive environments.
+Only execute collections you trust. In the app and native CLI, scripts run through the runtime’s sandbox in a separate Node process with restricted file access and can send requests to external and local services. This is not a security boundary for hostile code. The optional Newman CLI uses its own runtime, file access settings and timeouts. Use trusted iteration data and review the [known dependency advisories](../SECURITY.md#dependency-review) before using sensitive environments.
 
 ## Client comparison
 
@@ -735,6 +735,6 @@ Only execute collections you trust. In the app and native CLI, scripts run throu
 | Response variables | ✓ | ✓ | ✓ |
 | Collection runner | ✓ | ✓ | ✓ |
 | Collections without sign-in (app) | ✓ | [Sign-in required](https://learning.postman.com/docs/getting-started/basics/using-api-client/) | [✓](https://docs.usebruno.com/introduction/getting-started) |
-| Runner data files in the app | [CSV, JSON (free)](#runner-data-files) | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON (paid)](https://docs.usebruno.com/get-started/bruno-basics/run-a-collection) |
+| Runner data files in the app | [CSV, JSON (free)](#runner-data-files) | [CSV, JSON (paid)](https://learning.postman.com/docs/tests-and-scripts/running-collections/test-data/working-with-data-files/) | [CSV, JSON (paid)](https://docs.usebruno.com/testing/automate-test/data-driven-testing) |
 | Collection files in Git | [YAML](#files-and-git) | [v3 YAML](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [YAML, `.bru`](https://docs.usebruno.com/bru-lang/language) |
 | CLI | [Postie CLI](cli.md) and [Newman](#run-saved-collections-with-newman) | [Postman CLI, Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) | [Bruno CLI](https://docs.usebruno.com/bru-cli/quick-start) |

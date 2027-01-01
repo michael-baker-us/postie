@@ -36,4 +36,15 @@ playwright-report/
 # Native CLI and local run reports
 /build/
 /postie-*.tgz
+/postie-local/
 postie-reports/
+
+# Local tooling and exported test results
+/.github/modernize/.runtime/
+/artifacts/
+/results.jsonl
+/playwright/.auth/
+*.postman_collection.json
+*.postman_globals.json
+*.postie_collection.json
+*.postie_globals.json

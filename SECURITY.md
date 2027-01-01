@@ -2,19 +2,29 @@
 
 ## Reporting a vulnerability
 
-Use [GitHub’s private reporting form](https://github.com/michael-baker-us/postie/security/advisories/new) if available. If you cannot access the form, open a [public issue](https://github.com/michael-baker-us/postie/issues/new) asking the maintainer for a private contact channel. Keep all vulnerability details and reproduction steps out of that issue.
+Keep vulnerability details out of public issues. If the repository offers [Report a vulnerability](https://github.com/michael-baker-us/postie/security/advisories/new), use that private form. Otherwise [request a private channel](https://github.com/michael-baker-us/postie/issues/new) with only the message “How can I send a private security report?” Wait for a private channel before sharing any details.
 
-In the private report, include the commit, Node.js version, operating system, impact, and a minimal reproduction using fake data. Remove credentials, cookies, private URLs, and identifying details from logs and screenshots. Reports should target the current `main` branch. Postie has no separate maintenance branches.
+In the private report, include the affected commit or package version, OS, Node.js version, impact and a minimal reproduction with synthetic data. Remove credentials, cookies, identifying details and private URLs. If a credential was exposed, revoke or rotate it. Deleting the latest copy leaves older copies in Git history.
 
 ## Running Postie safely
 
-- Keep the server on loopback. Other software on your machine may be able to reach it. Do not expose it through a public tunnel or reverse proxy.
-- Review imported collections, scripts, environments, and iteration data before running them. Scripts can make network requests. Use trusted inputs in Postie and Newman.
-- **Environment files and exports contain plaintext.** Masking a field only changes its display. Use a separate directory via `POSTIE_HOME` for private work. Before sharing a collection, review URLs, headers, bodies, auth settings, scripts, examples, and variables.
-- If a credential was committed or published, revoke or rotate it promptly. Removing the current file leaves earlier copies in Git history.
+- The server binds to `127.0.0.1`. Browser API requests are checked for host and origin. Local programs can still reach the server. Avoid public tunnels, port forwarding and shared hosts.
+- Review collections, cURL imports, scripts, endpoints, redirects, variables and data files before running them. The app and native CLI use a separate Node process with restricted filesystem reads, worker access and an empty initial environment. Scripts can make requests to local and external services. [Node permissions](https://nodejs.org/api/permissions.html) do not safely isolate hostile code.
+- Newman uses its own file access, networking and script settings. Only run trusted collections and plugins. Avoid putting credentials in command-line arguments or shell history.
+- The [Pages demo](https://michael-baker-us.github.io/postie/) is a hosted, simulated workspace. GitHub serves the site. Use sample data only. The demo does not send entered requests, run custom scripts or persist the workspace on reload.
+
+## Where data lives
+
+| Location              | Contents and precautions                                                                                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Workspace directory   | Plaintext YAML collections, environments, specs and run configurations. Set `POSTIE_HOME` to a private directory. Verify ignores with `git check-ignore` before saving secrets. Masked fields are still plaintext. |
+| Workspace `.local/`   | Optional run summaries, item names, IDs, methods and fingerprints. [Run comparisons](docs/guide.md#run-history) can read local Git history. Avoid secrets in names.                                                |
+| Browser storage       | Preferences, workspace selection, open tab IDs and groups can remain between visits. Clear site data to reset browser settings. This leaves workspace files intact.                                                |
+| Browser memory        | Drafts, response data, cookies, console and request history are session data. Save intentional edits before reloading.                                                                                             |
+| Downloads and exports | Reports, bodies, Newman exports and CI artifacts may expose data even with masking. Inspect them before sharing. Clearing history leaves downloaded files intact.                                                  |
 
 ## Dependency review
 
-Run `npm audit` after `npm ci`. The Postman collection SDK pins a version of [Faker covered by an advisory](https://github.com/advisories/GHSA-qxc2-j82w-r537). Newman also pins an older [CSV parser](https://github.com/advisories/GHSA-8cw4-87c7-c6xx). Postie uses a separate, updated CSV parser in its browser runner. Use trusted data files and review upstream updates before changing these dependencies.
+Run `npm ci` and `npm audit` in the checkout. The lockfile pins the reviewed tree. For the packaged CLI, [extract it and restore the bundled lockfile](docs/cli.md#get-started), then run `npm ci --omit=dev` and `npm audit --omit=dev`. Direct global or project installs of the tarball can reintroduce vulnerable versions of Handlebars, node-forge and other packages because [npm applies overrides only at the project root](https://docs.npmjs.com/cli/v10/configuring-npm/package-json/#overrides).
 
-See [Scope and trust](docs/guide.md#scope-and-trust) for the request worker and Newman execution models.
+The Postman Collection SDK brings in [Faker](https://github.com/advisories/GHSA-qxc2-j82w-r537). Optional Newman includes an older [CSV parser](https://github.com/advisories/GHSA-8cw4-87c7-c6xx). Postie’s own runner uses a separate parser. Review upstream fixes and test compatibility before changing the pinned SDK or Newman dependencies. See the [release checklist](docs/releasing.md) for validation.

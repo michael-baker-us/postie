@@ -1,37 +1,442 @@
 # Third-party notices
 
-Postie’s original code and documentation use the [MIT license](LICENSE). Dependencies and assets retain their own licenses. The [lockfile](package-lock.json) records the versions installed by `npm ci`.
+Postie’s original code and documentation are [MIT licensed](LICENSE). Third-party materials keep their own terms. Postman, Newman and Bruno are referenced for compatibility or inspiration. Postie is an independent project.
 
-## Browser distribution
+## License texts and attribution
 
-Keep the following files with the browser assets when redistributing a build. `npm run build` creates them in `dist/assets/`.
+- [Application, CLI and optional dependencies](docs/licenses/dependencies.txt) and [build and test tools](docs/licenses/tooling.txt) contain the published license texts, copyright statements and supplemental notices. Search by package and version. Identical texts are shared, and a package can have several notices.
+- [Lucide and Feather](docs/licenses/lucide.txt) supply UI icons, also visible in screenshots and the tour. The Lucide package contains both ISC and MIT terms. Fontsource supplies twelve local font families under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/). Their individual notices, including reserved names, accompany the fonts.
+- The [Petstore sample](demo/petstore.openapi.yaml) adapts [Swagger Petstore 1.0.27](https://petstore3.swagger.io/api/v3/openapi.yaml) under [Apache 2.0](docs/licenses/swagger-petstore.txt). Postie changes the server, description and example parameters for the local simulator.
+- [Postman Sandbox notices](docs/licenses/sandbox.txt) cover additional declared inputs to the two sandbox builds, including Chai, Cheerio, CryptoJS, Moment and XML parsing. The vendored Sugar header is preserved in the dependency texts.
+- The CLI bundles Postman Runtime 7.57.0, copyright 2016 Postdot Technologies, Inc., under Apache 2.0. Postie changes the instruction queue to use `setImmediate`. The bundle header records this change and `build/runtime-LICENSE.txt` preserves the upstream license. Runtime includes modified code from httpntlm 1.8.13, copyright 2013 Sam Decrock, under MIT.
+- The build tools use [Can I use](https://caniuse.com/) data by Alexis Deveria and contributors via [caniuse-lite](https://github.com/browserslist/caniuse-lite) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Postie makes no further changes to the dataset.
 
-| File | Contents |
-| --- | --- |
-| `LICENSE.txt` | Postie’s MIT license and copyright notice |
-| `Swagger-Petstore-LICENSE.txt` | [Swagger Petstore](https://github.com/swagger-api/swagger-petstore), Apache License 2.0 |
-| `THIRD_PARTY_LICENSES.md` | Vite’s notices for bundled JavaScript, including React, CodeMirror, Lezer, Lucide, and csv-parse |
-| `Inter-OFL.txt` | Inter, copyright 2020 The Inter Project Authors, SIL Open Font License 1.1 |
-| `JetBrains-Mono-OFL.txt` | JetBrains Mono, copyright 2020 The JetBrains Mono Project Authors, SIL Open Font License 1.1 |
-| `IBM-Plex-Sans-OFL.txt` | IBM Plex Sans, IBM, SIL Open Font License 1.1 |
-| `Source-Sans-3-OFL.txt` | Source Sans 3, Adobe, SIL Open Font License 1.1 |
-| `Fira-Code-OFL.txt` | Fira Code, The Fira Code Project Authors, SIL Open Font License 1.1 |
-| `Source-Code-Pro-OFL.txt` | Source Code Pro, Adobe, SIL Open Font License 1.1 |
-| `Geist-OFL.txt` | Geist, The Geist Project Authors, SIL Open Font License 1.1 |
-| `Roboto-OFL.txt` | Roboto, The Roboto Project Authors, SIL Open Font License 1.1 |
-| `Cascadia-Code-OFL.txt` | Cascadia Code, Microsoft Corporation, SIL Open Font License 1.1 |
-| `Geist-Mono-OFL.txt` | Geist Mono, The Geist Project Authors, SIL Open Font License 1.1 |
-| `IBM-Plex-Mono-OFL.txt` | IBM Plex Mono, IBM, SIL Open Font License 1.1 |
-| `Roboto-Mono-OFL.txt` | Roboto Mono, The Roboto Mono Project Authors, SIL Open Font License 1.1 |
+## Review notes
 
-The UI and its screenshots use Lucide icons. The [Lucide and Feather notices](docs/licenses/lucide.txt) accompany the screenshots and tour. Fontsource supplies the locally bundled fonts.
+The inventory below records declarations, including alternatives. For redistribution Postie uses the BSD option for node-forge and json-schema. The published licenses for httpntlm and stack-trace supply the MIT terms missing from their lockfile entries. The stream-length README also offers CC0. Its declared [WTFPL text](docs/licenses/WTFPL.txt) comes from [SPDX](https://spdx.org/licenses/WTFPL.html).
 
-The [Petstore sample](demo/petstore.openapi.yaml) adapts the [Swagger Petstore 1.0.27 definition](https://petstore3.swagger.io/api/v3/openapi.yaml) for Postie’s local simulator. It changes the server, description and example parameter values. The [Apache 2.0 license](docs/licenses/swagger-petstore.txt) accompanies the sample.
+The brotli package declares MIT without a standalone copyright notice. Its decoder has separate Google Apache 2.0 headers. Both terms are retained. The grants for wordwrap and the sandbox’s Cheerio 0.22.0 omit a copyright line. Their package authors are James Halliday and Matt Mueller, respectively. The package-level inventory cannot independently identify every component inside upstream prebuilt files such as Postman Sandbox bootcode. Keep the original package files and review upstream provenance before repackaging those files separately.
 
-## Server and CLI
+## Redistribution
 
-Postie uses the Postman Collection SDK, Postman Runtime, Newman, @postman/tough-cookie, and YAML. The source checkout installs these through npm. If you distribute an installation that includes dependencies, keep the licenses, copyright notices, and applicable NOTICE files from those packages and their dependencies.
+Keep the full browser output, including `assets/LICENSE.txt`, `assets/THIRD_PARTY_LICENSES.md`, `assets/THIRD_PARTY_NOTICES.txt`, the Petstore license and all font licenses. Retain the CLI license files alongside its worker. npm installs external dependencies separately. Their resolved versions may differ outside this checkout. Regenerate notices for any different dependency tree you redistribute.
 
-The packaged worker includes [Postman Runtime](https://github.com/postmanlabs/postman-runtime) 7.57.0, copyright 2016 Postdot Technologies, Inc. Postie bundles the runtime and changes its instruction queue to use `setImmediate`. The build includes the Apache License 2.0 in `build/runtime-LICENSE.txt`.
+## Locked package inventory
 
-Postman, Newman, and Bruno are referenced for compatibility and comparison. Postie is an independent project.
+The following list covers the npm lockfile, including optional platform binaries. It includes development tools even when they are absent from the distributed app. Run `npm run notices` after a clean install and review changes before distribution.
+
+<!-- Generated by npm run notices -->
+
+### Development · direct · Apache-2.0
+
+- `@playwright/test@1.66.1`
+- `typescript@5.9.3`
+
+### Development · direct · BSD-3-Clause
+
+- `istanbul-lib-coverage@3.2.2`
+- `istanbul-lib-instrument@6.0.3`
+- `istanbul-lib-report@3.0.1`
+- `istanbul-reports@3.2.0`
+
+### Development · direct · MIT
+
+- `@types/istanbul-lib-coverage@2.0.6`
+- `@types/istanbul-lib-instrument@1.7.8`
+- `@types/istanbul-lib-report@3.0.3`
+- `@types/istanbul-reports@3.0.4`
+- `@types/node@22.20.8`
+- `@types/postman-collection@3.5.11`
+- `@types/react-dom@19.3.0`
+- `@vitejs/plugin-react@5.2.0`
+- `esbuild@0.28.2`
+- `prettier@3.10.3`
+- `vite@7.3.8`
+
+### Development · transitive · Apache-2.0
+
+- `baseline-browser-mapping@2.11.46`
+- `playwright-core@1.66.1`
+- `playwright@1.66.1`
+
+### Development · transitive · BSD-3-Clause
+
+- `source-map-js@1.3.0`
+
+### Development · transitive · CC-BY-4.0
+
+- `caniuse-lite@1.0.30001835`
+
+### Development · transitive · ISC
+
+- `electron-to-chromium@1.5.515`
+- `lru-cache@5.1.1`
+- `picocolors@1.1.1`
+- `yallist@3.1.1`
+
+### Development · transitive · MIT
+
+- `@babel/code-frame@7.29.20`
+- `@babel/compat-data@7.29.17`
+- `@babel/core@7.29.21`
+- `@babel/generator@7.29.21`
+- `@babel/helper-compilation-targets@7.29.17`
+- `@babel/helper-globals@7.29.17`
+- `@babel/helper-module-imports@7.29.17`
+- `@babel/helper-module-transforms@7.29.20`
+- `@babel/helper-plugin-utils@7.29.17`
+- `@babel/helper-string-parser@7.29.20`
+- `@babel/helper-validator-identifier@7.29.20`
+- `@babel/helper-validator-option@7.29.17`
+- `@babel/helpers@7.29.20`
+- `@babel/parser@7.29.21`
+- `@babel/plugin-transform-react-jsx-self@7.29.7`
+- `@babel/plugin-transform-react-jsx-source@7.29.7`
+- `@babel/template@7.29.17`
+- `@babel/traverse@7.29.20`
+- `@babel/types@7.29.20`
+- `@esbuild/aix-ppc64@0.28.2`
+- `@esbuild/android-arm64@0.28.2`
+- `@esbuild/android-arm@0.28.2`
+- `@esbuild/android-x64@0.28.2`
+- `@esbuild/darwin-arm64@0.28.2`
+- `@esbuild/darwin-x64@0.28.2`
+- `@esbuild/freebsd-arm64@0.28.2`
+- `@esbuild/freebsd-x64@0.28.2`
+- `@esbuild/linux-arm64@0.28.2`
+- `@esbuild/linux-arm@0.28.2`
+- `@esbuild/linux-ia32@0.28.2`
+- `@esbuild/linux-loong64@0.28.2`
+- `@esbuild/linux-mips64el@0.28.2`
+- `@esbuild/linux-ppc64@0.28.2`
+- `@esbuild/linux-riscv64@0.28.2`
+- `@esbuild/linux-s390x@0.28.2`
+- `@esbuild/linux-x64@0.28.2`
+- `@esbuild/netbsd-arm64@0.28.2`
+- `@esbuild/netbsd-x64@0.28.2`
+- `@esbuild/openbsd-arm64@0.28.2`
+- `@esbuild/openbsd-x64@0.28.2`
+- `@esbuild/openharmony-arm64@0.28.2`
+- `@esbuild/sunos-x64@0.28.2`
+- `@esbuild/win32-arm64@0.28.2`
+- `@esbuild/win32-ia32@0.28.2`
+- `@esbuild/win32-x64@0.28.2`
+- `@istanbuljs/schema@0.1.6`
+- `@jridgewell/gen-mapping@0.3.13`
+- `@jridgewell/remapping@2.3.5`
+- `@jridgewell/resolve-uri@3.1.3`
+- `@jridgewell/sourcemap-codec@1.6.0`
+- `@jridgewell/trace-mapping@0.3.31`
+- `@rolldown/pluginutils@1.0.0-rc.3`
+- `@rollup/rollup-android-arm-eabi@4.71.1`
+- `@rollup/rollup-android-arm64@4.71.1`
+- `@rollup/rollup-android-x64@4.71.1`
+- `@rollup/rollup-darwin-arm64@4.71.1`
+- `@rollup/rollup-darwin-x64@4.71.1`
+- `@rollup/rollup-freebsd-arm64@4.71.1`
+- `@rollup/rollup-freebsd-x64@4.71.1`
+- `@rollup/rollup-linux-arm-gnueabihf@4.71.1`
+- `@rollup/rollup-linux-arm-musleabihf@4.71.1`
+- `@rollup/rollup-linux-arm64-gnu@4.71.1`
+- `@rollup/rollup-linux-arm64-musl@4.71.1`
+- `@rollup/rollup-linux-loong64-gnu@4.71.1`
+- `@rollup/rollup-linux-loong64-musl@4.71.1`
+- `@rollup/rollup-linux-ppc64-gnu@4.71.1`
+- `@rollup/rollup-linux-ppc64-musl@4.71.1`
+- `@rollup/rollup-linux-riscv64-gnu@4.71.1`
+- `@rollup/rollup-linux-riscv64-musl@4.71.1`
+- `@rollup/rollup-linux-s390x-gnu@4.71.1`
+- `@rollup/rollup-linux-x64-gnu@4.71.1`
+- `@rollup/rollup-linux-x64-musl@4.71.1`
+- `@rollup/rollup-openbsd-x64@4.71.1`
+- `@rollup/rollup-openharmony-arm64@4.71.1`
+- `@rollup/rollup-win32-arm64-msvc@4.71.1`
+- `@rollup/rollup-win32-ia32-msvc@4.71.1`
+- `@rollup/rollup-win32-x64-gnu@4.71.1`
+- `@rollup/rollup-win32-x64-msvc@4.71.1`
+- `@types/babel-generator@6.25.8`
+- `@types/babel-types@7.0.16`
+- `@types/babel__core@7.20.5`
+- `@types/babel__generator@7.27.1`
+- `@types/babel__template@7.4.4`
+- `@types/babel__traverse@7.28.0`
+- `@types/estree@1.0.11`
+- `browserslist@4.30.0`
+- `convert-source-map@2.0.0`
+- `escalade@3.2.0`
+- `fdir@6.5.0`
+- `fsevents@2.3.3`
+- `gensync@1.0.0-beta.2`
+- `has-flag@4.0.0`
+- `html-escaper@2.0.2`
+- `js-tokens@4.0.0`
+- `jsesc@3.1.0`
+- `json5@2.2.3`
+- `make-dir@4.0.0`
+- `nanoid@3.3.20`
+- `node-releases@2.0.71`
+- `picomatch@4.0.7`
+- `postcss@8.5.35`
+- `react-refresh@0.18.0`
+- `rollup@4.71.1`
+- `supports-color@7.2.0`
+- `tinyglobby@0.2.17`
+- `undici-types@6.21.0`
+- `update-browserslist-db@1.4.1`
+
+### Optional · direct · Apache-2.0
+
+- `newman@6.2.3`
+
+### Optional · transitive · Apache-2.0
+
+- `mime-format@2.0.1`
+- `postman-collection-transformer@4.1.8`
+- `postman-collection@4.4.0`
+- `postman-request@2.88.1-postman.34`
+- `postman-request@2.88.1-postman.48`
+- `postman-runtime@7.39.1`
+- `postman-sandbox@4.7.1`
+- `postman-url-encoder@3.0.5`
+- `uvm@2.1.1`
+
+### Optional · transitive · BSD-2-Clause
+
+- `uglify-js@3.19.3`
+- `uri-js@4.4.1`
+
+### Optional · transitive · BSD-3-Clause
+
+- `filesize@10.1.4`
+
+### Optional · transitive · ISC
+
+- `har-schema@2.0.0`
+
+### Optional · transitive · MIT
+
+- `@colors/colors@1.5.0`
+- `ajv@6.15.1`
+- `ansi-regex@5.0.1`
+- `async@3.2.5`
+- `aws4@1.12.0`
+- `base64-js@1.5.1`
+- `brotli@1.3.3`
+- `chardet@2.0.0`
+- `cli-progress@3.12.0`
+- `cli-table3@0.6.5`
+- `colors@1.4.0`
+- `commander@11.1.0`
+- `commander@8.3.0`
+- `csv-parse@4.16.3`
+- `emoji-regex@8.0.0`
+- `fast-deep-equal@3.1.5`
+- `fast-json-stable-stringify@2.1.0`
+- `har-validator@5.1.5`
+- `http-signature@1.3.6`
+- `httpntlm@1.8.13`
+- `httpreq@1.1.1`
+- `is-fullwidth-code-point@3.0.0`
+- `jose@4.15.9`
+- `json-schema-traverse@0.4.1`
+- `mkdirp@3.0.1`
+- `parse-ms@2.1.0`
+- `pretty-ms@7.0.1`
+- `string-width@4.2.3`
+- `strip-ansi@6.0.1`
+- `underscore@1.13.8`
+- `word-wrap@1.2.5`
+- `xmlbuilder@15.1.1`
+
+### Runtime · direct · Apache-2.0
+
+- `postman-collection@5.3.1`
+- `postman-runtime@7.57.0`
+
+### Runtime · direct · BSD-3-Clause
+
+- `@postman/tough-cookie@4.1.3-postman.1`
+
+### Runtime · direct · ISC
+
+- `lucide-react@1.96.0`
+- `yaml@2.9.1`
+
+### Runtime · direct · MIT
+
+- `@codemirror/commands@6.11.2`
+- `@codemirror/lang-html@6.4.12`
+- `@codemirror/lang-javascript@6.2.5`
+- `@codemirror/lang-json@6.0.2`
+- `@codemirror/lang-xml@6.1.0`
+- `@codemirror/language@6.13.1`
+- `@codemirror/merge@6.13.0`
+- `@codemirror/search@6.7.3`
+- `@codemirror/state@6.7.6`
+- `@codemirror/view@6.44.5`
+- `@lezer/highlight@1.2.5`
+- `@types/react@19.3.4`
+- `csv-parse@7.0.3`
+- `marked@18.4.4`
+- `react-dom@19.3.1`
+- `react@19.3.1`
+
+### Runtime · direct · OFL-1.1
+
+- `@fontsource-variable/cascadia-code@6.0.1`
+- `@fontsource-variable/fira-code@6.0.0`
+- `@fontsource-variable/geist-mono@6.0.1`
+- `@fontsource-variable/geist@6.0.1`
+- `@fontsource-variable/ibm-plex-sans@6.0.1`
+- `@fontsource-variable/inter@6.0.0`
+- `@fontsource-variable/jetbrains-mono@6.0.0`
+- `@fontsource-variable/roboto-mono@6.0.1`
+- `@fontsource-variable/roboto@6.0.1`
+- `@fontsource-variable/source-code-pro@6.0.1`
+- `@fontsource-variable/source-sans-3@6.0.1`
+- `@fontsource/ibm-plex-mono@6.0.1`
+
+### Runtime · transitive · (AFL-2.1 OR BSD-3-Clause)
+
+- `json-schema@0.4.0`
+
+### Runtime · transitive · (BSD-3-Clause OR GPL-2.0)
+
+- `node-forge@1.7.0`
+
+### Runtime · transitive · Apache-2.0
+
+- `@postman/tunnel-agent@0.6.8`
+- `aws-sign2@0.7.0`
+- `caseless@0.12.0`
+- `forever-agent@0.6.1`
+- `http-reasons@0.1.0`
+- `liquid-json@0.3.1`
+- `mime-format@2.0.2`
+- `node-oauth1@1.3.0`
+- `oauth-sign@0.9.0`
+- `postman-request@2.88.1-postman.53`
+- `postman-sandbox@6.9.0`
+- `postman-url-encoder@3.0.8`
+- `serialised-error@1.1.3`
+- `uvm@4.0.2`
+
+### Runtime · transitive · BSD-3-Clause
+
+- `bcrypt-pbkdf@1.0.2`
+- `qs@6.17.2`
+- `source-map@0.6.1`
+
+### Runtime · transitive · ISC
+
+- `flatted@3.4.3`
+- `inherits@2.0.4`
+- `json-stringify-safe@5.0.1`
+- `minimalistic-assert@1.0.1`
+- `semver@7.8.6`
+- `teleport-javascript@1.0.0`
+
+### Runtime · transitive · MIT
+
+- `@codemirror/autocomplete@6.20.4`
+- `@codemirror/lang-css@6.3.1`
+- `@codemirror/lint@6.9.8`
+- `@codemirror/streamparser@6.0.0`
+- `@faker-js/faker@5.5.3`
+- `@lezer/common@1.5.7`
+- `@lezer/css@1.3.9`
+- `@lezer/html@1.3.14`
+- `@lezer/javascript@1.5.8`
+- `@lezer/json@1.0.3`
+- `@lezer/lr@1.4.14`
+- `@lezer/xml@1.0.7`
+- `@marijn/find-cluster-break@1.0.4`
+- `@postman/form-data@3.1.1`
+- `agent-base@7.1.4`
+- `asn1@0.2.6`
+- `assert-plus@1.0.0`
+- `async@3.2.6`
+- `asynckit@0.4.0`
+- `aws4@1.13.2`
+- `bluebird@2.11.0`
+- `call-bind-apply-helpers@1.0.2`
+- `call-bound@1.0.4`
+- `charset@1.0.1`
+- `combined-stream@1.0.8`
+- `core-util-is@1.0.2`
+- `crelt@1.0.7`
+- `csstype@3.2.4`
+- `dashdash@1.14.1`
+- `debug@4.4.3`
+- `delayed-stream@1.0.0`
+- `des.js@1.1.0`
+- `dunder-proto@1.0.1`
+- `ecc-jsbn@0.1.2`
+- `es-define-property@1.0.1`
+- `es-errors@1.3.0`
+- `es-object-atoms@1.1.2`
+- `extend@3.0.2`
+- `extsprintf@1.3.0`
+- `file-type@3.9.0`
+- `function-bind@1.1.2`
+- `get-intrinsic@1.3.0`
+- `get-proto@1.0.1`
+- `getpass@0.1.7`
+- `gopd@1.2.0`
+- `handlebars@4.7.10`
+- `has-symbols@1.1.0`
+- `hasown@2.0.4`
+- `http-signature@1.4.0`
+- `iconv-lite@0.6.3`
+- `ip-address@10.7.8`
+- `ipaddr.js@2.4.0`
+- `is-typedarray@1.0.0`
+- `isstream@0.1.2`
+- `jose@5.10.0`
+- `js-md4@0.3.2`
+- `js-sha512@0.9.0`
+- `jsbn@0.1.1`
+- `jsprim@2.0.2`
+- `lodash@4.18.1`
+- `math-intrinsics@1.1.0`
+- `mime-db@1.52.0`
+- `mime-types@2.1.35`
+- `mime@3.0.0`
+- `minimist@1.2.8`
+- `ms@2.1.3`
+- `neo-async@2.6.2`
+- `object-hash@1.3.1`
+- `object-inspect@1.14.0`
+- `performance-now@2.1.0`
+- `psl@1.15.0`
+- `punycode@2.3.1`
+- `querystringify@2.2.0`
+- `requires-port@1.0.0`
+- `safe-buffer@5.2.1`
+- `safer-buffer@2.1.2`
+- `scheduler@0.28.0`
+- `side-channel-list@1.0.1`
+- `side-channel-map@1.0.1`
+- `side-channel-weakmap@1.0.2`
+- `side-channel@1.1.1`
+- `smart-buffer@4.2.0`
+- `socks-proxy-agent@8.0.5`
+- `socks@2.8.11`
+- `sshpk@1.18.0`
+- `stack-trace@0.0.9`
+- `strip-json-comments@3.1.1`
+- `style-mod@4.1.5`
+- `universalify@0.2.0`
+- `url-parse@1.5.10`
+- `uuid@11.1.1`
+- `verror@1.10.0`
+- `w3c-keyname@2.2.8`
+- `wordwrap@1.0.0`
+
+### Runtime · transitive · Unlicense
+
+- `tweetnacl@0.14.5`
+
+### Runtime · transitive · WTFPL
+
+- `stream-length@1.0.2`

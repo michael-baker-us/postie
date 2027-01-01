@@ -86,6 +86,7 @@ test('native CLI follows saved layout and inherited scripts, reuses data and cap
   assert.deepEqual(JSON.parse(file('json')), JSON.parse(first.stdout))
   assert.doesNotMatch(first.stdout, /response-secret/)
   assert.match(file('xml'), /<testsuite .*tests="4" failures="0"/)
+  assert.ok(file('html').includes(readFileSync('LICENSE', 'utf8').trim()))
   assert.match(file('html'), /Request details not retained/)
   assert.match(file('html'), /\[redacted\]/)
   assert.doesNotMatch(file('html'), /response-secret/)

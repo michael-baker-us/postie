@@ -23,8 +23,12 @@
     "build:tour": "tsc -p docs/tour",
     "build:cli": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/build-cli.ts",
     "postie": "npm run --silent build:cli && node build/postie.js",
-    "prepack": "npm run build",
-    "benchmark:cli": "npm run build:cli && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/benchmark-cli.ts"
+    "prepack": "npm run check:notices && npm run build",
+    "benchmark:cli": "npm run build:cli && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/benchmark-cli.ts",
+    "notices": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/notices.ts --write",
+    "check:notices": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/notices.ts",
+    "check:docs": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-docs.ts",
+    "check:release": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-release.ts"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -82,7 +86,7 @@
   },
   "overrides": {
     "handlebars": "4.7.10",
-    "node-forge": "1.4.5",
+    "node-forge": "1.7.0",
     "semver": "7.8.6",
     "qs": "6.17.2",
     "uuid": "11.1.1",
@@ -110,6 +114,9 @@
     "build/worker.js",
     "build/runtime.cjs",
     "build/runtime-LICENSE.txt",
+    "build/LICENSE.txt",
+    "build/package-lock.json",
+    "build/THIRD_PARTY_NOTICES.txt",
     "build/postie-chunk-*.js",
     "dist",
     "demo/petstore.openapi.yaml",
@@ -118,7 +125,16 @@
     "docs/cli.md",
     "docs/guide.md",
     "docs/development.md",
-    "public/postie.svg"
+    "public/postie.svg",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "docs/releasing.md",
+    "docs/performance.md",
+    "docs/walkthrough.md",
+    "docs/images/*.png",
+    "docs/images/help/*.png"
   ],
   "optionalDependencies": {
     "newman": "^6.2.3"

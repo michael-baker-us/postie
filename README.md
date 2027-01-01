@@ -2,15 +2,17 @@
 
 **Just another HTTP client.** The sign-up flow is particularly fast. There isn’t one.
 
-Postie is a free, [open-source](LICENSE) HTTP client that runs locally with no cloud sync. The goal is to keep it lightweight and focused on sending requests, organizing collections and testing APIs.
+Postie is a free, lightweight HTTP client for sending requests, organizing collections and testing APIs locally. No account or cloud sync.
 
-If you’ve used **Postman**, the request editor, test scripts and collection runner should feel familiar. Inspired by **Bruno**, Postie saves each request in its own YAML file so you can review changes in Git alongside your code.
+The editor, JavaScript tests and collection runner should feel familiar to **Postman** users. Inspired by **Bruno**, Postie saves each request in its own Git-friendly YAML file. Capture a response value without writing a script, then reuse it in the next request or a data-driven run.
 
-Postie adds a few thoughtful UI touches to make everyday testing easier. **[Try Postie in your browser](https://michael-baker-us.github.io/postie/)** with a simulated API.
+**[Try the browser demo](https://michael-baker-us.github.io/postie/)** · [Take the tour](https://michael-baker-us.github.io/postie/#tour) · [Follow the walkthrough](docs/walkthrough.md)
 
-## Quick start
+![Postie’s collection tree, request parameters and JSON response for the local Storefront API](docs/images/help/editor.png)
 
-With Node.js 22.13+ and npm installed, run these commands from the repo root.
+## Run locally
+
+Run these commands from the repository root with Node.js 22.13+ and npm installed.
 
 ```sh
 npm ci
@@ -18,8 +20,8 @@ npm run build
 npm start
 ```
 
-Press **F1** or click **?** in the header for illustrated guides and CLI examples.
+Open [127.0.0.1:3210](http://127.0.0.1:3210) and press **F1** for illustrated help. The browser demo simulates requests and resets on reload. The local app sends real requests and saves changes under `workspace/` by default. [Set a private workspace](docs/guide.md#run-locally) before using credentials.
 
-The [Postie CLI](docs/cli.md) runs collections and saved configurations locally or in CI. Try `npx --offline postie list` after building.
+Import cURL, Postman collections and environments, or OpenAPI specs. Run saved tests in a terminal with the [Postie CLI](docs/cli.md). Start with `npx --offline postie list` after building.
 
-[User guide](docs/guide.md) · [Development](docs/development.md)
+[User guide](docs/guide.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

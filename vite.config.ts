@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
+import { browserLicenses, distributionNotice } from './scripts/licenses.ts'
 
 // Scale Postie's design dimensions with the root font size. Pointer positions,
 // editor measurements and one-pixel borders stay in viewport pixels.
@@ -39,23 +40,12 @@ export default defineConfig({
       name: 'postie-licenses',
       apply: 'build',
       generateBundle() {
-        const files = {
-          'LICENSE.txt': 'LICENSE',
-          'Swagger-Petstore-LICENSE.txt': 'docs/licenses/swagger-petstore.txt',
-          'Inter-OFL.txt': 'node_modules/@fontsource-variable/inter/LICENSE',
-          'JetBrains-Mono-OFL.txt': 'node_modules/@fontsource-variable/jetbrains-mono/LICENSE',
-          'IBM-Plex-Sans-OFL.txt': 'node_modules/@fontsource-variable/ibm-plex-sans/LICENSE',
-          'Source-Sans-3-OFL.txt': 'node_modules/@fontsource-variable/source-sans-3/LICENSE',
-          'Fira-Code-OFL.txt': 'node_modules/@fontsource-variable/fira-code/LICENSE',
-          'Source-Code-Pro-OFL.txt': 'node_modules/@fontsource-variable/source-code-pro/LICENSE',
-          'Geist-OFL.txt': 'node_modules/@fontsource-variable/geist/LICENSE',
-          'Roboto-OFL.txt': 'node_modules/@fontsource-variable/roboto/LICENSE',
-          'Cascadia-Code-OFL.txt': 'node_modules/@fontsource-variable/cascadia-code/LICENSE',
-          'Geist-Mono-OFL.txt': 'node_modules/@fontsource-variable/geist-mono/LICENSE',
-          'IBM-Plex-Mono-OFL.txt': 'node_modules/@fontsource/ibm-plex-mono/LICENSE',
-          'Roboto-Mono-OFL.txt': 'node_modules/@fontsource-variable/roboto-mono/LICENSE',
-        }
-        for (const [name, file] of Object.entries(files)) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'assets/THIRD_PARTY_NOTICES.txt',
+          source: distributionNotice(),
+        })
+        for (const [name, file] of Object.entries(browserLicenses)) {
           this.emitFile({
             type: 'asset',
             fileName: 'assets/' + name,

@@ -83,6 +83,8 @@ async function demoBody(req: http.IncomingMessage) {
 
 const types: Record<string, string> = {
   '.html': 'text/html',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.svg': 'image/svg+xml',

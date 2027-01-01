@@ -7,6 +7,7 @@ import { viewer } from './viewer'
 import details from './results.css?raw'
 import css from './report.css?raw'
 import logo from '/postie.svg?raw'
+import license from '../../../LICENSE?raw'
 
 export type ReportContext = {
   name?: string
@@ -53,6 +54,9 @@ export function createReport(context: ReportContext, run: Summary, results: Resu
     return `<button data-filter="${state}" aria-pressed="${state === 'All'}">${state} <b>${count}</b></button>`
   })
   const html = `<!doctype html>
+<!--
+${license.trim()}
+-->
 <html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
